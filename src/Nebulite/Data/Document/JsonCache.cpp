@@ -78,7 +78,7 @@ void CacheEntry::setValueDirty(RjDirectAccess::SimpleValue const& newValue) {
 }
 
 CacheEntry& JsonCache::createNewCacheEntry(std::string_view const key) {
-    auto newEntry = std::make_shared<CacheEntry>(allocator);
+    auto const newEntry = std::make_shared<CacheEntry>(allocator);
     cache[key] = newEntry;
     cacheVector.emplace_back(std::string(key), newEntry);
     return *newEntry.get();

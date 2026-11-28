@@ -131,7 +131,7 @@ auto rotate(R&& r, double percent) {
  */
 template <typename R, typename L>
 void apply(R&& rulesets, L&& listeners, Core::GlobalSpace& globalSpace) {
-    for (auto& listener : std::forward<L>(listeners)) {
+    for (auto const& listener : std::forward<L>(listeners)) {
         for (auto const& ruleset : std::forward<R>(rulesets)) {
             if (ruleset->getId() == listener->domain.getId()) continue;
             if (ruleset->evaluateConditionGlobally(listener->domain, globalSpace)) {

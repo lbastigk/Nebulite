@@ -210,7 +210,7 @@ void completionCallback(ImGuiInputTextCallbackData* data, ConsoleState const* st
         data->InsertChars(data->CursorPos, toInsert.c_str());
 
         // Insert additional whitespace under certain conditions:
-        static auto const endCharsToIgnore = {
+        static auto constexpr endCharsToIgnore = {
             Utility::Io::FileManagement::preferredSeparator(), // Directory Path
             Data::Json::SpecialCharacter::dot, // JSON indexing
             Data::Json::SpecialCharacter::arrayClose, // JSON array indexing

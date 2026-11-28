@@ -201,18 +201,17 @@ void render(Interaction::Context& ctx, Interaction::ContextScope& ctxScope, Util
     int const visibleCount = std::ranges::fold_left(fields, 0, [](int const count, FieldData const& field) {
         return count + (field.state == FieldState::visible ? 1 : 0);
     });
-    if (visibleCount > 0) {
-        if (ImGui::BeginTable("Viewers", visibleCount, ImGuiTableFlags_Resizable | ImGuiTableFlags_Borders)) {
-            int columnId = 0;
-            for (auto& [title, state, renderFunction] : fields) {
-                if (state == FieldState::visible) {
-                    ImGui::TableNextColumn();
-                    renderViewerField(columnId, title, state, renderFunction);
-                }
+    if (visibleCount > 0 && ImGui::BeginTable("Viewers", visibleCount, ImGuiTableFlags_Resizable | ImGuiTableFlags_Borders)){
+        int columnId = 0;
+        for (auto& [title, state, renderFunction] : fields) {
+            if (state == FieldState::visible) {
+                ImGui::TableNextColumn();
+                renderViewerField(columnId, title, state, renderFunction);
             }
-            ImGui::EndTable();
         }
+        ImGui::EndTable();
     }
+
     ImGui::End();
 }
 

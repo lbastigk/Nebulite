@@ -212,7 +212,7 @@ bool String::substring(Utility::Args::SegmentedStringView const& args, Data::Jso
 }
 
 bool String::replace(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc) {
-    auto replacer = [&jsonDoc](std::string_view const target, std::string_view const replacement) {
+    auto const replacer = [&jsonDoc](std::string_view const target, std::string_view const replacement) {
         auto const str = jsonDoc.get<std::string>(rootKey).value_or("");
         auto const replacedStr = Utility::StringHandler::replaceAll(str, target, replacement);
         jsonDoc.set(rootKey, replacedStr);

@@ -126,7 +126,7 @@ std::vector<std::string_view> getTokens(std::string_view const expr) {
             auto const tokenWithoutStart = token.substr(start.length()); // Remove the leading '$' + formatter
             if (auto subTokens = Utility::StringHandler::splitOnSameDepthOf(tokenWithoutStart, Utility::StringHandler::Delimiter::parentheses); !subTokens.empty()) {
                 // Add the removed part
-                auto first = std::string_view(
+                auto const first = std::string_view(
                     start.data(),
                     start.size() + subTokens[0].size()
                 );
@@ -358,11 +358,11 @@ void Expression::updateCaches(ContextScope const& context) const {
 }
 
 void Expression::updateStableValues(ContextScope const& context) const {
-    auto updateFromCacheList = [](auto& jsonScope, auto& vdList, uint64_t id) {
+    auto const updateFromCacheList = [](auto& jsonScope, auto& vdList, uint64_t id) {
         if (vdList.empty()) {
             return;
         }
-        auto* v = jsonScope.ensureOrderedCacheList(
+        auto const* v = jsonScope.ensureOrderedCacheList(
             id,
             vdList | std::views::transform([](auto const& vde) { return vde->getScopedKey(); })
         );
@@ -376,10 +376,10 @@ void Expression::updateStableValues(ContextScope const& context) const {
 }
 
 void Expression::updateUnstableValues(ContextScope const& context) const {
-    auto updateFromJson = [&]<typename DataType>(DataType const& jsonScope, auto& vdList) {
+    auto const updateFromJson = [&]<typename DataType>(DataType const& jsonScope, auto& vdList) {
         for (auto& vde : vdList) {
             if constexpr (auto const evaluatedKey = eval(vde->getKey(), context); requires { jsonScope.template get<double>(Data::ScopedKey(evaluatedKey)); }) {
-                auto key = Data::ScopedKey(evaluatedKey);
+                auto const key = Data::ScopedKey(evaluatedKey);
                 vde->setDirect(jsonScope.template get<double>(key).value_or(0.0));
             } else if constexpr (requires { jsonScope.template get<double>(evaluatedKey); }) {
                 vde->setDirect(jsonScope.template get<double>(evaluatedKey).value_or(0.0));
