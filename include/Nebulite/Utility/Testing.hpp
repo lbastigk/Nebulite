@@ -26,7 +26,7 @@ namespace Nebulite::Utility::Testing {
 template <typename... MessageArgs>
 void assume(bool const condition, MessageArgs&&... args) {
     if (!condition) {
-        auto message = StringHandler::combineWithNewline(std::forward<MessageArgs>(args)...);
+        auto const message = StringHandler::combineWithNewline(std::forward<MessageArgs>(args)...);
         throw std::runtime_error(message);
     }
 }

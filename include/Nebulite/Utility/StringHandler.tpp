@@ -41,7 +41,7 @@ static auto prepareArg(T&& t) { // NOLINT
 template <typename... Args>
 bool StringHandler::startsWithSequence(std::string_view str, Args... args) {
     static_assert(sizeof...(Args) > 0, "At least one sequence argument is required for startsWithSequence");
-    auto impl = [&]<typename First, typename... Rest>(auto&& self, std::string_view remaining, First first, Rest... rest) -> bool {
+    auto const impl = [&]<typename First, typename... Rest>(auto&& self, std::string_view remaining, First first, Rest... rest) -> bool {
         if (!remaining.starts_with(first)) {
             return false;
         }

@@ -105,7 +105,7 @@ void Interface::init(Core::Renderer& renderer, int const width, int const height
     modules.emplace_back(std::make_unique<Module::RmlUi::Reflection>(renderer.capture, *this));
     modules.emplace_back(std::make_unique<Module::RmlUi::ExpressionManager>(renderer.capture, *this)); // Must be registered after Reflection module!
     modules.emplace_back(std::make_unique<Module::RmlUi::Conditional>(renderer.capture, *this)); // Must be registered after Reflection module!
-    for (auto& module : modules) {
+    for (auto const& module : modules) {
         RegisterPlugin(module.get());
     }
 
@@ -115,7 +115,7 @@ void Interface::init(Core::Renderer& renderer, int const width, int const height
         throw std::runtime_error("Failed to create RmlUi context!");
     }
 
-    for (auto constexpr fontDirectory = "./Resources/Fonts/"; auto& fontFile : Utility::Io::FileManagement::listFilesInDirectory(fontDirectory)) {
+    for (auto constexpr fontDirectory = "./Resources/Fonts/"; auto const& fontFile : Utility::Io::FileManagement::listFilesInDirectory(fontDirectory)) {
         if (fontFile.ends_with(".ttf")) {
             if (auto const fontPath = fontDirectory + fontFile; !Rml::LoadFontFace(fontPath)) {
                 throw std::runtime_error("Failed to load font face for RmlUi from path: " + fontPath);

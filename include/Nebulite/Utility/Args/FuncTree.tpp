@@ -116,8 +116,8 @@ void FuncTree<ReturnValue, AdditionalArgs...>::bindFunction(
     std::string_view name,
     std::string_view helpDescription
 ) {
-    auto fp = makeFunctionPtr(functionPtr);
-    auto fpIdentity = FunctionIdentity(functionPtr);
+    auto const fp = makeFunctionPtr(functionPtr);
+    auto const fpIdentity = FunctionIdentity(functionPtr);
     bindFunction({fp, fpIdentity}, name, helpDescription);
 }
 
@@ -486,8 +486,8 @@ ReturnValue FuncTree<ReturnValue, AdditionalArgs...>::parse(SegmentedStringView 
         return standardReturn.valDefault; // Nothing to execute, return standard
     }
     // Call function
-    auto funcName = actualArgs.front();
-    auto inheritedTree = findInInheritedTrees(funcName);
+    auto const funcName = actualArgs.front();
+    auto const inheritedTree = findInInheritedTrees(funcName);
     if (inheritedTree != nullptr) {
         // Function is in inherited tree, call there
         return inheritedTree->executeFunction(funcName, actualArgs, addArgs...);
@@ -542,7 +542,7 @@ ReturnValue FuncTree<ReturnValue, AdditionalArgs...>::executeFunction(std::strin
     }
 
     // Find and execute the function
-    auto functionPosition = bindingContainer.functions.find(name);
+    auto const functionPosition = bindingContainer.functions.find(name);
     if (functionPosition != bindingContainer.functions.end()) {
         auto& [functionPtr, description] = functionPosition->second.function;
         return std::visit([&]<typename Func>(Func& func) {
@@ -651,7 +651,7 @@ std::shared_ptr<FuncTree<ReturnValue, AdditionalArgs...>> FuncTree<ReturnValue, 
     // Prerequisite if an inherited FuncTree is linked
     if (!inheritedTrees.empty() && !hasFunction(funcName)) {
         // Check if the function is in an inherited tree
-        for (auto& inheritedTree : inheritedTrees) {
+        for (auto const& inheritedTree : inheritedTrees) {
             if (inheritedTree != nullptr && inheritedTree->hasFunction(funcName)) {
                 // Function is in inherited tree, parse there
                 return inheritedTree;

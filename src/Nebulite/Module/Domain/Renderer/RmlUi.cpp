@@ -39,7 +39,7 @@ Constants::Event RmlUi::loadDocument(Utility::Args::SegmentedStringView const& a
         return Constants::StandardCapture::Warning::Functional::tooFewArgs(domain.capture);
     }
     auto const& name = args[1];
-    auto path = args.recombineSubspan(2);
+    auto const path = args.recombineSubspan(2);
     if (!Graphics::RmlUi::Interface::instance().loadDocument(name, path, ctx, ctxScope)) {
         domain.capture.warning.println("Failed to load document: '", path, "'. Either the owner already has a document with the same name, or the file could not be loaded. Please check the name and path, and try again.");
         return Constants::Event::warning;

@@ -97,18 +97,18 @@ bool JsonRuleset::evaluateConditionGlobally(Execution::Domain& other, Execution:
 
 void JsonRuleset::applyContext(Context& context, ContextScope& contextScope, GlobalValueCopy const& /*globalValueCopy*/) {
     // 1.) Assignments
-    for (auto& assignment : assignments) {
+    for (auto const& assignment : assignments) {
         assignment.apply(contextScope);
     }
 
     // 2.) Function calls
-    for (auto& entry : functioncallsGlobal) {
+    for (auto const& entry : functioncallsGlobal) {
         sendTask(context.global, entry.eval(contextScope));
     }
-    for (auto& entry : functioncallsSelf) {
+    for (auto const& entry : functioncallsSelf) {
         sendTask(context.self, entry.eval(contextScope));
     }
-    for (auto& entry : functioncallsOther) {
+    for (auto const& entry : functioncallsOther) {
         sendTask(context.other, entry.eval(contextScope));
     }
 }
@@ -124,18 +124,18 @@ void JsonRuleset::applyDomain(Execution::Domain& global, GlobalValueCopy const& 
     ContextScope const ctxScope{self.domainScope, self.domainScope, global.domainScope};
 
     // 1.) Assignments
-    for (auto& assignment : assignments) {
+    for (auto const& assignment : assignments) {
         assignment.apply(ctxScope);
     }
 
     // 2.) Function calls
-    for (auto& entry : functioncallsGlobal) {
+    for (auto const& entry : functioncallsGlobal) {
         sendTask(ctx.global, entry.eval(ctxScope));
     }
-    for (auto& entry : functioncallsSelf) {
+    for (auto const& entry : functioncallsSelf) {
         sendTask(ctx.self, entry.eval(ctxScope));
     }
-    for (auto& entry : functioncallsOther) {
+    for (auto const& entry : functioncallsOther) {
         sendTask(ctx.other, entry.eval(ctxScope));
     }
 }

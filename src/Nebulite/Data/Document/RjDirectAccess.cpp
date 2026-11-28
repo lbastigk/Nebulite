@@ -482,11 +482,8 @@ bool isValidKey(std::string_view key) {
     while (!key.empty()) {
         // Extract current key part (object key)
         // Validate object key part if non-empty
-        if (auto const member = popMember(key); !member.empty()) {
-            // Check for invalid characters in member name
-            if (member.find_first_of(SpecialCharacter::arrayOpenAndClose) != std::string_view::npos) {
-                return false; // Invalid character found
-            }
+        if (auto const member = popMember(key); !member.empty() && member.find_first_of(SpecialCharacter::arrayOpenAndClose) != std::string_view::npos) {
+            return false; // Invalid character found
         }
 
         // Now handle zero or more array indices if they appear next

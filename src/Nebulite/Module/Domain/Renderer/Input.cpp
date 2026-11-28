@@ -31,12 +31,11 @@ namespace Nebulite::Module::Domain::Renderer {
 
 Constants::Event Input::updateHook() {
     moduleScope.set<bool>(Key::routineActivated, false);
-    if (domain.isSdlInitialized()) {
-        if (resetDeltaOnNextUpdate) {
-            resetDeltaValues();
-            resetDeltaOnNextUpdate = false;
-        }
+    if (domain.isSdlInitialized() && resetDeltaOnNextUpdate){
+        resetDeltaValues();
+        resetDeltaOnNextUpdate = false;
     }
+
     return Constants::Event::success;
 }
 

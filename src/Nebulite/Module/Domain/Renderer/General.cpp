@@ -190,7 +190,7 @@ Constants::Event General::snapshot(int const argc, char const** argv) const {
 
     static std::string fileName;
     fileName = argc == 2 ? argv[1] : "./Resources/Snapshots/snapshot.png";
-    auto snapshotFunction = [&] {
+    auto const snapshotFunction = [&] {
         // Get current window/render target size
         auto* const window = domain.getSdlWindow();
         auto* const renderer = domain.getSdlRenderer();

@@ -37,7 +37,7 @@
 namespace {
 template<uint32_t Size>
 uint64_t rollingJitter() {
-    static auto jitterGenerator = Nebulite::Utility::Coordination::IdGenerator::atomicRollingIdGenerator(Size);
+    static auto const jitterGenerator = Nebulite::Utility::Coordination::IdGenerator::atomicRollingIdGenerator(Size);
     return jitterGenerator();
 }
 } // namespace

@@ -36,7 +36,7 @@ UsageReturn RecursionAllocator<T, UsageReturn, AllocatedRecursionDepth>::use(Pre
         auto resource = T();
         std::invoke(std::forward<PrepareF>(prepare), resource);
         try {
-            auto r = std::invoke(std::forward<F>(f), resource);
+            auto const r = std::invoke(std::forward<F>(f), resource);
             recursionDepth--;
             return r;
         } catch (std::exception& e) {
@@ -47,7 +47,7 @@ UsageReturn RecursionAllocator<T, UsageReturn, AllocatedRecursionDepth>::use(Pre
     auto& resource = resourceStack[recursionDepth - 1];
     std::invoke(std::forward<PrepareF>(prepare), resource);
     try {
-        auto r = std::invoke(std::forward<F>(f), resource);
+        auto const r = std::invoke(std::forward<F>(f), resource);
         recursionDepth--;
         return r;
     } catch (std::exception& e) {

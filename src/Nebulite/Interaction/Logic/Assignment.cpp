@@ -96,21 +96,23 @@ void Assignment::optimize(ContextScope const& contextScope){
         return;
     }
 
+    auto const isNumericOperation = [&](auto const& op) {
+        return std::ranges::find(numericOperations, op) != std::ranges::end(numericOperations);
+    };
+
     // Optimize supported targets from a given context
     // - target self is the owner and stays the same
     // - target global is assumed to stay the same
     // We cannot optimize for target other, as that changes based on the interaction.
-    if (onType == ContextDeriver::TargetType::self) {
-        if (std::ranges::find(numericOperations, operation) != std::ranges::end(numericOperations)) {
-            // Numeric operation on self, try to get a direct pointer
-            targetValuePtr = contextScope.self.getStableDoublePointer(Data::ScopedKey(key->eval(contextScope)));
-        }
+    if (onType == ContextDeriver::TargetType::self && isNumericOperation(operation)) {
+        // Numeric operation on self, try to get a direct pointer
+        targetValuePtr = contextScope.self.getStableDoublePointer(Data::ScopedKey(key->eval(contextScope)));
     }
-    if (onType == ContextDeriver::TargetType::global) { // We assume the global context target stays the same
-        if (std::ranges::find(numericOperations, operation) != std::ranges::end(numericOperations)) {
-            // Numeric operation on global, try to get a direct pointer
-            targetValuePtr = Global::instance().domainScope.getStableDoublePointer(Data::ScopedKey(key->eval(contextScope)));
-        }
+
+    // We assume the global context target stays the same
+    if (onType == ContextDeriver::TargetType::global && isNumericOperation(operation)) {
+        // Numeric operation on global, try to get a direct pointer
+        targetValuePtr = Global::instance().domainScope.getStableDoublePointer(Data::ScopedKey(key->eval(contextScope)));
     }
 }
 
@@ -239,7 +241,7 @@ void Assignment::apply(ContextScope const& context) const {
             auto const scopedKey = Data::ScopedKey(key->eval(context));
             if (double* target = targetDocument.getStableDoublePointer(scopedKey.view()); target != nullptr) {
                 // Lock is needed here, otherwise we have race conditions, and the engine is no longer deterministic!
-                auto lock(targetDocument.lock());
+                auto const lock(targetDocument.lock());
                 setValueOfKey(resolved, target);
             } else {
                 // Still not possible, fallback to using JSON's internal methods

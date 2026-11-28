@@ -248,7 +248,7 @@ Constants::Event FeatureTest::segmentedStringViewCompare() const {
     try{
         // Use test data
         for (auto const* strRaw : strings) {
-            auto str = std::string_view(strRaw);
+            auto const str = std::string_view(strRaw);
             auto const args = Utility::StringHandler::split(str, ' ');
             auto const ssv = Utility::Args::SegmentedStringView(args);
 
@@ -317,14 +317,14 @@ Constants::Event FeatureTest::segmentedStringViewCompare() const {
 Constants::Event FeatureTest::segmentedStringViewContains() const {
     try {
         for (auto const* strRaw : strings) {
-            auto str = std::string_view(strRaw);
+            auto const str = std::string_view(strRaw);
             auto const args = Utility::StringHandler::split(str, ' ');
             auto const ssv = Utility::Args::SegmentedStringView(args);
 
             // Check for contains values
             for (auto const* valRaw : containsValues) {
                 // ssv-string_view compare
-                auto val = std::string_view(valRaw);
+                auto const val = std::string_view(valRaw);
                 Utility::Testing::assume(
                     ssv.contains(val) == str.contains(val),
                     "Mismatch between contains methods ssv-string_view for value: '", val, "'. String is: '", str, "'"
@@ -341,8 +341,8 @@ Constants::Event FeatureTest::segmentedStringViewContains() const {
 
             // Each string must contain each substring of itself
             for (size_t i = 0; i < str.size(); ++i) {
-                auto left = str.substr(0, i);
-                auto right = str.substr(i);
+                auto const left = str.substr(0, i);
+                auto const right = str.substr(i);
                 auto const argsLeft = Utility::StringHandler::split(left, ' ');
                 auto const argsRight = Utility::StringHandler::split(right, ' ');
 

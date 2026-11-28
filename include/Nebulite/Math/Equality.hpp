@@ -37,8 +37,8 @@ bool constexpr isEqual(T const& a, T const& b) {
         return a == b;
     }
     else {
+        // TODO: use concepts instead
         static_assert(Utility::CompileTimeEvaluate::alwaysFalse(), "isEqual does not support this type. It must either be a floating-point type or support operator==.");
-        return false;
     }
 }
 
