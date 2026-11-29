@@ -109,7 +109,7 @@ bool checkCompletionsForCommonPrefix(std::string_view const input, std::vector<s
     }
     auto const& first = completions.front();
     auto const matchingLength = [&] {
-        auto enumeratedString = Utility::Ranges::enumerate(first);
+        auto const enumeratedString = Utility::Ranges::enumerate(first);
         auto const matchIterator = std::ranges::find_if(
             enumeratedString,
             [&](auto tuple) {
