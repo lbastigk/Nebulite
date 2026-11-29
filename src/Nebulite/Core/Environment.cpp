@@ -165,7 +165,7 @@ Data::Tile& Environment::getContainerAt(Data::TileCoordinate const& pos, Layer c
     return roc[std::to_underlying(layer)].getContainerAt(pos);
 }
 
-bool Environment::isValidPosition(Data::TileCoordinate const& pos, Layer layer) const {
+bool Environment::isValidPosition(Data::TileCoordinate const& pos, Layer const layer) const {
     return roc[std::to_underlying(layer)].isValidPosition(pos);
 }
 
