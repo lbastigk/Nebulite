@@ -287,7 +287,6 @@ StringHandler::splitOnSameDepth(std::string_view const input, char const delimit
         return result;
     }
     std::string_view current;
-    int currentDepth = 0;
     for (auto const& part : basicSplitResult) {
         if (current.empty()) {
             current = part;
@@ -299,8 +298,7 @@ StringHandler::splitOnSameDepth(std::string_view const input, char const delimit
                 static_cast<std::size_t>(part.data() + part.size() - current.data())
             };
         }
-        currentDepth = depth(current);
-        if (currentDepth == 0) {
+        if (depth(current) == 0) {
             result.push_back(current);
             current = {};
         }
