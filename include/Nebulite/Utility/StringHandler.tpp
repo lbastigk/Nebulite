@@ -5,6 +5,7 @@
 // Includes
 
 // Standard library
+#include <concepts>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -18,11 +19,13 @@
 #endif // NEBULITE_UTILITY_STRINGHANDLER_HPP
 
 //------------------------------------------
-namespace Nebulite::Utility {
+// Helper functions
+
+namespace {
 /**
  * @brief Prepares and argument for correct string combination.
  * @details If you notice that certain types aren't turned into the correct string representation,
- *          or the compilation fails, you can modify the behaviour here.
+ *          or the compilation fails, you can modify the behavior here.
  * @tparam T The Type of the argument to prepare
  * @param t The argument to prepare
  * @return The prepared argument for correct string representation.
@@ -37,22 +40,21 @@ static auto prepareArg(T&& t) { // NOLINT
         return std::forward<T>(t);
     }
 }
+} // namespace
 
-template <typename... Args>
-bool StringHandler::startsWithSequence(std::string_view str, Args... args) {
-    static_assert(sizeof...(Args) > 0, "At least one sequence argument is required for startsWithSequence");
-    auto const impl = [&]<typename First, typename... Rest>(auto&& self, std::string_view remaining, First first, Rest... rest) -> bool {
-        if (!remaining.starts_with(first)) {
+//------------------------------------------
+namespace Nebulite::Utility {
+
+template <typename... Args> requires (sizeof...(Args) > 0 && (std::convertible_to<Args, std::string_view> && ...))
+bool constexpr StringHandler::startsWithSequence(std::string_view str, Args&&... args) {
+    // Calling on each arg and progressively stripping its content from str.
+    return (... && [&](std::string_view const seq) {
+        if (!str.starts_with(seq)) {
             return false;
         }
-
-        if constexpr (sizeof...(Rest) == 0) {
-            return true;
-        } else {
-            return self(self, remaining.substr(first.size()), rest...);
-        }
-    };
-    return impl(impl, str, args...);
+        str.remove_prefix(seq.size());
+        return true;
+    }(std::string_view{std::forward<Args>(args)}));
 }
 
 template <typename... Args>

@@ -5,6 +5,7 @@
 // Includes
 
 // Standard library
+#include <concepts>
 #include <cstddef> // NOLINT
 #include <cstdint> // NOLINT
 #include <span>
@@ -30,8 +31,8 @@ public:
      * @param args The start sequence
      * @return True if the string starts with the given sequence, false otherwise
      */
-    template <typename... Args>
-    static bool startsWithSequence(std::string_view str, Args... args);
+    template <typename... Args> requires (sizeof...(Args) > 0 && (std::convertible_to<Args, std::string_view> && ...))
+    static bool constexpr startsWithSequence(std::string_view str, Args&&... args);
 
     // [GENERATE]
 
