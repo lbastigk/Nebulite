@@ -21,7 +21,6 @@
 //------------------------------------------
 // Helper functions
 
-namespace {
 /**
  * @brief Prepares and argument for correct string combination.
  * @details If you notice that certain types aren't turned into the correct string representation,
@@ -40,7 +39,6 @@ static auto prepareArg(T&& t) { // NOLINT
         return std::forward<T>(t);
     }
 }
-} // namespace
 
 //------------------------------------------
 namespace Nebulite::Utility {
