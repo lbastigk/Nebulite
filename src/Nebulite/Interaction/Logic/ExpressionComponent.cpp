@@ -33,6 +33,7 @@
 #include "Nebulite/Interaction/Logic/Formatter.hpp"
 #include "Nebulite/Interaction/Logic/VariableNameGenerator.hpp"
 #include "Nebulite/Nebulite.hpp"
+#include "Nebulite/Utility/CompileTimeEvaluate.hpp"
 #include "Nebulite/Utility/StringHandler.hpp"
 
 //------------------------------------------
@@ -335,7 +336,7 @@ void ExpressionComponent::eval(std::string& result, ContextScope const& context,
         } else if constexpr (std::is_same_v<Component, ExpressionComponentText>) {
             result = value.stringRepresentation;
         } else {
-            static_assert(false, "Unhandled expression component type");
+            static_assert(Utility::CompileTimeEvaluate::alwaysFalse(), "Unhandled expression component type");
         }
     }, component);
 }
