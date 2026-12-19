@@ -23,10 +23,10 @@
 // Concepts
 
 template<typename T, typename Variant>
-struct is_variant_alternative;
+struct IsVariantAlternative;
 
 template<typename T, typename... Alternatives>
-struct is_variant_alternative<T, std::variant<Alternatives...>>
+struct IsVariantAlternative<T, std::variant<Alternatives...>>
     : std::bool_constant<
         (std::is_same_v<std::remove_cvref_t<T>, Alternatives> || ...)
     > {};
@@ -61,7 +61,7 @@ using SimpleValue = std::variant<
 
 template<typename T>
 consteval bool isSimpleValue() {
-    return is_variant_alternative<T, SimpleValue>::value;
+    return IsVariantAlternative<T, SimpleValue>::value;
 }
 
 template <typename NewType>
@@ -191,8 +191,8 @@ template<std::ranges::viewable_range R>
 void appendArray(rapidjson::Value* val, R const& values, rapidjson::Document::AllocatorType& allocator);
 
 enum class ArrayInsertion : bool {
-    Extend,
-    Nested
+    extend,
+    nested,
 };
 
 /**
@@ -203,7 +203,7 @@ enum class ArrayInsertion : bool {
  * @param allocator The allocator to use when adding the value to the array.
  * @param insertion The type of insertion to perform.
  */
-void appendArray(rapidjson::Value* destination, rapidjson::Value* source, rapidjson::Document::AllocatorType& allocator, ArrayInsertion insertion = ArrayInsertion::Extend);
+void appendArray(rapidjson::Value* destination, rapidjson::Value* source, rapidjson::Document::AllocatorType& allocator, ArrayInsertion insertion = ArrayInsertion::extend);
 
 //------------------------------------------
 // Conversion

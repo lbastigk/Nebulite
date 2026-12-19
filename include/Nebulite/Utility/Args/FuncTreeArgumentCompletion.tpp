@@ -117,10 +117,10 @@ void FuncTree<ReturnValue, AdditionalArgs...>::generalHelp() {
 
     // Keep the existing minimum width and align both sections to the longest name.
     std::size_t namePaddingSize = 25;
-    for (auto const& [name, description] : allFunctions) {
+    for (auto const& name : allFunctions | std::views::keys) {
         namePaddingSize = std::max(namePaddingSize, name.size());
     }
-    for (auto const& [name, description] : allVariables) {
+    for (auto const& name : allVariables | std::views::keys) {
         namePaddingSize = std::max(namePaddingSize, name.size());
     }
 

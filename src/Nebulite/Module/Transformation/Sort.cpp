@@ -104,7 +104,7 @@ bool Sort::sortCustom(Utility::Args::SegmentedStringView const& args, Data::Json
     }
 
     // Comparator function
-    auto compare = [&](std::size_t a, std::size_t b) {
+    auto compare = [&](std::size_t const a, std::size_t const b) {
         auto& slf = values[a].shareManagedScope("");
         auto& otr = values[b].shareManagedScope("");
         Interaction::ContextScope const ctxScope{

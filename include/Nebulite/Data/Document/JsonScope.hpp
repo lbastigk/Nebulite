@@ -56,8 +56,7 @@ public:
 private:
     std::shared_ptr<Json> baseDocument;
 
-    // For non-const-access, carrying over the non-const-attribute of baseDocument
-    Json& doc() { // NOLINT
+    Json& doc() { // NOLINT For non-const-access, carrying over the non-const-attribute of baseDocument
         return *baseDocument;
     }
 

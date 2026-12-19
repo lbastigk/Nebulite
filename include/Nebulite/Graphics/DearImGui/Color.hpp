@@ -5,7 +5,7 @@
 // Includes
 
 // External
-#include <cstddef>
+#include <cstddef> // NOLINT
 
 // External
 #include <imgui.h>

@@ -190,7 +190,7 @@ void JsonScope::setEmptyArray(ScopedKey const& key) {
 }
 
 void JsonScope::insertArray(ScopedKeyView const& key, Json const& values, std::string_view const valuesKey) {
-    baseDocument->insertArray(key.full(*this), values, valuesKey);
+    doc().insertArray(key.full(*this), values, valuesKey);
 }
 
 void JsonScope::insertArray(ScopedKey const& key, Json const& values, std::string_view const valuesKey) {
@@ -198,7 +198,7 @@ void JsonScope::insertArray(ScopedKey const& key, Json const& values, std::strin
 }
 
 void JsonScope::appendArray(ScopedKeyView const& key, Json const& values, std::string_view const valuesKey) {
-    baseDocument->appendArray(key.full(*this), values, valuesKey);
+    doc().appendArray(key.full(*this), values, valuesKey);
 }
 
 void JsonScope::appendArray(ScopedKey const& key, Json const& values, std::string_view const valuesKey) {

@@ -205,8 +205,7 @@ std::vector<T> Json::getArrayOf(std::string_view const key, T const& defaultValu
     std::vector<T> result;
     result.reserve(val->Size());
     for (auto const& member : val->GetArray()) {
-        auto const simpleValue = RjDirectAccess::getSimpleValue(&member);
-        if (!simpleValue.has_value()) {
+        if (auto const simpleValue = RjDirectAccess::getSimpleValue(&member); !simpleValue.has_value()) {
             result.emplace_back(defaultValue);
         }
         else {

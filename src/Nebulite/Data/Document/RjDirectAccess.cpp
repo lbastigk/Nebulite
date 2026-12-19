@@ -81,10 +81,10 @@ void setEmptyArray(rapidjson::Value* val) {
     val->SetArray();
 }
 
-void appendArray(rapidjson::Value* destination, rapidjson::Value* source, rapidjson::Document::AllocatorType& allocator, ArrayInsertion insertion){
+void appendArray(rapidjson::Value* destination, rapidjson::Value* source, rapidjson::Document::AllocatorType& allocator, ArrayInsertion const insertion){
     ensureArray(destination, allocator);
     assert(destination->IsArray());
-    if (source->IsArray() && insertion == ArrayInsertion::Extend) {
+    if (source->IsArray() && insertion == ArrayInsertion::extend) {
         for (auto const& member : source->GetArray()) {
             rapidjson::Value copy;
             copy.CopyFrom(member, allocator);

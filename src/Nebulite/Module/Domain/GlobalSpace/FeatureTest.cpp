@@ -42,13 +42,13 @@ Constants::Event FeatureTest::stringTransformationArguments() {
     // Construct empty segments directly: command parsing does not preserve them.
     Data::JsonScope scope;
     scope.set(Data::ScopedKey(""), "abc");
-    using Transform = Module::Transformation::String;
+    using Transform = Transformation::String;
     using Args = Utility::Args::SegmentedStringView;
-    std::array<std::string_view, 3> const padArgs{"pad", "2", ""};
-    std::array<std::string_view, 2> const emptyArg{"name", ""};
-    std::array<std::string_view, 3> const replaceArgs{"replace", "", "x"};
+    std::array<std::string_view, 3> constexpr padArgs{"pad", "2", ""};
+    std::array<std::string_view, 2> constexpr emptyArg{"name", ""};
+    std::array<std::string_view, 3> constexpr replaceArgs{"replace", "", "x"};
     for (auto const fn : {&Transform::lPad, &Transform::rPad, &Transform::lPadNumeric,
-                          &Transform::rPadNumeric, &Transform::lPadNonNumeric, &Transform::rPadNonNumeric}) {
+                          &Transform::rPadNumeric, &Transform::lPadNonNumeric, &Transform::rPadNonNumeric,}) {
         if (fn(Args(padArgs.data(), padArgs.size()), scope)) {
             throw std::logic_error("Padding accepted an explicitly empty character");
         }

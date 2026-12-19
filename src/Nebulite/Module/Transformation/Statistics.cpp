@@ -26,7 +26,7 @@ namespace {
 
 enum class MedianKind : std::uint8_t { conventional, lower, upper };
 
-template<MedianKind kind>
+template<MedianKind Kind>
 bool calculateMedian(Data::JsonScope& jsonDoc) {
     if (jsonDoc.memberType(Base::TransformationModule::rootKey) != Data::KeyType::array) {
         return false;
@@ -51,11 +51,11 @@ bool calculateMedian(Data::JsonScope& jsonDoc) {
     double medianValue = 0.0;
 
     if (size % 2 == 0) {
-        if constexpr (kind == MedianKind::conventional) {
+        if constexpr (Kind == MedianKind::conventional) {
             medianValue = (values[size / 2 - 1] + values[size / 2]) / 2.0;
-        } else if constexpr (kind == MedianKind::lower) {
+        } else if constexpr (Kind == MedianKind::lower) {
             medianValue = values[size / 2 - 1];
-        } else if constexpr (kind == MedianKind::upper) {
+        } else if constexpr (Kind == MedianKind::upper) {
             medianValue = values[size / 2];
         } else {
             std::unreachable();
