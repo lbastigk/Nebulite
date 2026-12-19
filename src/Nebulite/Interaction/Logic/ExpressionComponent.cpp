@@ -2,14 +2,19 @@
 // Includes
 
 // Standard library
+#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <expected>
 #include <functional>
+#include <iterator>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
+#include <variant>
 #include <vector>
 
 // External
@@ -22,6 +27,10 @@
 #include "Nebulite/Interaction/Context.hpp"
 #include "Nebulite/Interaction/Logic/Expression.hpp"
 #include "Nebulite/Interaction/Logic/ExpressionComponent.hpp"
+#include "Nebulite/Interaction/Logic/ExpressionComponentEval.hpp"
+#include "Nebulite/Interaction/Logic/ExpressionComponentText.hpp"
+#include "Nebulite/Interaction/Logic/ExpressionComponentVariable.hpp"
+#include "Nebulite/Interaction/Logic/Formatter.hpp"
 #include "Nebulite/Interaction/Logic/VariableNameGenerator.hpp"
 #include "Nebulite/Nebulite.hpp"
 #include "Nebulite/Utility/StringHandler.hpp"
@@ -29,75 +38,115 @@
 //------------------------------------------
 namespace Nebulite::Interaction::Logic {
 
-ExpressionComponent ExpressionComponent::parseEval(std::string_view token, VariableNameGenerator& varNameGen, std::function<void(std::string_view, std::string_view, ContextDeriver::TargetType)> const& registerVariableCallback) {
-    assert(token.starts_with('$') && "ExpressionComponent::parseEval expects a token starting with '$'");
+namespace {
 
-    // Extract formatter and expression
-    std::size_t const exprStart = token.find('('); // Opening parenthesis of the expression
-    auto const formatter = token.substr(1, exprStart - 1); // Remove leading $
-    auto const expression = token.substr(exprStart);
-
-    // Write basic component data
-    ExpressionComponent currentComponent;
-    currentComponent.formatter = Formatter::readFormatter(formatter);
-    currentComponent.type = Type::eval;
-    currentComponent.contextType = ContextDeriver::TargetType::none; // None, since this is an eval expression
-    currentComponent.key = ""; // No key for eval expressions
-
-    // Register internal variables
-    // And build equivalent expression using new variable names
-    // New string length is hard to estimate; every shortened variable is  ~1 character in size compared to the arbitrary length of the original variable name.
-    currentComponent.stringRepresentation.reserve(expression.length() / 4);
-    for (auto const& subToken : Utility::StringHandler::splitOnSameDepthOf(expression, Utility::StringHandler::Delimiter::brace)) {
-        if (subToken.starts_with('{')) {
-            auto const teName = varNameGen.getUniqueName(subToken);
-            auto const key = ContextDeriver::stripContext(subToken.substr(1, subToken.length() - 2));
-            auto const contextType = ContextDeriver::getTypeFromString(subToken.substr(1, subToken.length() - 2));
-            registerVariableCallback(teName, key, contextType);
-            currentComponent.stringRepresentation += teName;
-        } else {
-            currentComponent.stringRepresentation += subToken;
-        }
-    }
-    return currentComponent;
+bool isTypeVariable(std::string_view const str) {
+    return str.starts_with('{') && str != "{object}";
 }
 
-ExpressionComponent ExpressionComponent::parseVariable(std::string_view const token){
-    assert(token.starts_with('{') && "ExpressionComponent::parseVariable expects a token starting with '{'");
-    assert(token.ends_with('}') && "ExpressionComponent::parseVariable expects a token ending with '}'");
+int countB(std::string_view const token) {
+    return static_cast<int>(std::ranges::count(token, '{')) - static_cast<int>(std::ranges::count(token, '}'));
+}
 
-    ExpressionComponent currentComponent;
+int countP(std::string_view const token) {
+    return static_cast<int>(std::ranges::count(token, '(')) - static_cast<int>(std::ranges::count(token, ')'));
+}
 
-    // 1.) remove {}
-    // We keep all other potential {} inside the variable name for later MultiResolve
-    auto inner = token.substr(1, token.length() - 2);
+std::vector<std::string_view> getTokens(std::string_view const expr) {
+    // First, we must split the expression into tokens
+    // Split, keep delimiter(at start)
+    // "abc$def$ghi" -> ["abc", "$def", "$ghi"]
+    auto const tokensPhase1 = Utility::StringHandler::split(expr, '$', true);
 
-    // 2.) Check if inner starts with a number followed by an exclamation mark, if so, this is an evaluation wait specifier,
-    // and we set the evaluation wait of the component accordingly, and remove the specifier from the inner string
-    if (auto const exclamationMarkPosition = inner.find('!'); exclamationMarkPosition != std::string::npos) {
-        if (auto const beforeExclamation = inner.substr(0, exclamationMarkPosition); Utility::StringHandler::isNumber(beforeExclamation)) {
-            if (!beforeExclamation.empty()) {
-                currentComponent.evaluationWait = std::stoul(std::string(beforeExclamation));
+    size_t currentStart = std::string_view::npos;
+    size_t currentEnd = 0;
+
+    // Combine tokens where the amount of `(` + `{` and `}` + `)` are not the same
+    std::vector<std::string_view> tokensPhase2;
+    for (auto const& token : tokensPhase1) {
+        // TODO: needs some more logic so that, for example, the following is still split properly:
+        //       "Value is: ($(1+1))" -> ["Value is: (", "$(1+1)", ")"]
+        //       Currently, this would be split into a single token
+        //       Sadly this isn't as straightforward as it seems...
+        //       pCount/bCount needs more info to find end of an eval or var
+        //       - local pCount 0 (check for every ')' -> pushback
+        //       - local bCount 0 and not in eval -> pushback
+
+        auto const diff = static_cast<size_t>(token.data() - expr.data());
+        if (currentStart == std::string_view::npos) {
+            currentStart = diff;
+        }
+        currentEnd = diff + token.size();
+
+        // If the current token has no mismatch, push back
+        if (countP(token) == 0 && countB(token) == 0) {
+            tokensPhase2.emplace_back(
+                expr.data() + currentStart,
+                currentEnd - currentStart
+            );
+            currentStart = std::string_view::npos;
+        }
+    }
+    // Push back the last token if it wasn't pushed back yet
+    if (currentStart != std::string_view::npos) {
+        tokensPhase2.emplace_back(
+            expr.data() + currentStart,
+            currentEnd - currentStart
+        );
+    }
+
+    // Now we need to split on same depth
+    std::vector<std::string_view> tokens;
+    for (auto const& token : tokensPhase2) {
+        // If the first token starts with '$', it means the string started with '$'
+        // If not, the first token is text before the first '$'
+        if (token.starts_with('$')) {
+            // Remove everything until a '('
+            // This part represents the '$' + formatter
+            // Cannot be used, as splitOnSameDepth expects the first character to be the opening parenthesis
+            auto const start = token.substr(0, token.find('('));
+            auto const tokenWithoutStart = token.substr(start.length()); // Remove the leading '$' + formatter
+            if (auto subTokens = Utility::StringHandler::splitOnSameDepthOf(tokenWithoutStart, Utility::StringHandler::Delimiter::parentheses); !subTokens.empty()) {
+                // Add the removed part
+                auto const first = std::string_view(
+                    start.data(),
+                    start.size() + subTokens[0].size()
+                );
+                tokens.push_back(first);
+                // Add the rest
+                std::ranges::copy(
+                    subTokens | std::views::drop(1), // Remove the first token, as we already added it
+                    std::back_inserter(tokens)
+                );
             }
-            inner = inner.substr(exclamationMarkPosition + 1);
+        } else {
+            // If it doesn't start with a '$', it's a text token / potentially with variables inside
+            // Just add the text token
+            tokens.emplace_back(token);
         }
     }
-
-    // 3.) determine context
-    currentComponent.type = Type::variable;
-    currentComponent.stringRepresentation = inner;
-    currentComponent.contextType = ContextDeriver::getTypeFromString(inner);
-    currentComponent.key = ContextDeriver::stripContext(inner);
-    return currentComponent;
+    return tokens;
 }
 
-ExpressionComponent ExpressionComponent::parseText(std::string_view const token){
-    ExpressionComponent currentComponent;
-    currentComponent.type = Type::text;
-    currentComponent.stringRepresentation = token;
-    currentComponent.contextType = ContextDeriver::TargetType::none;
-    currentComponent.key = ""; // No key for text expressions
-    return currentComponent;
+} // namespace
+
+std::vector<ExpressionComponent> ExpressionComponent::parseMultiple(std::string_view const expression, std::function<void(std::string_view, std::string_view, ContextDeriver::TargetType)> const& registerVariableCallback) {
+    VariableNameGenerator variableNameGenerator;
+    std::vector<ExpressionComponent> components;
+    for (auto const& token : getTokens(expression)) {
+        if (token.starts_with('$')) {
+            components.push_back(ExpressionComponent(ExpressionComponentEval(token, variableNameGenerator, registerVariableCallback)));
+        } else {
+            for (auto const& subToken : Utility::StringHandler::splitOnSameDepthOf(token, Utility::StringHandler::Delimiter::brace)) {
+                if (isTypeVariable(subToken)) {
+                    components.push_back(ExpressionComponent(ExpressionComponentVariable(subToken)));
+                } else {
+                    components.push_back(ExpressionComponent(ExpressionComponentText(subToken)));
+                }
+            }
+        }
+    }
+    return components;
 }
 
 namespace {
@@ -224,101 +273,108 @@ void setToken(Data::Json& token, std::string const& evaluatedKey, ContextScope c
  */
 int ExpressionComponent::compile(std::vector<te_variable> const& teVariables) {
     int error{};
-    if (type == Type::eval) {
-        expression = te_compile(stringRepresentation.c_str(), teVariables.data(), static_cast<int>(teVariables.size()), &error);
+    if (auto* eval = std::get_if<ExpressionComponentEval>(&component)) {
+        eval->expression.reset(te_compile(eval->stringRepresentation.c_str(), teVariables.data(), static_cast<int>(teVariables.size()), &error));
+        eval->compilationState = error ? ExpressionComponentEval::CompilationState::invalidExpression : ExpressionComponentEval::CompilationState::success;
         if (error) {
-            te_free(expression);
             int fallbackError{};
-            expression = te_compile("abs(0/0)", teVariables.data(), static_cast<int>(teVariables.size()), &fallbackError);
+            eval->expression.reset(te_compile("abs(0/0)", teVariables.data(), static_cast<int>(teVariables.size()), &fallbackError));
         }
     }
     return error;
+}
+
+void ExpressionComponent::reset() {
+    if (auto* eval = std::get_if<ExpressionComponentEval>(&component)) {
+        eval->expression.reset();
+        eval->compilationState = ExpressionComponentEval::CompilationState::notCompiled;
+    }
 }
 
 //------------------------------------------
 // Getter
 
 std::string const& ExpressionComponent::getStringRepresentation() const {
-    return stringRepresentation;
+    return std::visit([]([[clang::lifetimebound]] auto const& value) -> std::string const& {
+        return value.stringRepresentation;
+    }, component);
 }
 
 //------------------------------------------
 // Returnability
 
 bool ExpressionComponent::isSimpleExpression() const noexcept {
-    return type == Type::eval && formatter.cast == Formatter::CastType::none;
+    auto const* eval = std::get_if<ExpressionComponentEval>(&component);
+    return eval && eval->formatter.cast == Formatter::CastType::none;
 }
 
 bool ExpressionComponent::isSimpleExpressionWithIntCast() const noexcept {
-    return type == Type::eval
-        && formatter.cast == Formatter::CastType::toInt
-        && !formatter.width
-        && !formatter.leadingZero
-        && !formatter.precision;
+    auto const* eval = std::get_if<ExpressionComponentEval>(&component);
+    return eval && eval->formatter.cast == Formatter::CastType::toInt
+        && !eval->formatter.width
+        && !eval->formatter.leadingZero
+        && !eval->formatter.precision;
 }
 
 bool ExpressionComponent::isReturnableAsString() const noexcept {
-    return type != Type::variable; // Returning variables as string loses information
+    return !std::holds_alternative<ExpressionComponentVariable>(component); // Returning variables as string loses information
 }
 
 //------------------------------------------
 // Evaluation
 
 void ExpressionComponent::eval(std::string& result, ContextScope const& context, std::size_t const recursionDepth) const {
-    switch (type) {
-        //------------------------------------------
-    case Type::variable:
-        if (!evalComponentTypeVariable(result, context, recursionDepth)) {
-            result = "null";
+    std::visit([&](auto const& value) {
+        using Component = std::remove_cvref_t<decltype(value)>;
+        if constexpr (std::is_same_v<Component, ExpressionComponentVariable>) {
+            if (!evalComponentTypeVariable(result, context, recursionDepth)) {
+                result = "null";
+            }
+        } else if constexpr (std::is_same_v<Component, ExpressionComponentEval>) {
+            evalComponentTypeEval(result);
+        } else if constexpr (std::is_same_v<Component, ExpressionComponentText>) {
+            result = value.stringRepresentation;
+        } else {
+            static_assert(false, "Unhandled expression component type");
         }
-        break;
-        //------------------------------------------
-    case Type::eval:
-        evalComponentTypeEval(result);
-        break;
-    case Type::text:
-        result = stringRepresentation;
-        break;
-    default:
-        break;
-    }
+    }, component);
 }
 
 double ExpressionComponent::evalAsDoubleImpl() const {
     assert(isSimpleExpression() || isSimpleExpressionWithIntCast());
-    assert(expression != nullptr);
-    return te_eval(expression);
+    auto const& eval = std::get<ExpressionComponentEval>(component);
+    assert(eval.expression != nullptr);
+    return te_eval(eval.expression.get());
 }
 
 Data::Json ExpressionComponent::evalAsJsonImpl(ContextScope const& context, std::size_t const recursionDepth) const {
     Data::Json jsonResult;
-    if (type == Type::eval) {
-        if (formatter.cast == Formatter::CastType::none) {
-            jsonResult.set<double>("", te_eval(expression));
+    if (auto const* eval = std::get_if<ExpressionComponentEval>(&component)) {
+        if (eval->formatter.cast == Formatter::CastType::none) {
+            jsonResult.set<double>("", te_eval(eval->expression.get()));
         }
         else {
             std::string result;
             evalComponentTypeEval(result);
             jsonResult.set<std::string>("", result);
         }
-    }
-    if (type == Type::variable) {
+    } else if (std::holds_alternative<ExpressionComponentVariable>(component)) {
         evalComponentTypeVariable(jsonResult, context, recursionDepth);
-    }
-    if (type == Type::text) {
-        jsonResult.set<std::string>("", stringRepresentation);
+    } else {
+        jsonResult.set<std::string>("", std::get<ExpressionComponentText>(component).stringRepresentation);
     }
     return jsonResult;
 }
 
 bool ExpressionComponent::evalComponentTypeVariable(std::string& token, ContextScope const& context, std::size_t const recursionDepth) const {
+    auto const& variable = std::get<ExpressionComponentVariable>(component);
     // Do not evaluate if wait is active
-    if (evaluationWait > 1) {
-        token = "{" + std::to_string(evaluationWait - 1) + "!" + stringRepresentation + "}";
+    if (variable.evaluationWait > 1) {
+        token = "{" + std::to_string(variable.evaluationWait - 1) + "!" + variable.stringRepresentation + "}";
         return true;
     }
-    if (evaluationWait == 1) {
-        token = "{" + stringRepresentation + "}";
+    if (variable.evaluationWait == 1) {
+        token = "{" + variable.stringRepresentation + "}";
         return true;
     }
 
@@ -335,13 +391,14 @@ bool ExpressionComponent::evalComponentTypeVariable(std::string& token, ContextS
 }
 
 bool ExpressionComponent::evalComponentTypeVariable(Data::Json& token, ContextScope const& context, std::size_t const recursionDepth) const {
+    auto const& variable = std::get<ExpressionComponentVariable>(component);
     // Do not evaluate if wait is active
-    if (evaluationWait > 1) {
-        token.set<std::string>("", "{" + std::to_string(evaluationWait - 1) + "!" + stringRepresentation + "}");
+    if (variable.evaluationWait > 1) {
+        token.set<std::string>("", "{" + std::to_string(variable.evaluationWait - 1) + "!" + variable.stringRepresentation + "}");
         return true;
     }
-    if (evaluationWait == 1) {
-        token.set<std::string>("", "{" + stringRepresentation + "}");
+    if (variable.evaluationWait == 1) {
+        token.set<std::string>("", "{" + variable.stringRepresentation + "}");
         return true;
     }
 
@@ -358,24 +415,27 @@ bool ExpressionComponent::evalComponentTypeVariable(Data::Json& token, ContextSc
 }
 
 void ExpressionComponent::evalComponentTypeEval(std::string& token) const {
-    token = formatter.format(te_eval(expression));
+    auto const& eval = std::get<ExpressionComponentEval>(component);
+    token = eval.formatter.format(te_eval(eval.expression.get()));
 }
 
 std::expected<std::string, ExpressionComponent::KeyEvaluationInfo> ExpressionComponent::evaluateKey(ContextScope const& context, std::size_t const recursionDepth) const {
+    auto const& variable = std::get<ExpressionComponentVariable>(component);
     // See if the variable contains an inner expression
-    if (stringRepresentation.contains('$') || stringRepresentation.contains('{')) {
+    if (variable.stringRepresentation.contains('$') || variable.stringRepresentation.contains('{')) {
         if (recursionDepth == 0) {
-            Global::capture().error.println("Error: Maximum recursion depth reached when evaluating variable: ", key);
+            Global::capture().error.println("Error: Maximum recursion depth reached when evaluating variable: ", variable.key);
             return std::unexpected(KeyEvaluationInfo::maximumDepthReached);
         }
         // Create a temporary expression to evaluate the inner expression
-        Expression const tempExpr(stringRepresentation);
+        Expression const tempExpr(variable.stringRepresentation);
         return tempExpr.eval(context, recursionDepth - 1);
     }
     return std::unexpected(KeyEvaluationInfo::noNesting);
 }
 
 std::optional<std::pair<std::string, ContextDeriver::TargetType>> ExpressionComponent::handleNesting(ContextScope const& context, std::size_t const recursionDepth) const {
+    auto const& variable = std::get<ExpressionComponentVariable>(component);
     auto s = evaluateKey(context, recursionDepth);
 
     // If max depth was reached, return false
@@ -384,8 +444,8 @@ std::optional<std::pair<std::string, ContextDeriver::TargetType>> ExpressionComp
     }
 
     // If the evaluation changed anything, we must re-evaluate the context of the source
-    std::string const evaluatedKey = s.has_value() ? ContextDeriver::stripContext(s.value()) : key;
-    ContextDeriver::TargetType const source = s.has_value() ? ContextDeriver::getTypeFromString(s.value()) : contextType;
+    std::string const evaluatedKey = s.has_value() ? ContextDeriver::stripContext(s.value()) : variable.key;
+    ContextDeriver::TargetType const source = s.has_value() ? ContextDeriver::getTypeFromString(s.value()) : variable.contextType;
     return std::make_pair(evaluatedKey, source);
 }
 

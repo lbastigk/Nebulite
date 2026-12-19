@@ -38,7 +38,6 @@ class ScopedKeyView;
 
 namespace Nebulite::Interaction::Logic {
 class LinkedNumericValue;
-class VariableNameGenerator;
 } // namespace Nebulite::Interaction::Logic
 
 //------------------------------------------

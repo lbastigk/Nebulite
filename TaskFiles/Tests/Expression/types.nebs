@@ -80,6 +80,11 @@ eval set workspace.scientific.mixed value=$.1E({global:workspace.numericValue})!
 eval nop {global:workspace.scientific.variable|assert equals string 1.50e+03}
 eval nop {global:workspace.scientific.mixed|assert equals string value=1.0E+00!}
 
+# Multiple eval components share variable names without confusing distinct variables.
+set workspace.secondNumericValue 2
+eval set workspace.scientific.multiple start-{global:workspace.numericValue}-$(10*{global:workspace.numericValue})-$(10*{global:workspace.secondNumericValue})-$(10*{global:workspace.numericValue})-end
+eval nop {global:workspace.scientific.multiple|assert equals string start-1-10-20-10-end}
+
 # Invalid widths and precision are rejected during expression parsing
 must-throw eval nop $.e(42)
 must-throw eval nop $256E(42)

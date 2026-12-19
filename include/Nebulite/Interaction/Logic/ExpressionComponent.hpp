@@ -13,6 +13,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 // External
@@ -21,14 +22,9 @@
 // Nebulite
 #include "Nebulite/Data/Document/Json.hpp"
 #include "Nebulite/Interaction/Context.hpp"
-#include "Nebulite/Interaction/Logic/Formatter.hpp"
-
-//------------------------------------------
-// Forward declarations
-
-namespace Nebulite::Interaction::Logic {
-class VariableNameGenerator;
-} // namespace Nebulite::Interaction::Logic
+#include "Nebulite/Interaction/Logic/ExpressionComponentEval.hpp"
+#include "Nebulite/Interaction/Logic/ExpressionComponentText.hpp"
+#include "Nebulite/Interaction/Logic/ExpressionComponentVariable.hpp"
 
 //------------------------------------------
 namespace Nebulite::Interaction::Logic {
@@ -37,16 +33,10 @@ namespace Nebulite::Interaction::Logic {
  * @brief Represents a single component in an expression, such as a variable, evaluation, or text.
  * @details Holds information about a specific part of the expression,
  *          including its type, source, and any associated metadata.
- * @todo Since the entire parsing and evaluation is internal, we could wrap this in a variant to reduce memory usage
  */
 class ExpressionComponent {
 public:
-    /**
-     * @brief Destructor to clean up allocated resources.
-     */
-    ~ExpressionComponent() {
-        te_free(expression);
-    }
+    ~ExpressionComponent() = default;
 
     // disable copying
     ExpressionComponent(ExpressionComponent const&) = delete;
@@ -56,51 +46,19 @@ public:
     ExpressionComponent(ExpressionComponent&& other) = default ;
     ExpressionComponent& operator=(ExpressionComponent&& other) = default ;
 
-    void reset() {
-        if (expression != nullptr) {
-            te_free(expression);
-            expression = nullptr;
-        }
-    }
-
-    //------------------------------------------
-    // Type
-
-    /**
-     * @enum Nebulite::Interaction::Logic::ExpressionComponent::Type
-     * @brief Each component can be of type variable, eval or text that differ in how they are evaluated.
-     */
-    enum class Type : std::uint8_t {
-        variable, // outside $<cast>(...), Starts with self, other, global or a dot for link, represents a variable reference, outside an evaluatable context
-        eval, // inside a $<cast>(...), represents an evaluatable expression
-        text, // outside a $<cast>(...), not a variable reference, Represents a plain text string
-    };
+    void reset();
 
     //------------------------------------------
     // Component generation methods
 
     /**
-     * @brief Parses an eval component from a given token, generating unique variable names and registering them as needed.
-     * @param token The token representing the eval component to parse.
-     * @param varNameGen The VariableNameGenerator instance used to generate unique variable names for the eval component.
-     * @param registerVariableCallback A callback function to register variables found within the eval component. It takes the generated variable name, the original key, and the context type as parameters.
-     * @return The parsed eval component.
+     * @brief Parses an expression into its text, variable, and eval components.
+     * @param expression The full expression to parse.
+     * @param registerVariableCallback Called synchronously for each variable inside an eval component.
+     *        The callback must copy any string views it needs to keep.
+     * @return The parsed components in expression order.
      */
-    static ExpressionComponent parseEval(std::string_view token, VariableNameGenerator& varNameGen, std::function<void(std::string_view, std::string_view, ContextDeriver::TargetType)> const& registerVariableCallback);
-
-    /**
-     * @brief Parses a text component from a given token.
-     * @param token The token representing the text component to parse.
-     * @return The parsed text component.
-     */
-    static ExpressionComponent parseText(std::string_view token);
-
-    /**
-     * @brief Parses a variable component from a given token, extracting the context and key information.
-     * @param token The token representing the variable component to parse.
-     * @return The parsed variable component.
-     */
-    static ExpressionComponent parseVariable(std::string_view token);
+    static std::vector<ExpressionComponent> parseMultiple(std::string_view expression, std::function<void(std::string_view, std::string_view, ContextDeriver::TargetType)> const& registerVariableCallback);
 
     //------------------------------------------
     // Compile
@@ -164,42 +122,11 @@ public:
     }
 
 private:
-    Type type = Type::text;
+    std::variant<ExpressionComponentText, ExpressionComponentVariable, ExpressionComponentEval> component;
 
-    ContextDeriver::TargetType contextType = ContextDeriver::TargetType::none; // Default to none
-
-    // Formatting options for this component, if applicable
-    Formatter formatter;
-
-    /**
-     * @brief Holds the string representation of the component.
-     *        Depending on context Either:
-     *        - The Expression to evaluate, with formatting specifiers removed
-     *        - The pure text
-     *        - The variable key, with no context stripped
-     */
-    std::string stringRepresentation;
-
-    /**
-     * @brief Holds the context-stripped key of the component, if it's of type variable.
-     */
-    std::string key;
-
-    /**
-     * @brief The evaluation wait count. Used to delay the evaluation of a component.
-     * @details For each evaluation, the count is reduced by 1. Only for component type Variable!
-     */
-    std::size_t evaluationWait = 0;
-
-    /**
-     * @brief Pointer to the tinyexpr representation of the expression.
-     */
-    te_expr* expression = nullptr;
-
-    /**
-     * @brief Default constructor for Component.
-     */
-    ExpressionComponent() = default;
+    explicit ExpressionComponent(ExpressionComponentText text) : component(std::move(text)) {}
+    explicit ExpressionComponent(ExpressionComponentVariable variable) : component(std::move(variable)) {}
+    explicit ExpressionComponent(ExpressionComponentEval eval) : component(std::move(eval)) {}
 
     enum class KeyEvaluationInfo : std::uint8_t {
         maximumDepthReached, // Could not resolve due to maximum depth reached
