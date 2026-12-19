@@ -62,7 +62,7 @@ public:
     static auto constexpr repeatDesc = "Repeats a sequence of elements.\n"
         "Usage: |repeat <count> <element1> [<element2> ...] -> {array}\n"
         "Generates an array containing the given elements, repeated count times.\n"
-        "Elements are stored as integers or doubles if numeric, otherwise as strings.\n"
+        "Each supplied element is stored as a string, including numeric-looking values.\n"
         "A count of 0 results in an empty array.\n";
 };
 } // namespace Nebulite::Module::Transformation

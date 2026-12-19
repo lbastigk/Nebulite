@@ -44,7 +44,7 @@ public:
     static bool capitalize(Data::JsonScope& jsonDoc);
     static auto constexpr capitalizeName = "capitalize";
     static auto constexpr capitalizeDesc = "Capitalizes the current JSON string.\n"
-        "Usage: |capitalize {string} -> {string}\n"
+        "Usage: |capitalize -> {string}\n"
         "Uppercases the first byte and lowercases the rest; this is not Unicode-aware. Failed string conversions use an empty string.\n";
 
     static bool toUpper(Data::JsonScope& jsonDoc);
@@ -154,7 +154,7 @@ public:
     static auto constexpr strCountAppearanceDesc = "Counts the number of occurrences of a specified substring in the current JSON string value.\n"
         "Values are converted to strings; failed conversions use an empty string.\n"
         "Usage: |strCountAppearance {substring} -> {number}\n"
-        "Counts whitespaces if no substring is given\n"
+        "If omitted, the substring defaults to one literal space character. Occurrences are counted without overlap.\n"
         "{substring}: Substring to count\n";
 
     static bool split(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
@@ -200,7 +200,7 @@ public:
     static auto constexpr strcompareContainsDesc = "Checks if the current JSON string value contains a specified substring.\n"
         "Values are converted to strings; failed conversions use an empty string.\n"
         "Usage: |strCompare contains {string} -> {bool}\n"
-        "Checks for whitespaces if no substring is given\n"
+        "If omitted, the substring defaults to one literal space. An explicitly empty substring matches every string.\n"
         "{string}: Substring to check for\n";
 
     static bool strcompareStartsWith(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
@@ -208,14 +208,16 @@ public:
     static auto constexpr strcompareStartsWithDesc = "Checks if the current JSON string value starts with a specified substring.\n"
         "Values are converted to strings; failed conversions use an empty string.\n"
         "Usage: |strCompare startsWith {string} -> {bool}\n"
-        "{string}: Substring to check for. If left empty, it checks for a whitespace.\n";
+        "{string}: Substring to check for. If omitted, one literal space is used.\n"
+        "An explicitly empty substring matches every string.\n";
 
     static bool strcompareEndsWith(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
     static auto constexpr strcompareEndsWithName = "strCompare endsWith";
     static auto constexpr strcompareEndsWithDesc = "Checks if the current JSON string value ends with a specified substring.\n"
         "Values are converted to strings; failed conversions use an empty string.\n"
         "Usage: |strCompare endsWith {string} -> {bool}\n"
-        "{string}: Substring to check for. If left empty, it checks for a whitespace.\n";
+        "{string}: Substring to check for. If omitted, one literal space is used.\n"
+        "An explicitly empty substring matches every string.\n";
 };
 } // namespace Nebulite::Module::Transformation
 #endif // NEBULITE_MODULE_TRANSFORMATION_STRING_HPP

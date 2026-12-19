@@ -60,7 +60,8 @@ public:
     static bool sortNumerically(Data::JsonScope& jsonDoc);
     static auto constexpr sortNumericallyName = "sort numerically";
     static auto constexpr sortNumericallyDesc = "Sorts the array in the current JSON value numerically.\n"
-        "Numeric strings are converted for comparison; NaN and unconvertible values are placed last in their original order.\n"
+        "Numeric strings and booleans are converted for comparison (true = 1, false = 0).\n"
+        "NaN and unconvertible values are placed last in their original order.\n"
         "Sorting is stable and preserves the original values and types.\n"
         "If the current value is not an array, the transformation fails.\n"
         "Usage: |sort numerically -> {sorted array}\n";

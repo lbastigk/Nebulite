@@ -44,13 +44,13 @@ public:
     static bool typeAsNumber(Data::JsonScope& jsonDoc);
     static auto constexpr typeAsNumberName = "typeAsNumber";
     static auto constexpr typeAsNumberDesc = "Converts the current JSON type value to a number.\n"
-        "Usage: |typeAsNumber -> {number}"
+        "Usage: |typeAsNumber -> {number}\n"
         "where the number reflects the enum value KeyType.\n";
 
     static bool typeAsSimpleString(Data::JsonScope& jsonDoc);
     static auto constexpr typeAsSimpleStringName = "typeAsSimpleString";
     static auto constexpr typeAsSimpleStringDesc = "Converts the current JSON type value to a string.\n"
-        "Usage: |typeAsString -> {value,array,object}\n";
+        "Usage: |typeAsSimpleString -> {null,value,array,object}\n";
 
     static bool typeAsString(Data::JsonScope& jsonDoc);
     static auto constexpr typeAsStringName = "typeAsString";
