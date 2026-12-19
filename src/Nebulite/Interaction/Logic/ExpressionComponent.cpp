@@ -202,8 +202,8 @@ bool ExpressionComponent::isReturnableAsString() const noexcept {
 // Evaluation
 
 void ExpressionComponent::eval(std::string& result, ContextScope const& context, std::size_t const recursionDepth) const {
-    std::visit([&](auto const& value) {
-        using Component = std::remove_cvref_t<decltype(value)>;
+    std::visit([&]<typename T>(T const& value) {
+        using Component = std::remove_cvref_t<T>;
         if constexpr (std::is_same_v<Component, ExpressionComponentVariable>) {
             if (!value.eval(result, context, recursionDepth)) {
                 result = "null";
