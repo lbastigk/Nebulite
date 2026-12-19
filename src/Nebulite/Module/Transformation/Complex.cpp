@@ -53,7 +53,8 @@ std::optional<ComplexView> parseComplexNumberString(std::string_view s){
 std::string complexFormatter(std::complex<double> const& c, Interaction::Logic::Formatter const& fmt) {
     auto const fmtReal = fmt.format(c.real());
     auto const fmtImag = fmt.format(c.imag());
-    return fmtReal + (fmtImag[0] == '-' ? "" : "+") + fmtImag + "i";
+    auto const firstNonSpace = fmtImag.find_first_not_of(' ');
+    return fmtReal + (firstNonSpace != std::string::npos && fmtImag[firstNonSpace] == '-' ? "" : "+") + fmtImag + "i";
 }
 
 } // namespace

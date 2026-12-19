@@ -2,14 +2,14 @@
 // Includes
 
 // Standard library
-#include <cassert>
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
-#include <optional>
+#include <format>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 
 // Nebulite
 #include "Nebulite/Interaction/Logic/Formatter.hpp"
@@ -19,12 +19,6 @@
 namespace Nebulite::Interaction::Logic {
 
 Formatter Formatter::readFormatter(std::string_view formatter) {
-    // Check formatter. Integer cast should not include precision. Is ignored later on in casting but acceptable as input
-    // Examples:
-    // $i     : leadingZero = false , alignment = -1 , precision = -1
-    // $04i   : leadingZero = true  , alignment =  4 , precision = -1
-    // $03.5f : leadingZero = true  , alignment =  3 , precision =  5
-
     Formatter fmt;
 
     if (formatter.empty()) {
@@ -40,79 +34,80 @@ Formatter Formatter::readFormatter(std::string_view formatter) {
         fmt.cast = CastType::toDouble;
         formatter.remove_suffix(1);
     }
+    else if (formatter.ends_with('e')) {
+        fmt.cast = CastType::toScientificLower;
+        formatter.remove_suffix(1);
+    }
+    else if (formatter.ends_with('E')) {
+        fmt.cast = CastType::toScientificUpper;
+        formatter.remove_suffix(1);
+    }
     else {
         throw std::logic_error("Invalid formatter");
     }
 
-    // Read leading zero
-    if (formatter.starts_with('0')) {
-        fmt.leadingZero = true;
-    }
+    fmt.leadingZero = formatter.starts_with('0');
     if (!formatter.empty()) {
         auto const dotPos = formatter.find('.');
-        // Read alignment
         if (dotPos != 0) {
-            auto const alignmentStr = formatter.substr(0, dotPos);
-            fmt.alignment = Utility::Convert::Cast::String::to<uint8_t>(alignmentStr);
+            auto const widthStr = formatter.substr(0, dotPos);
+            fmt.width = Utility::Convert::Cast::String::to<std::uint8_t, Utility::Convert::BooleanString::reject>(widthStr);
+            if (!fmt.width) {
+                throw std::logic_error("Invalid formatter width");
+            }
         }
-        // Read precision
         if (dotPos != std::string::npos) {
+            if (fmt.cast == CastType::toInt) {
+                throw std::logic_error("Integer formatters do not support precision");
+            }
             auto const precisionStr = formatter.substr(dotPos + 1);
-            fmt.precision = Utility::Convert::Cast::String::to<uint8_t>(precisionStr);
+            fmt.precision = Utility::Convert::Cast::String::to<std::uint8_t, Utility::Convert::BooleanString::reject>(precisionStr);
+            if (!fmt.precision) {
+                throw std::logic_error("Invalid formatter precision");
+            }
         }
     }
     return fmt;
 }
 
 std::string Formatter::format(double const value) const {
-    std::string token;
-    if (cast == CastType::toInt) {
-        token = std::to_string(static_cast<int>(value));
-    } else {
-        // double or none are both converted to string directly
-        double newValue = value;
-
-        // Apply rounding if precision is specified
-        if (precision.has_value()) {
-            double const multiplier = std::pow(10.0, precision.value());
-            newValue = std::round(value * multiplier) / multiplier;
+    auto const formatWidth = static_cast<int>(width.value_or(0));
+    switch (cast) {
+    case CastType::none:
+        return std::format("{}", value);
+    case CastType::toInt: {
+        auto const truncated = std::trunc(value);
+        if (!std::isfinite(truncated)
+            || truncated < std::numeric_limits<int>::min()
+            || truncated > std::numeric_limits<int>::max()) {
+            throw std::out_of_range("Value is out of range for integer formatting");
         }
-
-        token = std::to_string(newValue);
+        auto const integer = static_cast<int>(truncated);
+        if (formatWidth == 0) return std::format("{}", integer);
+        if (leadingZero) return std::format("{:0{}}", integer, formatWidth);
+        return std::format("{:{}}", integer, formatWidth);
     }
-
-
-    // Precision formatting (after rounding)
-    if (precision.has_value()) {
-        if (auto const dotPos = token.find('.'); dotPos != std::string::npos) {
-            assert(dotPos > 0);
-            if (auto const currentPrecision = token.size() - dotPos - 1; currentPrecision < precision.value()) {
-                // Add zeros to match the required precision
-                token.append(precision.value() - currentPrecision, '0');
-            } else if (currentPrecision > precision.value()) {
-                // Truncate to the required precision (should be minimal after rounding)
-                token.resize(dotPos + precision.value() + 1);
-            }
-        } else {
-            // No decimal point, add one and pad with zeros
-            token += '.';
-            token.append(precision.value(), '0');
-        }
+    case CastType::toDouble: {
+        auto const digits = static_cast<int>(precision.value_or(6));
+        if (formatWidth == 0) return std::format("{:.{}f}", value, digits);
+        if (leadingZero) return std::format("{:0{}.{}f}", value, formatWidth, digits);
+        return std::format("{:{}.{}f}", value, formatWidth, digits);
     }
-
-    // Adding padding
-    if (alignment.has_value() && token.size() < alignment.value()) {
-        std::string padding;
-        for (std::size_t i = 0; i < alignment.value() - token.size(); i++) {
-            if (leadingZero) {
-                padding += '0';
-            } else {
-                padding += ' ';
-            }
-        }
-        token.insert(0, padding);
+    case CastType::toScientificLower: {
+        auto const digits = static_cast<int>(precision.value_or(6));
+        if (formatWidth == 0) return std::format("{:.{}e}", value, digits);
+        if (leadingZero) return std::format("{:0{}.{}e}", value, formatWidth, digits);
+        return std::format("{:{}.{}e}", value, formatWidth, digits);
     }
-    return token;
+    case CastType::toScientificUpper: {
+        auto const digits = static_cast<int>(precision.value_or(6));
+        if (formatWidth == 0) return std::format("{:.{}E}", value, digits);
+        if (leadingZero) return std::format("{:0{}.{}E}", value, formatWidth, digits);
+        return std::format("{:{}.{}E}", value, formatWidth, digits);
+    }
+    default:
+        std::unreachable();
+    }
 }
 
 } // namespace Nebulite::Interaction::Logic

@@ -283,6 +283,16 @@ Access and manipulate data using variables `{...}` inside and outside mathematic
 | `$i(3.14)`               | cast to integer                               |
 | `$04i(3.14)`             | cast to integer with formatting               |
 | `$10.5f({self:var})`     | cast to float with formatting                 |
+| `$.2e(12345)`            | scientific notation (`1.23e+04`)              |
+| `$.2E(12345)`            | scientific notation (`1.23E+04`)              |
+
+Formatters use `[0][width]i` for integers and `[0][width][.precision]f`,
+`[0][width][.precision]e`, or `[0][width][.precision]E` for floating-point values.
+Width and precision are limited to 255. Floating-point precision defaults to
+six decimal places. The `i` formatter truncates toward zero
+and rejects non-finite values and results outside the range of `int`.
+The optional `0` pads after the sign; otherwise numbers are padded with spaces.
+Floating-point rounding follows the C++ standard library's formatting behavior.
 
 retrieved values from JSON documents inside mathematical expressions are auto-casted to double.
 Expressions do not offer the ability to operate on non-double values (strings, arrays, objects).

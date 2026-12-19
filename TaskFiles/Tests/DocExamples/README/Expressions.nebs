@@ -34,6 +34,20 @@ eval nop {global:examples.integer|assert equals int 3}
 eval nop {global:examples.formattedInteger|assert equals string 0003}
 eval nop {global:examples.formattedFloat|assert equals string    3.14000}
 
+assign global:examples.negative = $05i(-42)
+assign global:examples.rounded = $.2f(1.125)
+assign global:examples.zeroPrecision = $.0f(3.14)
+eval nop {global:examples.negative|assert equals string -0042}
+eval nop {global:examples.rounded|assert equals string 1.12}
+eval nop {global:examples.zeroPrecision|assert equals string 3}
+must-throw eval nop $.2i(42)
+
+assign global:examples.scientificLower = $.2e(12345)
+assign global:examples.scientificUpper = $.2E(12345)
+eval nop {global:examples.scientificLower|assert equals string 1.23e+04}
+eval nop {global:examples.scientificUpper|assert equals string 1.23E+04}
+eval nop {global:examples.scientificLower|typeAsString|assert equals string value:string:8}
+
 eval set examples.health $3i( {self:health} / max(1,{self:maxHealth}) * 100 )%
 eval set examples.inventory The player has {self:inventory|length} items.
 eval set examples.trade You will have $i({self:inventory|length} + {other:inventory|length}) items after trade.

@@ -252,7 +252,7 @@ bool ExpressionComponent::isSimpleExpression() const noexcept {
 bool ExpressionComponent::isSimpleExpressionWithIntCast() const noexcept {
     return type == Type::eval
         && formatter.cast == Formatter::CastType::toInt
-        && !formatter.alignment
+        && !formatter.width
         && !formatter.leadingZero
         && !formatter.precision;
 }

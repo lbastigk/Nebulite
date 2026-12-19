@@ -17,18 +17,19 @@ namespace Nebulite::Interaction::Logic {
  * @brief Represents formatting options for the component.
  */
 struct Formatter {
-    std::optional<std::uint8_t> alignment = std::nullopt;
+    std::optional<std::uint8_t> width = std::nullopt;
     std::optional<std::uint8_t> precision = std::nullopt;
 
     /**
      * @enum Nebulite::Interaction::Logic::Formatter::CastType
      * @brief Represents the type of cast to apply to an expression component.
-     * @todo Add support for scientific notation
      */
     enum class CastType : std::uint8_t {
         none, // No formatting
         toInt, // Cast to integer
         toDouble, // Cast to double
+        toScientificLower,
+        toScientificUpper,
     } cast = CastType::none; // Default to none
 
     bool leadingZero = false; // If true, pad with leading zeros
@@ -40,7 +41,6 @@ struct Formatter {
      */
     static Formatter readFormatter(std::string_view formatter);
 
-    // TODO: Cuts off large numbers if formatter size is too short
     [[nodiscard]] std::string format(double value) const ;
 };
 } // namespace Nebulite::Interaction::Logic

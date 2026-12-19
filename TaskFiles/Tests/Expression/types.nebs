@@ -25,3 +25,64 @@ eval echo {global:workspace.arrayValue[1]|assert equals string second}
 eval echo {global:workspace.objectValue|assert type object}
 eval echo {global:workspace.objectValue.key1|assert equals string value1}
 eval echo {global:workspace.objectValue.key2|assert equals string value2}
+
+# Scientific expression formatting: defaults, case, and string result types
+assign global:workspace.scientific.defaultLower = $e(42)
+assign global:workspace.scientific.defaultUpper = $E(42)
+assign global:workspace.scientific.lower = $.2e(12345)
+assign global:workspace.scientific.upper = $.2E(12345)
+eval nop {global:workspace.scientific.defaultLower|assert equals string 4.200000e+01}
+eval nop {global:workspace.scientific.defaultUpper|assert equals string 4.200000E+01}
+eval nop {global:workspace.scientific.lower|assert equals string 1.23e+04}
+eval nop {global:workspace.scientific.upper|assert equals string 1.23E+04}
+eval nop {global:workspace.scientific.lower|typeAsString|assert equals string value:string:8}
+eval nop {global:workspace.scientific.upper|typeAsString|assert equals string value:string:8}
+
+# Precision, rounding, exponent changes, and sign
+assign global:workspace.scientific.zeroPrecision = $.0e(42)
+assign global:workspace.scientific.highPrecision = $.8E(1.23456789)
+assign global:workspace.scientific.roundDown = $.1e(1.25)
+assign global:workspace.scientific.roundUp = $.1E(1.75)
+assign global:workspace.scientific.carry = $.2e(999.9)
+assign global:workspace.scientific.small = $.2E(1/100000)
+assign global:workspace.scientific.zero = $.2e(0)
+assign global:workspace.scientific.negativeZero = $.2e(-0.0)
+assign global:workspace.scientific.negative = $.2E(-42)
+assign global:workspace.scientific.maxPrecision = $.255e(1)
+eval nop {global:workspace.scientific.zeroPrecision|assert equals string 4e+01}
+eval nop {global:workspace.scientific.highPrecision|assert equals string 1.23456789E+00}
+eval nop {global:workspace.scientific.roundDown|assert equals string 1.2e+00}
+eval nop {global:workspace.scientific.roundUp|assert equals string 1.8E+00}
+eval nop {global:workspace.scientific.carry|assert equals string 1.00e+03}
+eval nop {global:workspace.scientific.small|assert equals string 1.00E-05}
+eval nop {global:workspace.scientific.zero|assert equals string 0.00e+00}
+eval nop {global:workspace.scientific.negativeZero|assert equals string -0.00e+00}
+eval nop {global:workspace.scientific.negative|assert equals string -4.20E+01}
+eval nop {global:workspace.scientific.maxPrecision|strLen|assert equals int 261}
+
+# Width is a minimum, with either space padding or sign-aware zero padding
+assign global:workspace.scientific.spaces = $12.2e(42)
+assign global:workspace.scientific.zeros = $012.2E(-42)
+assign global:workspace.scientific.shortWidth = $2.2e(42)
+assign global:workspace.scientific.zeroWidth = $0.2e(42)
+assign global:workspace.scientific.maxWidth = $255.0E(1)
+eval nop {global:workspace.scientific.spaces|strLen|assert equals int 12}
+eval nop {global:workspace.scientific.spaces|lStrip|assert equals string 4.20e+01}
+eval nop {global:workspace.scientific.zeros|assert equals string -0004.20E+01}
+eval nop {global:workspace.scientific.shortWidth|assert equals string 4.20e+01}
+eval nop {global:workspace.scientific.zeroWidth|assert equals string 4.20e+01}
+eval nop {global:workspace.scientific.maxWidth|strLen|assert equals int 255}
+eval nop {global:workspace.scientific.maxWidth|lStrip|assert equals string 1E+00}
+
+# Scientific formatting works with variables and surrounding expression text
+assign global:workspace.scientific.variable = $.2e({global:workspace.numericValue}*1500)
+eval set workspace.scientific.mixed value=$.1E({global:workspace.numericValue})!
+eval nop {global:workspace.scientific.variable|assert equals string 1.50e+03}
+eval nop {global:workspace.scientific.mixed|assert equals string value=1.0E+00!}
+
+# Invalid widths and precision are rejected during expression parsing
+must-throw eval nop $.e(42)
+must-throw eval nop $256E(42)
+must-throw eval nop $.256e(42)
+must-throw eval nop $.falsee(42)
+must-throw eval nop $.2.3E(42)
