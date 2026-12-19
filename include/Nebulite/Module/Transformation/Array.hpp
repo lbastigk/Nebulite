@@ -58,6 +58,8 @@ public:
     static bool length(Data::JsonScope& jsonDoc);
     static auto constexpr lengthName = "length";
     static auto constexpr lengthDesc = "Gets the length of the array in the current JSON value.\n"
+        "A non-null, non-array value is wrapped in a single-element array.\n"
+        "Null becomes an empty array.\n"
         "Usage: |length -> {number}\n";
 
     static bool subspan(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
@@ -68,17 +70,23 @@ public:
     static bool head(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
     static auto constexpr headName = "head";
     static auto constexpr headDesc = "Gets the first elements of the array in the current JSON value.\n"
+        "A non-null, non-array value is wrapped in a single-element array.\n"
+        "Null becomes an empty array.\n"
+        "The count must be a non-negative integer.\n"
         "Usage: |head <number> -> {array}\n";
 
     static bool tail(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
     static auto constexpr tailName = "tail";
     static auto constexpr tailDesc = "Gets the last elements of the array in the current JSON value.\n"
+        "A non-null, non-array value is wrapped in a single-element array.\n"
+        "Null becomes an empty array.\n"
+        "The count must be a non-negative integer.\n"
         "Usage: |tail <number> -> {array}\n";
 
     static bool recombine(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
     static auto constexpr recombineName = "recombine";
     static auto constexpr recombineDesc = "Recombines the string elements of the array in the current JSON value.\n"
-        "Uses whitespace as the delimiter if none is provided.\n"
+        "Values must be convertible to strings. The optional delimiter must be one byte and defaults to one space.\n"
         "Usage: |recombine [delimiter] -> {string}\n";
 
     static bool recombineLines(Data::JsonScope& jsonDoc);
@@ -95,12 +103,16 @@ public:
 
     static bool flatten(Data::JsonScope& jsonDoc);
     static auto constexpr flattenName = "flatten";
-    static auto constexpr flattenDesc = "Gets the flattened array of values.\n";
+    static auto constexpr flattenDesc = "Recursively flattens nested arrays into one array.\n"
+        "Objects and scalar values are kept as elements.\n"
+        "If a null value is encountered, the transformation fails and replaces the current value with an empty array.\n"
+        "Usage: |flatten -> {array}\n";
 
     static bool reverse(Data::JsonScope& jsonDoc);
     static auto constexpr reverseName = "reverse";
     static auto constexpr reverseDesc = "Reverses the array in the current JSON value.\n"
-        "If the current value is not an array, it is first wrapped into a single-element array.\n"
+        "A non-null, non-array value is first wrapped into a single-element array.\n"
+        "Null becomes an empty array.\n"
         "Usage: |reverse -> {array}\n";
 
     static bool batch(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
@@ -134,18 +146,23 @@ public:
     static bool push(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
     static auto constexpr pushName = "push";
     static auto constexpr pushDesc = "Pushes a string value to the end of the array in the current JSON value.\n"
-        "If the current value is not an array, it is first wrapped into a single-element array.\n"
+        "Additional argument segments are recombined into the pushed string.\n"
+        "A non-null, non-array value is wrapped.\n"
+        "Null becomes an empty array.\n"
         "Usage: |push <value> -> {array}\n";
 
     static bool pushNumber(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
     static auto constexpr pushNumberName = "pushNumber";
     static auto constexpr pushNumberDesc = "Pushes a numeric value to the end of the array in the current JSON value.\n"
-        "If the current value is not an array, it is first wrapped into a single-element array.\n"
+        "A non-null, non-array value is wrapped into a single-element array.\n"
+        "Null becomes an empty array.\n"
         "Usage: |pushNumber <value> -> {array}\n";
 
     static bool pad(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
     static auto constexpr padName = "pad";
     static auto constexpr padDesc = "Pads the array in the current JSON value to the specified length with empty objects.\n"
+        "A non-null, non-array value is wrapped into a single-element array.\n"
+        "Null becomes an empty array.\n"
         "If the current value is larger than the specified length, it is not modified.\n"
         "Usage: |pad <length> -> {array}\n";
 };

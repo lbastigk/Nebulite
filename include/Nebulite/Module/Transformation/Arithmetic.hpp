@@ -30,9 +30,11 @@ class JsonScope;
 namespace Nebulite::Module::Transformation {
 /**
  * @class Nebulite::Module::Transformation::Arithmetic
- * @brief Various arithmetic transformations for numeric JSON values.
+ * @brief Various arithmetic transformations using double-precision values.
  * @details These transformations perform basic arithmetic operations on the current JSON value.
- *          Invalid existing values propagate as NaN; provided arguments must be valid numbers.
+ *          The current JSON value is converted to double; numeric strings and booleans are convertible.
+ *          An unconvertible current value is represented as NaN. Arguments must parse as finite numbers;
+ *          the literal strings "true" and "false" are rejected.
  *          The transformations can take one or more numeric arguments, and the result is either a single number (if one argument is provided)
  *          or an array of results computed independently from the original value (if multiple arguments are provided).
  */
@@ -50,14 +52,16 @@ public:
     static auto constexpr addName = "add";
     static auto constexpr addDesc = "Adds a numeric value to the current JSON value.\n"
         "Each argument is applied independently to the original value; multiple arguments produce an array.\n"
-        "Arguments must be finite numbers; an unusable input produces NaN.\n"
+        "Arguments must be finite numbers.\n"
+        "An unconvertible current value produces NaN.\n"
         "Usage: |add <number1> <number2> ... -> {number/array}\n";
 
     static bool mod(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
     static auto constexpr modName = "mod";
     static auto constexpr modDesc = "Calculates the modulo of the current JSON value by a numeric value.\n"
         "Each argument is applied independently to the original value; multiple arguments produce an array.\n"
-        "Arguments must be finite numbers; an unusable input produces NaN.\n"
+        "Arguments must be finite numbers.\n"
+        "An unconvertible current value produces NaN.\n"
         "Moduli with magnitude below double epsilon are rejected.\n"
         "Usage: |mod <number1> <number2> ... -> {number/array}\n";
 
@@ -65,28 +69,32 @@ public:
     static auto constexpr multiplyName = "mul";
     static auto constexpr multiplyDesc = "Multiplies the current JSON value by a numeric value.\n"
         "Each argument is applied independently to the original value; multiple arguments produce an array.\n"
-        "Arguments must be finite numbers; an unusable input produces NaN.\n"
+        "Arguments must be finite numbers.\n"
+        "An unconvertible current value produces NaN.\n"
         "Usage: |mul <number1> <number2> ... -> {number/array}\n";
 
     static bool pow(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
     static auto constexpr powName = "pow";
     static auto constexpr powDesc = "Raises the current JSON value to the power of a numeric value.\n"
         "Each argument is applied independently to the original value; multiple arguments produce an array.\n"
-        "Arguments must be finite numbers; an unusable input produces NaN.\n"
+        "Arguments must be finite numbers.\n"
+        "An unconvertible current value produces NaN.\n"
         "Usage: |pow <exponent1> <exponent2> ... -> {number/array}\n";
 
     static bool subtract(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
     static auto constexpr subtractName = "sub";
     static auto constexpr subtractDesc = "Subtracts a numeric value from the current JSON value.\n"
         "Each argument is applied independently to the original value; multiple arguments produce an array.\n"
-        "Arguments must be finite numbers; an unusable input produces NaN.\n"
+        "Arguments must be finite numbers.\n"
+        "An unconvertible current value produces NaN.\n"
         "Usage: |sub <number1> <number2> ... -> {number/array}\n";
 
     static bool divide(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
     static auto constexpr divideName = "div";
     static auto constexpr divideDesc = "Divides the current JSON value by a numeric value.\n"
         "Each argument is applied independently to the original value; multiple arguments produce an array.\n"
-        "Arguments must be finite numbers; an unusable input produces NaN.\n"
+        "Arguments must be finite numbers.\n"
+        "An unconvertible current value produces NaN.\n"
         "Divisors with magnitude below double epsilon are rejected.\n"
         "Usage: |div <number1> <number2> ... -> {number/array}\n";
 
@@ -94,7 +102,8 @@ public:
     static auto constexpr rootName = "root";
     static auto constexpr rootDesc = "Calculates the n-th root of the current JSON value.\n"
         "Each argument is applied independently to the original value; multiple arguments produce an array.\n"
-        "Orders must be finite, with magnitude at least double epsilon; an unusable input produces NaN.\n"
+        "Orders must be finite, with magnitude at least double epsilon.\n"
+        "An unconvertible current value produces NaN.\n"
         "For negative inputs, only odd integer orders are supported (including negative orders).\n"
         "Usage: |root <number1> <number2> ... -> {number/array}\n";
 
@@ -102,14 +111,14 @@ public:
     static auto constexpr absName = "abs";
     static auto constexpr absDesc = "Calculates the absolute value of the current JSON value.\n"
         "No arguments are allowed, as it's an operator with a single operand (the current JSON value).\n"
-        "An unusable input produces NaN.\n"
+        "An unconvertible current value produces NaN.\n"
         "Usage: |abs -> {number}\n";
 
     static bool sqrt(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
     static auto constexpr sqrtName = "sqrt";
     static auto constexpr sqrtDesc = "Calculates the square root of the current JSON value.\n"
         "No arguments are allowed, as it's an operator with a single operand (the current JSON value).\n"
-        "Negative or unusable inputs produce NaN.\n"
+        "Negative or unconvertible current values produce NaN.\n"
         "Usage: |sqrt -> {number}\n";
 
 private:
