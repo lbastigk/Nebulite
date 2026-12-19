@@ -5,18 +5,109 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint> // NOLINT
 #include <functional>
 #include <limits>
 #include <map>
+#include <ranges>
+#include <utility>
 #include <vector>
 
 // Nebulite
 #include "Nebulite/Data/Document/JsonScope.hpp"
 #include "Nebulite/Data/Document/KeyType.hpp"
+#include "Nebulite/Module/Base/TransformationModule.hpp"
 #include "Nebulite/Module/Transformation/Statistics.hpp"
 
 //------------------------------------------
 namespace Nebulite::Module::Transformation {
+
+namespace {
+
+enum class MedianKind : std::uint8_t { conventional, lower, upper };
+
+template<MedianKind kind>
+bool calculateMedian(Data::JsonScope& jsonDoc) {
+    if (jsonDoc.memberType(Base::TransformationModule::rootKey) != Data::KeyType::array) {
+        return false;
+    }
+
+    std::size_t const size = jsonDoc.memberSize(Base::TransformationModule::rootKey);
+    if (size == 0) {
+        return false;
+    }
+
+    std::vector<double> values;
+    values.reserve(size);
+    for (auto const key : Base::TransformationModule::rootKey.getArrayKeys(size)) {
+        double const value = jsonDoc.get<double>(key).value_or(std::numeric_limits<double>::quiet_NaN());
+        if (std::isnan(value)) {
+            return false;
+        }
+        values.push_back(value);
+    }
+
+    std::ranges::sort(values);
+    double medianValue = 0.0;
+
+    if (size % 2 == 0) {
+        if constexpr (kind == MedianKind::conventional) {
+            medianValue = (values[size / 2 - 1] + values[size / 2]) / 2.0;
+        } else if constexpr (kind == MedianKind::lower) {
+            medianValue = values[size / 2 - 1];
+        } else if constexpr (kind == MedianKind::upper) {
+            medianValue = values[size / 2];
+        } else {
+            std::unreachable();
+        }
+    }
+    else {
+        medianValue = values[size / 2];
+    }
+
+    jsonDoc.set(Base::TransformationModule::rootKey, medianValue);
+    return true;
+}
+
+/**
+ * @brief Helper function to accumulate values in an array using a provided (double, double) -> double function.
+ * @param jsonDoc The JSON scope containing the array to accumulate over.
+ * @param func The binary function to apply for accumulation (e.g., addition for sum, multiplication for product).
+ * @param initialValue The initial value for the accumulation (default is 0.0, but can be set to 1.0 for product or +-infinity for min/max).
+ * @return The accumulated result, or NaN if the input is invalid (not a non-empty array of numeric values).
+ */
+template <typename F>
+double accumulate(Data::JsonScope const& jsonDoc, F&& func, double const initialValue = 0.0) {
+    static_assert(std::is_invocable_r_v<double, F&, double, double>);
+
+    if (jsonDoc.memberType(Base::TransformationModule::rootKey) != Data::KeyType::array) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
+
+    std::size_t const size = jsonDoc.memberSize(Base::TransformationModule::rootKey);
+
+    if (size == 0) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
+
+    auto values = Base::TransformationModule::rootKey.getArrayKeys(size)
+        | std::views::transform([&](auto const& itemKey) {
+              return jsonDoc.get<double>(itemKey)
+                  .value_or(std::numeric_limits<double>::quiet_NaN());
+          });
+
+    return std::ranges::fold_left(
+        values,
+        initialValue,
+        [&](double result, double value) {
+            if (std::isnan(result) || std::isnan(value)) {
+                return std::numeric_limits<double>::quiet_NaN();
+            }
+            return std::invoke(std::forward<F>(func), result, value);
+        });
+}
+
+} // anonymous namespace
 
 void Statistics::bindTransformations() {
     bindTransformation(&sum, sumName, sumDesc);
@@ -26,38 +117,17 @@ void Statistics::bindTransformations() {
     bindTransformation(&mean, meanName1, meanDesc);
     bindTransformation(&mean, meanName2, meanDesc);
     bindTransformation(&median, medianName, medianDesc);
+    bindTransformation(&medianLower, medianLowerName, medianLowerDesc);
+    bindTransformation(&medianUpper, medianUpperName, medianUpperDesc);
     bindTransformation(&stddev, stddevName, stddevDesc);
     bindTransformation(&range, rangeName, rangeDesc);
     bindTransformation(&mode, modeName, modeDesc);
 }
 
-double Statistics::accumulate(Data::JsonScope const& jsonDoc, std::function<double(double, double)> const& func, double const initialValue) {
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
-        return std::numeric_limits<double>::quiet_NaN();
-    }
-
-    double result = initialValue;
-    std::size_t const size = jsonDoc.memberSize(rootKey);
-
-    if (size == 0) {
-        return result;
-    }
-
-    for (auto const itemKey : rootKey.getArrayKeys(size)) {
-        double const value = jsonDoc.get<double>(itemKey).value_or(std::numeric_limits<double>::quiet_NaN());
-        if (std::isnan(value)) {
-            return std::numeric_limits<double>::quiet_NaN();
-        }
-        result = func(result, value);
-    }
-    return result;
-}
-
-
 bool Statistics::sum(Data::JsonScope& jsonDoc) {
     double const result = accumulate(jsonDoc, [](double const a, double const b) { return a + b; });
     if (std::isnan(result)) {
-            return false;
+        return false;
     }
     jsonDoc.set(rootKey, result);
     return true;
@@ -100,34 +170,15 @@ bool Statistics::mean(Data::JsonScope& jsonDoc){
 }
 
 bool Statistics::median(Data::JsonScope& jsonDoc) {
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
-        return false;
-    }
+    return calculateMedian<MedianKind::conventional>(jsonDoc);
+}
 
-    std::size_t const size = jsonDoc.memberSize(rootKey);
-    if (size == 0) {
-        return false;
-    }
+bool Statistics::medianLower(Data::JsonScope& jsonDoc) {
+    return calculateMedian<MedianKind::lower>(jsonDoc);
+}
 
-    std::vector<double> values;
-    values.reserve(size);
-    for (auto const key : rootKey.getArrayKeys(size)) {
-        double const value = jsonDoc.get<double>(key).value_or(std::numeric_limits<double>::quiet_NaN());
-        if (std::isnan(value)) {
-            return false;
-        }
-        values.push_back(value);
-    }
-
-    std::ranges::sort(values.begin(), values.end());
-    if (size % 2 == 0) {
-        auto const medianValue = (values[size / 2 - 1] + values[size / 2]) / 2.0;
-        jsonDoc.set(rootKey, medianValue);
-    } else {
-        auto const medianValue = values[size / 2];
-        jsonDoc.set(rootKey, medianValue);
-    }
-    return true;
+bool Statistics::medianUpper(Data::JsonScope& jsonDoc) {
+    return calculateMedian<MedianKind::upper>(jsonDoc);
 }
 
 bool Statistics::stddev(Data::JsonScope& jsonDoc) {

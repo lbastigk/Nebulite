@@ -44,7 +44,7 @@ public:
     static bool toString(Data::JsonScope& jsonDoc);
     static auto constexpr toStringName = "toString";
     static auto constexpr toStringDesc = "Converts the current JSON value to a string representation.\n"
-        "Usage: |asString -> {string}\n"
+        "Usage: |toString -> {string}\n"
         "Either the value as string, or '[array]' or '{object}' or 'null'\n";
 
     static bool toBool(Data::JsonScope& jsonDoc);
@@ -65,13 +65,13 @@ public:
     static auto constexpr toBoolStringName = "toBoolString";
     static auto constexpr toBoolStringDesc = "Converts the current JSON value to a boolean string.\n"
         "Usage: |toBoolString -> {value:string}\n"
-        "Either 'true' or 'false'\n";
+        "Either 'true' or 'false'. Fails if the current value is null.\n";
 
     static bool formatNumber(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
     static auto constexpr formatNumberName = "formatNumber";
-    static auto constexpr formatNumberDesc = "If the stored value is a number, it is formatted with a given format specifier\n"
-        "Usage: |formatNumber <format> -> {string}"
-        "If the stored value is a non-numeric string, the value is not modified.\n"
+    static auto constexpr formatNumberDesc = "Formats the current simple value when it converts to numeric text.\n"
+        "A non-numeric simple value is unchanged.\n"
+        "Usage: |formatNumber <format> -> {string}\n"
         "If the stored value is not a simple value, the transformation fails.\n"
         "Example formatters: 04.2f, 5i, 06i\n";
 
@@ -80,20 +80,23 @@ public:
     static auto constexpr roundUpName2 = "ceiling";
     static auto constexpr roundUpDesc = "Rounds the current JSON numeric value up to the nearest integer.\n"
         "Usage: |roundUp/ceiling -> {value:int}\n"
-        "Non-numeric values default to 0.\n";
+        "Uses the JSON double conversion.\n"
+        "An unconvertible non-null value defaults to 0. Null or missing values fail.\n";
 
     static bool roundDown(Data::JsonScope& jsonDoc);
     static auto constexpr roundDownName = "roundDown";
     static auto constexpr roundDownName2 = "floor";
     static auto constexpr roundDownDesc = "Rounds the current JSON numeric value down to the nearest integer.\n"
         "Usage: |roundDown/floor -> {value:int}\n"
-    "Non-numeric values default to 0. Fails if the value is null.\n";
+        "Uses the JSON double conversion.\n"
+        "An unconvertible non-null value defaults to 0. Null or missing values fail.\n";
 
     static bool round(Data::JsonScope& jsonDoc);
     static auto constexpr roundName = "round";
     static auto constexpr roundDesc = "Rounds the current JSON numeric value to the nearest integer.\n"
         "Usage: |round -> {value:int}\n"
-        "Non-numeric values default to 0. Fails if the value is null.\n";
+        "Uses the JSON double conversion.\n"
+        "An unconvertible non-null value defaults to 0. Null or missing values fail.\n";
 };
 } // namespace Nebulite::Module::Transformation
 #endif // NEBULITE_MODULE_TRANSFORMATION_CASTING_HPP

@@ -8,6 +8,8 @@ in separate files and barely touching existing ones.
 - [Development Setup](#development-setup)
    * [Prerequisites](#prerequisites)
 - [Testing](#testing)
+   * [Testing Skills and Techniques](#testing-skills-and-techniques)
+   * [Developer Tips: Validation Scripts](#developer-tips-validation-scripts)
    * [Quick Expression Testing](#quick-expression-testing)
 - [Adding Features](#adding-features)
    * [Function Collision Prevention](#function-collision-prevention)
@@ -81,6 +83,138 @@ eval nop {global:workspace.result[0]|typeAsString|assert equals string value:str
 eval nop {global:workspace.result[1]|typeAsString|assert equals string array:3}
 eval nop {global:workspace.result[2]|typeAsString|assert equals string object:3}
 ```
+
+<!-- TOC --><a name="testing-skills-and-techniques"></a>
+### Testing Skills and Techniques
+
+The scripts under `TaskFiles/Tests/` contain useful patterns for testing behavior
+that is awkward to express through ordinary `set` commands:
+Runnable README and contribution-guide examples are also covered by
+[`TaskFiles/Tests/DocExamples`](TaskFiles/Tests/DocExamples); keep the examples
+and their tests in sync when changing either. Give each runnable Nebulite code
+block its own test. Illustrative placeholders such
+as `<function>` are not executable; tests use concrete equivalents. The
+frame-based README example intentionally leaves stdout unchecked because it
+prints every frame; its script asserts that the variable changes during the wait.
+
+- **Assert in a transformation chain.** `eval nop` evaluates the expression
+  without needing a command that consumes its result. Assertions throw if they
+  fail. Check the type as well as the value when conversion could hide a type
+  error:
+  ```nebs
+  assign global:number = $i(42)
+  eval nop {global:number|typeAsString|assert equals string value:int:64}
+  eval nop {global:number|assert equals int 42}
+  ```
+- **Construct typed JSON values.** `set` can provide JSON *text*, which
+  `deserialize` turns into a typed value. This is especially useful for null,
+  booleans, empty arrays, and scalar roots:
+  ```nebs
+  set nullText null
+  set arrayText []
+  eval nop {global:nullText|deserialize|assert empty}
+  assign global:emptyArray = {global:arrayText|deserialize}
+  eval nop {global:emptyArray|typeAsString|assert equals string array:0}
+  ```
+  `assert empty` checks for null, not an empty string or container. Missing
+  values and null are treated alike by `exists` and `default`; use a direct
+  `deserialize` chain or verify a serialized member when a test needs an
+  explicit JSON null. See
+  [`Types/exists.nebs`](TaskFiles/Tests/JSON/Transformations/Types/exists.nebs).
+
+
+- **Distinguish a stopped chain from an exception.** Append `|unreachable` to
+  a transformation that should return failure. It throws if execution reaches
+  it, so no `must-throw` is needed:
+  ```nebs
+  set invalid [1,
+  eval nop {global:invalid|deserialize|unreachable}
+  ```
+  This proves the chain stopped before `unreachable`, not which preceding
+  operation stopped it; keep the chain short. Conversely, use `must-throw`
+  when the command itself is expected to throw, as in
+  [`Debug/unreachable.nebs`](TaskFiles/Tests/JSON/Transformations/Debug/unreachable.nebs):
+  ```nebs
+  must-throw eval nop {|unreachable}
+  ```
+  A failed transformation retrieved into a subdocument can also yield null;
+  `assert empty` alone cannot distinguish that from a successful null result.
+
+
+- **Delay nested evaluations until the right context is available.** An inner
+  expression would normally be evaluated before the outer transformation.
+  Prefix it with `1!` to pass it through one evaluation step as an expression
+  for the transformation to evaluate later:
+  ```nebs
+  set workspace.arr[0] one
+  set workspace.arr[1] two
+  assign global:result = {global:workspace|assign self:arraySize = {1!self:arr|length|toInt}}
+  eval nop {global:result.arraySize|assert equals int 2}
+  ```
+  Here `self:arr` must be resolved against the transformed workspace, not the
+  outer context. Use `{n!...}` to delay by more steps: each evaluation reduces
+  the count, and `{1!...}` becomes `{...}` for a later evaluation. Nested
+  expressions and contexts can require different delays; see
+  [Evaluation-delay](doc/Glossary.md#evaluation-delay),
+  [`evaluationDelay.nebs`](TaskFiles/Tests/Expression/evaluationDelay.nebs),
+  and [`sortCustom.nebs`](TaskFiles/Tests/JSON/Transformations/Sort/sortCustom.nebs).
+- **Handle JSON text and escaping deliberately.** `{!...}` can protect literal
+  text when supplying arguments; it is not the same as the numbered delay
+  used to pass an expression for later evaluation. For example,
+  `set input {!\"hello\"}` supplies the JSON text `"hello"` for deserializing
+  a string scalar. For more complex
+  inputs, serialize a constructed object and modify the resulting text instead
+  of nesting JSON braces in an expression. The
+  [`serialization boundary tests`](TaskFiles/Tests/JSON/Transformations/Types/serializationBoundaries.nebs)
+  use this to insert JSONC comments and trailing commas, and use the literal
+  JSON escape `\u0000` to exercise an embedded NUL in an object key.
+- **Check ordering and round trips separately.** Serialize objects built in
+  different insertion orders and compare the resulting strings with
+  `strCompare members`. Inspect the output when the expected ordering itself
+  matters, then deserialize and assert array elements and nested values. Avoid
+  assuming that all JSON serialization is canonical.
+- **Test output without relying on the console.** `capture` stores command
+  output in a document for assertions; see
+  [`capture.nebs`](TaskFiles/Tests/Domain/General/capture.nebs). When output
+  itself is the contract, list expected `cout` and `cerr` lines in the JSON
+  test manifest instead. The runner compares those lines after the global
+  ignore filters and checks for a successful exit by default.
+
+<!-- TOC --><a name="developer-tips-validation-scripts"></a>
+### Developer Tips: Validation Scripts
+
+Run these from the repository root. They supplement the test suite rather than
+replacing it:
+
+- **Test registration:** `python3 Scripts/Validation/nebs_test_registration.py`
+  reports `.nebs` files under `TaskFiles/Tests` without a direct `task` command
+  in `Tools/tests.jsonc` or a manifest it references. For an intentionally
+  unregistered file, add a standalone `#NOLINT(test-registration)` comment,
+  optionally followed by a reason. The script exits nonzero for unregistered
+  files without that comment or invalid suite configuration.
+- **Resource JSON and references:** `python3 Scripts/Validation/json_syntax_and_references.py`
+  checks JSON/JSONC syntax under `Resources` and checks recognized
+  `./Resources/...` file references. Add `-v` or `--verbose` to see discovery,
+  file, and reference progress. It uses simple comment stripping and checks
+  only the path formats and extensions recognized by the script; it is not a
+  complete JSONC parser or reference checker.
+- **Transformation argument usage:** `python3 Scripts/Validation/segmented_string_view_argument_validator.py`
+  conservatively looks for accepted `SegmentedStringView` arguments that are
+  never consumed. It defaults to `src/Nebulite`; pass files or directories to
+  narrow the scan and `-v` to see scanned files. It requires the Python
+  `tree-sitter` and `tree-sitter-cpp` packages and reports skipped functions;
+  review findings manually rather than treating the analysis as exhaustive.
+- **C++ linting:** `bash Scripts/Validation/clangCheck.sh --changed-files` runs
+  `clang-tidy` on staged and unstaged changed C++ files. Use `--main-diff` for
+  changes against the merge base with `origin/main`, or omit the option to scan
+  all source and header files. Append `--list-only` as the second argument to
+  preview a changed-file selection. The script expects `clang-tidy`, the
+  external include directories, and the Linux debug build configuration.
+- **Conditional build and tests:** `bash Scripts/Validation/runTestsIfFilesChanged.sh`
+  runs `make build-and-test-native` when it detects newer files under `src`,
+  `Scripts`, `TaskFiles`, or `include`. It stores timestamps in `tmp`; this
+  timestamp-based check does not detect deleted files and does not watch every
+  repository directory.
 
 <!-- TOC --><a name="adding-features"></a>
 ## Adding Features

@@ -6,7 +6,6 @@
 
 // Standard library
 #include <cassert>
-#include <complex>
 #include <concepts>
 #include <cstddef>
 #include <cstdint> // NOLINT
@@ -16,6 +15,7 @@
 #include <string>
 #include <tuple>
 #include <type_traits>
+#include <vector>
 
 // Nebulite
 #include "Nebulite/Data/Document/Json.hpp"
@@ -49,6 +49,16 @@ std::optional<std::string> JsonScope::generateScopePrefix(DocType const& doc, st
     return std::nullopt;
 }
 
+template<typename F>
+bool JsonScope::onNarrowScope(std::size_t const index, F&& f) {
+    static_assert(std::is_invocable_v<F, JsonScope&>, "F must be invocable with a scope as parameter");
+    static_assert(std::is_same_v<std::invoke_result_t<F, JsonScope&>, bool>, "F must return a bool");
+    auto indexKey = "[" + std::to_string(index) + "]";
+    auto fullKey = ScopedKey(indexKey).view().full(*this);
+    auto scope = JsonScope(*baseDocument, fullKey);
+    return std::invoke<F>(std::forward<F>(f), scope);
+}
+
 template<typename T, typename... Keys>
 auto JsonScope::getMultiple(Keys const&... keys) const {
     return std::tuple{
@@ -59,6 +69,21 @@ auto JsonScope::getMultiple(Keys const&... keys) const {
 template<typename T>
 std::expected<T, SimpleValueRetrievalError> JsonScope::get(ScopedKeyView const& key) const {
     return baseDocument->get<T>(key.full(*this));
+}
+
+template<typename T>
+std::optional<std::vector<T>> JsonScope::getArrayOf(ScopedKeyView const& key) const {
+    return baseDocument->getArrayOf<T>(key.full(*this));
+}
+
+template<typename T>
+std::vector<std::optional<T>> JsonScope::getArrayOfOptional(ScopedKeyView const& key) const {
+    return baseDocument->getArrayOfOptional<T>(key.full(*this));
+}
+
+template<typename T>
+std::vector<T> JsonScope::getArrayOf(ScopedKeyView const& key, T const& defaultValue) const {
+    return baseDocument->getArrayOf<T>(key.full(*this), defaultValue);
 }
 
 template<typename T>

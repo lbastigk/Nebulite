@@ -38,38 +38,45 @@ public:
 
     static bool filterRegex(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
     static auto constexpr filterRegexName = "filterRegex";
-    static auto constexpr filterRegexDesc = "Filters members in the current JSON array/object based on a regular expression pattern.\n"
+    static auto constexpr filterRegexDesc = "Filters members of the current JSON array/object by full-string regular-expression match against member names.\n"
         "For arrays, the member names are the indices as strings: [0], [1], [2], ...\n"
-        "Wrap the pattern inside {!...} to avoid conflicts with piping character"
-        "Usage: |filterRegex {!<pattern>} -> {filtered array}\n"
-        "       |filterRegex <pattern>    -> {filtered array}\n";
+        "Matched values and the input collection type are preserved. Wrap the pattern in {!...} to avoid conflicts with the pipe character.\n"
+        "Usage: |filterRegex {!<pattern>} -> {filtered JSON}\n"
+        "       |filterRegex <pattern>    -> {filtered JSON}\n";
 
     static bool filterGlob(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
     static auto constexpr filterGlobName = "filterGlob";
-    static auto constexpr filterGlobDesc = "Filters members in the current JSON array/object based on a glob pattern.\n"
+    static auto constexpr filterGlobDesc = "Filters members of the current JSON array/object by glob pattern against member names.\n"
         "For arrays, the member names are the indices as strings: [0], [1], [2], ...\n"
-        "Usage: |filterGlob <pattern> -> {filtered array}\n";
+        "Matched values and the input collection type are preserved.\n"
+        "Usage: |filterGlob <pattern> -> {filtered JSON}\n";
 
     static bool filterRegexValue(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
     static auto constexpr filterRegexValueName = "filterRegexValue";
-    static auto constexpr filterRegexValueDesc = "Filters values in the current JSON array based on a regular expression pattern.\n"
-        "Usage: |filterRegexValue {!<pattern>} -> {filtered array}\n"
-        "       |filterRegexValue <pattern>    -> {filtered array}\n";
+    static auto constexpr filterRegexValueDesc = "Filters the current JSON array by full-string regular-expression match against each element converted to string.\n"
+        "Non-convertible elements are omitted.\n"
+        "Retained elements are stored as strings. Invalid patterns fail.\n"
+        "Usage: |filterRegexValue {!<pattern>} -> {filtered string array}\n"
+        "       |filterRegexValue <pattern>    -> {filtered string array}\n";
 
     static bool filterGlobValue(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
     static auto constexpr filterGlobValueName = "filterGlobValue";
-    static auto constexpr filterGlobValueDesc = "Filters values in the current JSON array based on a glob pattern.\n"
-        "Usage: |filterGlobValue <pattern> -> {filtered array}\n";
+    static auto constexpr filterGlobValueDesc = "Filters the current JSON array by glob pattern against each element converted to string.\n"
+        "Non-convertible elements are omitted.\n"
+        "Retained elements are stored as strings.\n"
+        "Usage: |filterGlobValue <pattern> -> {filtered string array}\n";
 
     static bool filterNulls(Data::JsonScope& jsonDoc);
     static auto constexpr filterOutNullsName = "filterNulls";
-    static auto constexpr filterOutNullsDesc = "Filters out null values, empty objects, and empty arrays from the current JSON\n"
+    static auto constexpr filterOutNullsDesc = "Recursively removes null members and nested objects or arrays that become empty.\n"
         "Usage: |filterNulls -> {filtered json}\n";
 
     static bool filterCustom(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
     static auto constexpr filterCustomName = "filterCustom";
     static auto constexpr filterCustomDesc = "Filters values in the current JSON array based on a custom filter expression\n"
-        "Provide a filter expression without the evaluation key '$'!\n"
+        "Evaluates the expression for each element with self, other, and global referring to that element.\n"
+        "False results are removed.\n"
+        "Provide a filter expression without the evaluation key '$'.\n"
         "For example: ( gt({self:|length}, 3) )\n"
         "Usage: |filterCustom <expression> -> {filtered array}\n";
 

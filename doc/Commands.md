@@ -2,7 +2,7 @@
 
 This documentation is automatically generated.
 
-Generated on: Sat Oct 31 13:32:03 CET 2026
+Generated on: Sat Dec 19 14:49:09 CET 2026
 
 ## Table of Contents
 
@@ -493,6 +493,7 @@ Available Functions
 | `key-combination` | Tests key-combinations for the ScopedKey class. |
 | `large-fft` | Tests the FFT implementation with a large dataset. |
 | `segmented-string-view` | Functions for testing segmented string view functionality. |
+| `string-transformation-arguments` | Tests string transformations with explicitly empty argument segments. |
 
 ##### `feature-test context-evaluation`
 
@@ -561,6 +562,13 @@ Prints the message 'SegmentedStringView test passed.' or 'SegmentedStringView te
 ```
 Tests the contains method of the SegmentedStringView class.
 Prints the message 'SegmentedStringView test passed.' or 'SegmentedStringView test failed: <reason>'Usage: feature-test segmented-string-view contains
+```
+
+##### `feature-test string-transformation-arguments`
+
+```
+Tests string transformations with explicitly empty argument segments.
+Usage: feature-test string-transformation-arguments
 ```
 
 #### `fetch-container`
@@ -2179,9 +2187,10 @@ Available Functions
 
 | Function | Description |
 |----------|-------------|
+| `abs` | Calculates the absolute value of the current JSON value. |
 | `add` | Adds a numeric value to the current JSON value. |
 | `and` | Logical and operation on the current JSON array values. |
-| `applyTfDomainF` | Stores the result of applying a transfer function on the frequency domain to a given real-number series |
+| `applyTfDomainF` | Applies a frequency-domain transfer function to the current JSON array, whose elements are converted to double. |
 | `assert` | Assertion transformations that validate JSON values and throw exceptions on failure. |
 | `assign` | Assigns a value based on the result of an expression. |
 | `at` | Gets the element at the specified index from the array in the current JSON value. |
@@ -2189,69 +2198,74 @@ Available Functions
 | `batch` | Batches the array in the current JSON value into subarrays of the specified size. |
 | `batchPadded` | Batches the array in the current JSON value into subarrays of the specified size, padding the last batch with empty objects if necessary. |
 | `bind` | Binds the elements of an array to the provided keys. |
-| `booleanToSigned` | Converts the root boolean value to 1 (true) or -1 (false)Usage: |booleanToSigned -> {value:int} |
+| `booleanToSigned` | Converts the root boolean value to 1 (true) or -1 (false). |
 | `bundle` | Gathers all members from the provided keys into an array. |
 | `capitalize` | Capitalizes the current JSON string. |
-| `ceiling` | Rounds the current JSON numeric value down to the nearest integer. |
-| `complexAbs` | Calculates the absolute value (magnitude) of a complex number. |
-| `complexArg` | Calculates the argument (phase angle) of a complex number in radians. |
+| `ceiling` | Rounds the current JSON numeric value up to the nearest integer. |
+| `complexAbs` | Converts the current JSON value to double and calculates its absolute value. |
+| `complexArg` | Converts the current JSON value to double, treats it as a real complex number, and calculates its phase angle in radians. |
 | `complexToString` | Formats the contained complex number object to a string. |
-| `copyMember` | Copys a value based on the result of an expression. |
+| `copyMember` | Copies a JSON value from the source key to the destination key. |
 | `dedupe` | Removes duplicate elements from the array in the current JSON value. |
-| `default` | If the current value is null, default to a given String |
+| `default` | Replaces a null or missing value with the given string. |
 | `deserialize` | Deserializes the current JSON string value stored in root. |
 | `div` | Divides the current JSON value by a numeric value. |
 | `echo` | Echoes the provided arguments to the console, with newline. |
 | `ensureArray` | Ensures the current JSON value is an array. |
 | `enumerate` | Enumerates the array in the current JSON value. |
 | `enumerateInline` | Enumerates the array in the current JSON value using a provided key. |
-| `eq` | Checks if the current JSON value is equal to the specified value. |
+| `eq` | Converts the current JSON value and one argument to double, then checks whether they are equal. |
 | `error` | Echoes the provided arguments to the console as an error message, with newline. |
-| `exists` | Checks if a specified key exists in the current JSON object. |
-| `fft` | Stores the fft of a given real-number series as complex numbers |
+| `exists` | Checks whether the current value or a specified key is non-null. |
+| `fft` | Replaces the current JSON array with its FFT as an array of complex values. |
 | `filterCustom` | Filters values in the current JSON array based on a custom filter expression |
-| `filterGlob` | Filters members in the current JSON array/object based on a glob pattern. |
-| `filterGlobValue` | Filters values in the current JSON array based on a glob pattern. |
-| `filterNulls` | Filters out null values, empty objects, and empty arrays from the current JSON |
-| `filterRegex` | Filters members in the current JSON array/object based on a regular expression pattern. |
-| `filterRegexValue` | Filters values in the current JSON array based on a regular expression pattern. |
+| `filterGlob` | Filters members of the current JSON array/object by glob pattern against member names. |
+| `filterGlobValue` | Filters the current JSON array by glob pattern against each element converted to string. |
+| `filterNulls` | Recursively removes null members and nested objects or arrays that become empty. |
+| `filterRegex` | Filters members of the current JSON array/object by full-string regular-expression match against member names. |
+| `filterRegexValue` | Filters the current JSON array by full-string regular-expression match against each element converted to string. |
 | `first` | Gets the first element of the array in the current JSON value. |
-| `flatten` | Gets the flattened array of values. |
+| `flatten` | Recursively flattens nested arrays into one array. |
 | `floor` | Rounds the current JSON numeric value down to the nearest integer. |
-| `formatComplexNumberString` | Formats the contained complex number string to another string |
-| `formatNumber` | If the stored value is a number, it is formatted with a given format specifier |
-| `geq` | Checks if the current JSON value is greater than or equal to the specified value. |
+| `formatComplexNumberString` | If the current value is a simple value convertible to string, formats it when it has complex-number string form. |
+| `formatNumber` | Formats the current simple value when it converts to numeric text. |
+| `geq` | Converts the current JSON value and one argument to double, then checks whether the current value is greater than or equal. |
 | `get` | Gets the value at the specified key from the current JSON object. |
-| `gt` | Checks if the current JSON value is greater than the specified value. |
+| `gt` | Converts the current JSON value and one argument to double, then checks whether the current value is greater. |
 | `head` | Gets the first elements of the array in the current JSON value. |
 | `help` | Show available commands and their descriptions |
-| `ifft` | Stores the inverse fft of a given complex-number or real-number series (mixable) |
+| `ifft` | Replaces the current JSON array with its inverse FFT. |
 | `injectScript` | Injects a nebulite script to modify the json doc. |
 | `iota` | Generates a sequence of integer values. |
+| `iotaMod` | Generates a sequence of modulo integer values. |
+| `iotaStep` | Generates a sequence of integer values with a custom step. |
 | `lPad` | Pads the current JSON string value on the left with a specified character until it reaches a specified total length. |
 | `lPadNonNumeric` | Pads the current JSON non-numeric string value on the left with a specified character until it reaches a specified total length. |
 | `lPadNumeric` | Pads the current JSON numeric string value on the left with a specified character until it reaches a specified total length. |
 | `lStrip` | Strips whitespace from the left end of the current JSON string value. |
 | `last` | Gets the last element of the array in the current JSON value. |
 | `length` | Gets the length of the array in the current JSON value. |
-| `leq` | Checks if the current JSON value is less than or equal to the specified value. |
+| `leq` | Converts the current JSON value and one argument to double, then checks whether the current value is less than or equal. |
 | `listMembers` | Lists all members of the current JSON object as an array. |
 | `listMembersAndValues` | Lists all members of the current JSON object as an array of {key, value} objects. |
-| `lt` | Checks if the current JSON value is less than the specified value. |
+| `lt` | Converts the current JSON value and one argument to double, then checks whether the current value is less. |
 | `map` | Applies a mapping function to each element in the array of the current JSON value. |
 | `max` | Finds the maximum value among the elements of the array in the current JSON value. |
 | `mean` | Calculates the mean of the elements of the array in the current JSON value. |
 | `median` | Calculates the median of the elements of the array in the current JSON value. |
+| `medianLower` | Finds the lower median of the elements of the array in the current JSON value. |
+| `medianUpper` | Finds the upper median of the elements of the array in the current JSON value. |
 | `min` | Finds the minimum value among the elements of the array in the current JSON value. |
 | `mod` | Calculates the modulo of the current JSON value by a numeric value. |
 | `mode` | Finds the most frequent value in the array in the current JSON value. |
-| `moveMember` | Moves a value based on the result of an expression. |
+| `moveMember` | Moves a JSON value from the source key to the destination key. |
 | `mul` | Multiplies the current JSON value by a numeric value. |
 | `nand` | Logical nand operation on the current JSON array values. |
-| `neq` | Checks if the current JSON value is not equal to the specified value. |
+| `neq` | Converts the current JSON value and one argument to double, then checks whether they are not equal. |
+| `nop` | Does nothing and leaves the current JSON value unchanged. |
 | `nor` | Logical nor operation on the current JSON array values. |
 | `not` | Logical NOT operation on the current JSON value. |
-| `numberToComplex` | Converts a given number to a complex number. |
+| `numberToComplex` | Converts the current JSON value to double and stores it as a complex object with zero imaginary part. |
 | `or` | Logical or operation on the current JSON array values. |
 | `pad` | Pads the array in the current JSON value to the specified length with empty objects. |
 | `pow` | Raises the current JSON value to the power of a numeric value. |
@@ -2267,8 +2281,9 @@ Available Functions
 | `recombine` | Recombines the string elements of the array in the current JSON value. |
 | `recombineLines` | Recombines the string elements of the array in the current JSON value with newlines. |
 | `removeMember` | Removes the member at the specified key from the JSON document. |
+| `repeat` | Repeats a sequence of elements. |
 | `replace` | Replaces all occurrences of a target substring with a replacement substring in the current JSON string value. |
-| `require` | Requirement transformations that validate JSON values and return false on failure (fallback to default value in get-call, usually 'null' or 0.0). |
+| `require` | Requirement transformations validate JSON values. If a requirement is not met, the transformation fails. |
 | `reverse` | Reverses the array in the current JSON value. |
 | `root` | Calculates the n-th root of the current JSON value. |
 | `round` | Rounds the current JSON numeric value to the nearest integer. |
@@ -2311,11 +2326,22 @@ Available Functions
 | `xnor` | Logical xnor operation on the current JSON array values. |
 | `xor` | Logical xor operation on the current JSON array values. |
 
+#### `abs`
+
+```
+Calculates the absolute value of the current JSON value.
+No arguments are allowed, as it's an operator with a single operand (the current JSON value).
+An unconvertible current value produces NaN.
+Usage: |abs -> {number}
+```
+
 #### `add`
 
 ```
 Adds a numeric value to the current JSON value.
-If multiple numbers are provided, the result is an array, one element for each provided argument.
+Each argument is applied independently to the original value; multiple arguments produce an array.
+Arguments must be finite numbers.
+An unconvertible current value produces NaN.
 Usage: |add <number1> <number2> ... -> {number/array}
 ```
 
@@ -2324,16 +2350,17 @@ Usage: |add <number1> <number2> ... -> {number/array}
 ```
 Logical and operation on the current JSON array values.
 Input must be an array.
+Elements that cannot convert to bool are treated as false. An empty array yields true.
 Usage: |and -> {value:bool}
 ```
 
 #### `applyTfDomainF`
 
 ```
-Stores the result of applying a transfer function on the frequency domain to a given real-number series
-Usage: applyTfFDomain --num <num-series> --den <den-series>
-Where the num-series and den-series start withe the highest order coefficient and end with the lowest order coefficient.
-Example: 4 -1 0 1 -> 4z^-3 - z^-2 + 1
+Applies a frequency-domain transfer function to the current JSON array, whose elements are converted to double.
+Usage: |applyTfDomainF --num <numerator-coefficients...> --den <denominator-coefficients...> -> {array}
+Numerator and denominator coefficients are supplied as named arguments, from highest to lowest order.
+Example coefficients: 4 -1 0 1 -> 4z^-3 - z^-2 + 1
 ```
 
 #### `assert`
@@ -2342,22 +2369,23 @@ Available Functions
 
 | Function | Description |
 |----------|-------------|
-| `empty` | Asserts that the current JSON value is empty. |
+| `empty` | Asserts that the current JSON value is null or missing. |
 | `equals` | Assertion transformations that validate JSON value equality and throw exceptions on failure. |
 | `false` | Asserts that the current JSON value is false. |
 | `help` | Show available commands and their descriptions |
 | `match` | Assertion transformations that validate JSON string values with patterns and throw exceptions on failure. |
-| `nonEmpty` | Asserts that the current JSON value is non-empty. |
+| `nonEmpty` | Asserts that the current JSON value is not null or missing. |
 | `true` | Asserts that the current JSON value is true. |
 | `type` | Assertion transformations that validate JSON value types and throw exceptions on failure. |
 
 ##### `assert empty`
 
 ```
-Asserts that the current JSON value is empty.
-If the value is not empty, the transformation fails and the program exits.
+Asserts that the current JSON value is null or missing.
+Empty strings, arrays, and objects do not satisfy this assertion.
+Other values throw an exception.
 Accepts an optional user-defined error message as additional arguments.
-Usage: |assert empty -> {value,<Exception thrown if not empty>}
+Usage: |assert empty -> {value,<Exception thrown if not null or missing>}
 ```
 
 ##### `assert equals`
@@ -2367,30 +2395,31 @@ Available Functions
 | Function | Description |
 |----------|-------------|
 | `help` | Show available commands and their descriptions |
-| `int` | Asserts that the current JSON value is an integer. |
-| `string` | Asserts that the current JSON value is equal to the specified string. |
+| `int` | Asserts that the current JSON value converts to the specified integer. |
+| `string` | Converts the current basic JSON value to a string and compares it with the expected string. |
 
 ###### `assert equals int`
 
 ```
-Asserts that the current JSON value is an integer.
-If the value is not an integer, the transformation fails and the program exits.
+Asserts that the current JSON value converts to the specified integer.
+One expected integer is required; leading whitespace and a leading plus or minus are accepted, but boolean strings are not.
+Invalid, partially parsed, or out-of-range arguments and failed value conversions throw an exception.
 Usage: |assert equals int <expected> -> {value,<Exception thrown if not equal>}
 ```
 
 ###### `assert equals string`
 
 ```
-Asserts that the current JSON value is equal to the specified string.
-If the value is not equal to the specified string, the transformation fails and the program exits.
-Usage: |assert equals string <expected> -> {value,<Exception thrown if not equal>}
+Converts the current basic JSON value to a string and compares it with the expected string.
+If omitted, the expected string is empty. A mismatch or non-basic value throws an exception.
+Usage: |assert equals string [expected] -> {value,<Exception thrown if not equal>}
 ```
 
 ##### `assert false`
 
 ```
 Asserts that the current JSON value is false.
-If the value is not false, the transformation fails and the program exits.
+If the value is not false, the transformation throws an exception.
 Accepts an optional user-defined error message as additional arguments.
 Usage: |assert false -> {value,<Exception thrown if not false>}
 ```
@@ -2402,30 +2431,33 @@ Available Functions
 | Function | Description |
 |----------|-------------|
 | `help` | Show available commands and their descriptions |
-| `regex` | Asserts that the current JSON string value matches a provided regular expression. |
+| `regex` | Converts the current basic JSON value to a string and checks it against a regular expression using a full-string match. |
 
 ###### `assert match regex`
 
 ```
-Asserts that the current JSON string value matches a provided regular expression.
-If the value does not match the regular expression, the transformation fails and the program exits.
-Usage: |assert match regex <regex> -> {value,<Exception thrown if no match>}
+Converts the current basic JSON value to a string and checks it against a regular expression using a full-string match.
+The pattern is optional.
+Omitting it uses an empty pattern.
+Invalid patterns and mismatches throw an exception.
+Usage: |assert match regex [regex] -> {value,<Exception thrown if no match>}
 ```
 
 ##### `assert nonEmpty`
 
 ```
-Asserts that the current JSON value is non-empty.
-If the value is empty, the transformation fails and the program exits.
+Asserts that the current JSON value is not null or missing.
+Empty strings, arrays, and objects satisfy this assertion.
+Null or missing values throw an exception.
 Accepts an optional user-defined error message as additional arguments.
-Usage: |assert nonEmpty -> {value,<Exception thrown if empty>}
+Usage: |assert nonEmpty -> {value,<Exception thrown if null or missing>}
 ```
 
 ##### `assert true`
 
 ```
 Asserts that the current JSON value is true.
-If the value is not true, the transformation fails and the program exits.
+If the value is not true, the transformation throws an exception.
 Accepts an optional user-defined error message as additional arguments.
 Usage: |assert true -> {value,<Exception thrown if not true>}
 ```
@@ -2439,15 +2471,15 @@ Available Functions
 | `array` | Asserts that the current JSON value is of type array. |
 | `basicValue` | Asserts that the current JSON value is a basic value (not object or array or null). |
 | `help` | Show available commands and their descriptions |
-| `numeric` | Asserts that the current JSON value is numeric |
-| `numericOrNumericString` | Asserts that the current JSON value is numeric, or a string of a numeric |
+| `numeric` | Asserts that the current JSON value is a number, excluding booleans. |
+| `numericOrNumericString` | Asserts that the current JSON value is a number or numeric string, excluding booleans and boolean strings. |
 | `object` | Asserts that the current JSON value is of type object. |
 
 ###### `assert type array`
 
 ```
 Asserts that the current JSON value is of type array.
-If the value is not an array, the transformation fails and the program exits.
+If the value is not an array, the transformation throws an exception.
 Accepts an optional user-defined error message as additional arguments.
 Usage: |assert type array -> {value,<Exception thrown if not array>}
 ```
@@ -2456,22 +2488,24 @@ Usage: |assert type array -> {value,<Exception thrown if not array>}
 
 ```
 Asserts that the current JSON value is a basic value (not object or array or null).
-If the value is not a basic value, the transformation fails and the program exits.
+If the value is not a basic value, the transformation throws an exception.
 Accepts an optional user-defined error message as additional arguments.
-Usage: |assert type value -> {value,<Exception thrown if not value>}
+Usage: |assert type basicValue -> {value,<Exception thrown if not basicValue>}
 ```
 
 ###### `assert type numeric`
 
 ```
-Asserts that the current JSON value is numeric
+Asserts that the current JSON value is a number, excluding booleans.
+Accepts an optional user-defined error message as additional arguments.
 Usage: |assert type numeric -> {value,<Exception thrown if not numeric>}
 ```
 
 ###### `assert type numericOrNumericString`
 
 ```
-Asserts that the current JSON value is numeric, or a string of a numeric
+Asserts that the current JSON value is a number or numeric string, excluding booleans and boolean strings.
+Accepts an optional user-defined error message as additional arguments.
 Usage: |assert type numericOrNumericString -> {value,<Exception thrown if not numeric or numeric string>}
 ```
 
@@ -2479,7 +2513,7 @@ Usage: |assert type numericOrNumericString -> {value,<Exception thrown if not nu
 
 ```
 Asserts that the current JSON value is of type object.
-If the value is not an object, the transformation fails and the program exits.
+If the value is not an object, the transformation throws an exception.
 Accepts an optional user-defined error message as additional arguments.
 Usage: |assert type object -> {value,<Exception thrown if not object>}
 ```
@@ -2491,13 +2525,14 @@ Assigns a value based on the result of an expression.
 Usage: |assign <context>:<key> <assign-operator> <expression> -> {json}
 The expression is evaluated in the current scope, and the result is assigned to the given key.
 The entire context is local, meaning self, other, global are all the same and refer to the current scope.
+Missing assignment operators and resource targets fail; modifications are not rolled back on failure.
 ```
 
 #### `at`
 
 ```
 Gets the element at the specified index from the array in the current JSON value.
-If the index is out of bounds, the transformation fails.
+If the current value is not an array or the index is out of bounds, the transformation fails.
 Usage: |at <index> -> {value}
 ```
 
@@ -2505,8 +2540,9 @@ Usage: |at <index> -> {value}
 
 ```
 Calculates the mean of the elements of the array in the current JSON value.
-Input must be an array of numbers. If any element is not a number, the current value is not an array or the array is empty, the transformation fails.
-Usage: |average -> {number}
+Input must be a non-empty array. Elements are converted to double.
+Numeric strings and booleans are accepted (true = 1, false = 0), while unconvertible values fail.
+Usage: |mean -> {number} (alias: |average)
 ```
 
 #### `batch`
@@ -2536,7 +2572,9 @@ Usage: |bind <key1> <key2> ... -> {object}
 #### `booleanToSigned`
 
 ```
-Converts the root boolean value to 1 (true) or -1 (false)Usage: |booleanToSigned -> {value:int}
+Converts the root boolean value to 1 (true) or -1 (false).
+Values that cannot convert to bool are treated as false.
+Usage: |booleanToSigned -> {value:int}
 ```
 
 #### `bundle`
@@ -2551,32 +2589,35 @@ Usage: |bundle <key1> <key2> ... -> {array}
 
 ```
 Capitalizes the current JSON string.
-Usage: |capitalize {string} -> {string}
-Only capitalizes the first character!
+Usage: |capitalize -> {string}
+Uppercases the first byte and lowercases the rest; this is not Unicode-aware. Failed string conversions use an empty string.
 ```
 
 #### `ceiling`
 
 ```
-Rounds the current JSON numeric value down to the nearest integer.
-Usage: |roundDown/floor -> {value:int}
-Non-numeric values default to 0. Fails if the value is null.
+Rounds the current JSON numeric value up to the nearest integer.
+Usage: |roundUp/ceiling -> {value:int}
+Uses the JSON double conversion.
+An unconvertible non-null value defaults to 0. Null or missing values fail.
 ```
 
 #### `complexAbs`
 
 ```
-Calculates the absolute value (magnitude) of a complex number.
+Converts the current JSON value to double and calculates its absolute value.
+Complex objects are not accepted.
+The transformation fails if the value cannot be converted to double.
 Usage: |complexAbs -> {absolute-value}
-The transformation fails if the current JSON value is not a complex number.
 ```
 
 #### `complexArg`
 
 ```
-Calculates the argument (phase angle) of a complex number in radians.
+Converts the current JSON value to double, treats it as a real complex number, and calculates its phase angle in radians.
+Complex objects are not accepted.
+The transformation fails if the value cannot be converted to double.
 Usage: |complexArg -> {argument}
-The transformation fails if the current JSON value is not a complex number.
 ```
 
 #### `complexToString`
@@ -2585,6 +2626,7 @@ The transformation fails if the current JSON value is not a complex number.
 Formats the contained complex number object to a string.
 If the stored value is not a complex number, the value is not modified.
 An optional format specifier can be provided to control the formatting of the real and imaginary parts.
+An invalid formatter fails the transformation.
 Example formatters: 04.2f, 5i, 06i
 Usage: |complexToString [formatter] -> {string}
 ```
@@ -2592,7 +2634,9 @@ Usage: |complexToString [formatter] -> {string}
 #### `copyMember`
 
 ```
-Copys a value based on the result of an expression.
+Copies a JSON value from the source key to the destination key.
+An existing destination is replaced; the source is preserved. Identical keys leave the value unchanged.
+Overlapping paths follow JSON document copy behavior. A missing source removes the destination.
 Usage: |copyMember <source> <destination> -> {json}
 ```
 
@@ -2606,14 +2650,16 @@ Usage: |dedupe -> {array}
 #### `default`
 
 ```
-If the current value is null, default to a given String
-Usage: |default -> {currentValue/string}
+Replaces a null or missing value with the given string.
+Non-null values are unchanged. Omitting the string defaults to an empty string.
+Usage: |default [string] -> {currentValue/string}
 ```
 
 #### `deserialize`
 
 ```
 Deserializes the current JSON string value stored in root.
+Accepts JSON and JSONC, including scalar values. Invalid or empty input fails.
 Usage: |deserialize -> {value}
 ```
 
@@ -2621,7 +2667,10 @@ Usage: |deserialize -> {value}
 
 ```
 Divides the current JSON value by a numeric value.
-If multiple numbers are provided, the result is an array, one element for each provided argument.
+Each argument is applied independently to the original value; multiple arguments produce an array.
+Arguments must be finite numbers.
+An unconvertible current value produces NaN.
+Divisors with magnitude below double epsilon are rejected.
 Usage: |div <number1> <number2> ... -> {number/array}
 ```
 
@@ -2662,8 +2711,10 @@ Where indexKey is the key of each array element to populate with the index of th
 #### `eq`
 
 ```
-Checks if the current JSON value is equal to the specified value.
-Usage: |eq <value> -> {bool}
+Converts the current JSON value and one argument to double, then checks whether they are equal.
+Numeric strings and boolean current values are converted.
+An unconvertible operand or incorrect argument count fails.
+Usage: |eq <number> -> {bool}
 ```
 
 #### `error`
@@ -2676,23 +2727,27 @@ Usage: |error <arg1> <arg2> -> {unchanged-json}
 #### `exists`
 
 ```
-Checks if a specified key exists in the current JSON object.
-If no key is provided, checks if the current JSON value is not null.
-Usage: |exists  [key] -> {bool}
+Checks whether the current value or a specified key is non-null.
+Missing and null values do not exist; empty strings, arrays, and objects do.
+Usage: |exists [key] -> {bool}
 ```
 
 #### `fft`
 
 ```
-Stores the fft of a given real-number series as complex numbers
-Usage: fft <sample1> <sample2> ... <sampleN>
+Replaces the current JSON array with its FFT as an array of complex values.
+Each element is converted to double.
+Numeric strings and booleans are convertible. An empty array remains empty.
+Usage: |fft -> {complex-array}
 ```
 
 #### `filterCustom`
 
 ```
 Filters values in the current JSON array based on a custom filter expression
-Provide a filter expression without the evaluation key '$'!
+Evaluates the expression for each element with self, other, and global referring to that element.
+False results are removed.
+Provide a filter expression without the evaluation key '$'.
 For example: ( gt({self:|length}, 3) )
 Usage: |filterCustom <expression> -> {filtered array}
 ```
@@ -2700,54 +2755,63 @@ Usage: |filterCustom <expression> -> {filtered array}
 #### `filterGlob`
 
 ```
-Filters members in the current JSON array/object based on a glob pattern.
+Filters members of the current JSON array/object by glob pattern against member names.
 For arrays, the member names are the indices as strings: [0], [1], [2], ...
-Usage: |filterGlob <pattern> -> {filtered array}
+Matched values and the input collection type are preserved.
+Usage: |filterGlob <pattern> -> {filtered JSON}
 ```
 
 #### `filterGlobValue`
 
 ```
-Filters values in the current JSON array based on a glob pattern.
-Usage: |filterGlobValue <pattern> -> {filtered array}
+Filters the current JSON array by glob pattern against each element converted to string.
+Non-convertible elements are omitted.
+Retained elements are stored as strings.
+Usage: |filterGlobValue <pattern> -> {filtered string array}
 ```
 
 #### `filterNulls`
 
 ```
-Filters out null values, empty objects, and empty arrays from the current JSON
+Recursively removes null members and nested objects or arrays that become empty.
 Usage: |filterNulls -> {filtered json}
 ```
 
 #### `filterRegex`
 
 ```
-Filters members in the current JSON array/object based on a regular expression pattern.
+Filters members of the current JSON array/object by full-string regular-expression match against member names.
 For arrays, the member names are the indices as strings: [0], [1], [2], ...
-Wrap the pattern inside {!...} to avoid conflicts with piping characterUsage: |filterRegex {!<pattern>} -> {filtered array}
-       |filterRegex <pattern>    -> {filtered array}
+Matched values and the input collection type are preserved. Wrap the pattern in {!...} to avoid conflicts with the pipe character.
+Usage: |filterRegex {!<pattern>} -> {filtered JSON}
+       |filterRegex <pattern>    -> {filtered JSON}
 ```
 
 #### `filterRegexValue`
 
 ```
-Filters values in the current JSON array based on a regular expression pattern.
-Usage: |filterRegexValue {!<pattern>} -> {filtered array}
-       |filterRegexValue <pattern>    -> {filtered array}
+Filters the current JSON array by full-string regular-expression match against each element converted to string.
+Non-convertible elements are omitted.
+Retained elements are stored as strings. Invalid patterns fail.
+Usage: |filterRegexValue {!<pattern>} -> {filtered string array}
+       |filterRegexValue <pattern>    -> {filtered string array}
 ```
 
 #### `first`
 
 ```
 Gets the first element of the array in the current JSON value.
-If the current value is not an array, it is first wrapped into a single-element array.
+If the current value is not an array or is empty, the transformation fails.
 Usage: |first -> {value}
 ```
 
 #### `flatten`
 
 ```
-Gets the flattened array of values.
+Recursively flattens nested arrays into one array.
+Objects and scalar values are kept as elements.
+If a null value is encountered, the transformation fails and replaces the current value with an empty array.
+Usage: |flatten -> {array}
 ```
 
 #### `floor`
@@ -2755,17 +2819,18 @@ Gets the flattened array of values.
 ```
 Rounds the current JSON numeric value down to the nearest integer.
 Usage: |roundDown/floor -> {value:int}
-Non-numeric values default to 0. Fails if the value is null.
+Uses the JSON double conversion.
+An unconvertible non-null value defaults to 0. Null or missing values fail.
 ```
 
 #### `formatComplexNumberString`
 
 ```
-Formats the contained complex number string to another string
-If the stored value is not a simple value, the transformation fails.
-If the stored value is a non-numeric string, the value is not modified.
-Valid numbers: 1+1i, 1e-20-500i, etc.
-A formatter must be provided.
+If the current value is a simple value convertible to string, formats it when it has complex-number string form.
+Otherwise it is unchanged.
+A formatter is required. Values that are not simple or cannot convert to string fail the transformation.
+Valid forms include 1+1i and 1e-20-500i.
+Malformed numeric components may throw an exception.
 Example formatters: 04.2f, 5i, 06i
 Usage: |formatComplexNumberString <formatter> -> {string}
 ```
@@ -2773,8 +2838,9 @@ Usage: |formatComplexNumberString <formatter> -> {string}
 #### `formatNumber`
 
 ```
-If the stored value is a number, it is formatted with a given format specifier
-Usage: |formatNumber <format> -> {string}If the stored value is a non-numeric string, the value is not modified.
+Formats the current simple value when it converts to numeric text.
+A non-numeric simple value is unchanged.
+Usage: |formatNumber <format> -> {string}
 If the stored value is not a simple value, the transformation fails.
 Example formatters: 04.2f, 5i, 06i
 ```
@@ -2782,8 +2848,10 @@ Example formatters: 04.2f, 5i, 06i
 #### `geq`
 
 ```
-Checks if the current JSON value is greater than or equal to the specified value.
-Usage: |geq <value> -> {bool}
+Converts the current JSON value and one argument to double, then checks whether the current value is greater than or equal.
+Numeric strings and boolean current values are converted.
+An unconvertible operand or incorrect argument count fails.
+Usage: |geq <number> -> {bool}
 ```
 
 #### `get`
@@ -2796,22 +2864,28 @@ Usage: |get <key> -> {value}
 #### `gt`
 
 ```
-Checks if the current JSON value is greater than the specified value.
-Usage: |gt <value> -> {bool}
+Converts the current JSON value and one argument to double, then checks whether the current value is greater.
+Numeric strings and boolean current values are converted.
+An unconvertible operand or incorrect argument count fails.
+Usage: |gt <number> -> {bool}
 ```
 
 #### `head`
 
 ```
 Gets the first elements of the array in the current JSON value.
+A non-null, non-array value is wrapped in a single-element array.
+Null becomes an empty array.
+The count must be a non-negative integer.
 Usage: |head <number> -> {array}
 ```
 
 #### `ifft`
 
 ```
-Stores the inverse fft of a given complex-number or real-number series (mixable)
-Usage: ifft
+Replaces the current JSON array with its inverse FFT.
+Array elements may be real values or complex objects with real and imaginary components, in any mix.
+Usage: |ifft -> {array}
 ```
 
 #### `injectScript`
@@ -2830,13 +2904,33 @@ Generates an array containing the values from start (inclusive) to end (exclusiv
 If end is not greater than start, the result is an empty array.
 ```
 
+#### `iotaMod`
+
+```
+Generates a sequence of modulo integer values.
+Usage: |iotaMod <mod> <start> <end> -> {array}
+Generates an array containing the values from start (inclusive) to end (exclusive), modulo the specified value.
+If end is not greater than start, the result is an empty array.
+```
+
+#### `iotaStep`
+
+```
+Generates a sequence of integer values with a custom step.
+Usage: |iotaStep <start> <step> <end> -> {array}
+Generates an array containing the values from start (inclusive) to end (exclusive), advancing by step.
+A negative step generates a descending sequence. A step of 0 fails.
+If end cannot be reached in the direction of step, the result is an empty array.
+```
+
 #### `lPad`
 
 ```
 Pads the current JSON string value on the left with a specified character until it reaches a specified total length.
-Usage: |lPad {totalLength} {padChar} -> {string}
+Usage: |lPad {totalLength} [padChar] -> {string}
 {totalLength}: Desired total length of the resulting string (including original string and padding)
-{padChar}: Character to use for padding (if not provided, defaults to space)
+{padChar}: One byte; defaults to space if omitted. Empty or multi-byte arguments fail.
+Length is measured in bytes. Values are converted to strings; failed conversions use an empty string.
 ```
 
 #### `lPadNonNumeric`
@@ -2844,9 +2938,10 @@ Usage: |lPad {totalLength} {padChar} -> {string}
 ```
 Pads the current JSON non-numeric string value on the left with a specified character until it reaches a specified total length.
 If the value is numeric, it is not modified.
-Usage: |lPadNumeric {totalLength} {padChar} -> {string}
+Usage: |lPadNonNumeric {totalLength} [padChar] -> {string}
 {totalLength}: Desired total length of the resulting string (including original string and padding)
-{padChar}: Character to use for padding (if not provided, defaults to space)
+[padChar]: One byte; defaults to space if omitted. Empty or multi-byte arguments fail.
+Arguments are validated even when no padding is applied. Length is in bytes; failed string conversions use an empty string.
 ```
 
 #### `lPadNumeric`
@@ -2854,15 +2949,17 @@ Usage: |lPadNumeric {totalLength} {padChar} -> {string}
 ```
 Pads the current JSON numeric string value on the left with a specified character until it reaches a specified total length.
 If the value is not numeric, it is not modified.
-Usage: |lPadNumeric {totalLength} {padChar} -> {string}
+Usage: |lPadNumeric {totalLength} [padChar] -> {string}
 {totalLength}: Desired total length of the resulting string (including original string and padding)
-{padChar}: Character to use for padding (if not provided, defaults to space)
+[padChar]: One byte; defaults to space if omitted. Empty or multi-byte arguments fail.
+Arguments are validated even when no padding is applied. Length is in bytes; failed string conversions use an empty string.
 ```
 
 #### `lStrip`
 
 ```
 Strips whitespace from the left end of the current JSON string value.
+Values are converted to strings; failed conversions use an empty string.
 Usage: |lStrip -> {string}
 ```
 
@@ -2870,7 +2967,7 @@ Usage: |lStrip -> {string}
 
 ```
 Gets the last element of the array in the current JSON value.
-If the current value is not an array, it is first wrapped into a single-element array.
+If the current value is not an array or is empty, the transformation fails.
 Usage: |last -> {value}
 ```
 
@@ -2878,14 +2975,18 @@ Usage: |last -> {value}
 
 ```
 Gets the length of the array in the current JSON value.
+A non-null, non-array value is wrapped in a single-element array.
+Null becomes an empty array.
 Usage: |length -> {number}
 ```
 
 #### `leq`
 
 ```
-Checks if the current JSON value is less than or equal to the specified value.
-Usage: |leq <value> -> {bool}
+Converts the current JSON value and one argument to double, then checks whether the current value is less than or equal.
+Numeric strings and boolean current values are converted.
+An unconvertible operand or incorrect argument count fails.
+Usage: |leq <number> -> {bool}
 ```
 
 #### `listMembers`
@@ -2907,8 +3008,10 @@ Usage: |listMembersAndValues -> {array of {key, value} objects}
 #### `lt`
 
 ```
-Checks if the current JSON value is less than the specified value.
-Usage: |lt <value> -> {bool}
+Converts the current JSON value and one argument to double, then checks whether the current value is less.
+Numeric strings and boolean current values are converted.
+An unconvertible operand or incorrect argument count fails.
+Usage: |lt <number> -> {bool}
 ```
 
 #### `map`
@@ -2923,7 +3026,8 @@ Usage: |map <function> -> {array}
 
 ```
 Finds the maximum value among the elements of the array in the current JSON value.
-Input must be an array of numbers. If any element is not a number, the current value is not an array or the array is empty, the transformation fails.
+Input must be a non-empty array. Elements are converted to double.
+Numeric strings and booleans are accepted (true = 1, false = 0), while unconvertible values fail.
 Usage: |max -> {number}
 ```
 
@@ -2931,23 +3035,47 @@ Usage: |max -> {number}
 
 ```
 Calculates the mean of the elements of the array in the current JSON value.
-Input must be an array of numbers. If any element is not a number, the current value is not an array or the array is empty, the transformation fails.
-Usage: |average -> {number}
+Input must be a non-empty array. Elements are converted to double.
+Numeric strings and booleans are accepted (true = 1, false = 0), while unconvertible values fail.
+Usage: |mean -> {number} (alias: |average)
 ```
 
 #### `median`
 
 ```
 Calculates the median of the elements of the array in the current JSON value.
-Input must be an array of numbers. If any element is not a number, the current value is not an array or the array is empty, the transformation fails.
+For an even-sized array, the median is the average of the two middle values.
+Input must be a non-empty array. Elements are converted to double.
+Numeric strings and booleans are accepted (true = 1, false = 0), while unconvertible values fail.
 Usage: |median -> {number}
+```
+
+#### `medianLower`
+
+```
+Finds the lower median of the elements of the array in the current JSON value.
+For an even-sized array, this is the lower of the two middle values; otherwise it is the middle value.
+Input must be a non-empty array whose elements convert to double.
+Numeric strings and booleans are accepted.
+Usage: |medianLower -> {number}
+```
+
+#### `medianUpper`
+
+```
+Finds the upper median of the elements of the array in the current JSON value.
+For an even-sized array, this is the upper of the two middle values; otherwise it is the middle value.
+Input must be a non-empty array whose elements convert to double.
+Numeric strings and booleans are accepted.
+Usage: |medianUpper -> {number}
 ```
 
 #### `min`
 
 ```
 Finds the minimum value among the elements of the array in the current JSON value.
-Input must be an array of numbers. If any element is not a number, the current value is not an array or the array is empty, the transformation fails.
+Input must be a non-empty array. Elements are converted to double.
+Numeric strings and booleans are accepted (true = 1, false = 0), while unconvertible values fail.
 Usage: |min -> {number}
 ```
 
@@ -2955,7 +3083,10 @@ Usage: |min -> {number}
 
 ```
 Calculates the modulo of the current JSON value by a numeric value.
-If multiple numbers are provided, the result is an array, one element for each provided argument.
+Each argument is applied independently to the original value; multiple arguments produce an array.
+Arguments must be finite numbers.
+An unconvertible current value produces NaN.
+Moduli with magnitude below double epsilon are rejected.
 Usage: |mod <number1> <number2> ... -> {number/array}
 ```
 
@@ -2964,14 +3095,17 @@ Usage: |mod <number1> <number2> ... -> {number/array}
 ```
 Finds the most frequent value in the array in the current JSON value.
 If multiple values are tied, the first value in the array is returned.
-Input must be a non-empty array of numbers.
+Input must be a non-empty array whose elements convert to double.
+Numeric strings and booleans are accepted.
 Usage: |mode -> {number}
 ```
 
 #### `moveMember`
 
 ```
-Moves a value based on the result of an expression.
+Moves a JSON value from the source key to the destination key.
+An existing destination is replaced. Identical keys leave the value unchanged.
+Overlapping paths follow JSON document move behavior. A missing source removes the destination.
 Usage: |moveMember <source> <destination> -> {json}
 ```
 
@@ -2979,8 +3113,10 @@ Usage: |moveMember <source> <destination> -> {json}
 
 ```
 Multiplies the current JSON value by a numeric value.
-If multiple numbers are provided, the result is an array, one element for each provided argument.
-Usage: |multiply <number1> <number2> ... -> {number/array}
+Each argument is applied independently to the original value; multiple arguments produce an array.
+Arguments must be finite numbers.
+An unconvertible current value produces NaN.
+Usage: |mul <number1> <number2> ... -> {number/array}
 ```
 
 #### `nand`
@@ -2988,14 +3124,24 @@ Usage: |multiply <number1> <number2> ... -> {number/array}
 ```
 Logical nand operation on the current JSON array values.
 Input must be an array.
+Elements that cannot convert to bool are treated as false. An empty array yields false.
 Usage: |nand -> {value:bool}
 ```
 
 #### `neq`
 
 ```
-Checks if the current JSON value is not equal to the specified value.
-Usage: |neq <value> -> {bool}
+Converts the current JSON value and one argument to double, then checks whether they are not equal.
+Numeric strings and boolean current values are converted.
+An unconvertible operand or incorrect argument count fails.
+Usage: |neq <number> -> {bool}
+```
+
+#### `nop`
+
+```
+Does nothing and leaves the current JSON value unchanged.
+Usage: |nop -> {unchanged-json}
 ```
 
 #### `nor`
@@ -3003,6 +3149,7 @@ Usage: |neq <value> -> {bool}
 ```
 Logical nor operation on the current JSON array values.
 Input must be an array.
+Elements that cannot convert to bool are treated as false. An empty array yields true.
 Usage: |nor -> {value:bool}
 ```
 
@@ -3017,13 +3164,11 @@ If the given value is not convertible to bool, the value is assumed to be false 
 #### `numberToComplex`
 
 ```
-Converts a given number to a complex number.
-Usage: |numberToComplex -> {complex-number}
-Allowed values are:
-  - Integers  - Real numbers (e.g., 3.14, -2.5)
-  - Scientific notation (e.g., 1e-3, -2.5e+4)
-  - Complex numbers in the form a+bi (e.g., 1+2i, -3-4i)
-The transformation fails if the current JSON value is not convertible to a complex number.
+Converts the current JSON value to double and stores it as a complex object with zero imaginary part.
+Numeric strings and booleans are convertible.
+Complex literals such as 1+2i are not parsed.
+The transformation fails if the current value cannot be converted to double.
+Usage: |numberToComplex -> {complex-object}
 ```
 
 #### `or`
@@ -3031,6 +3176,7 @@ The transformation fails if the current JSON value is not convertible to a compl
 ```
 Logical or operation on the current JSON array values.
 Input must be an array.
+Elements that cannot convert to bool are treated as false. An empty array yields false.
 Usage: |or -> {value:bool}
 ```
 
@@ -3038,6 +3184,8 @@ Usage: |or -> {value:bool}
 
 ```
 Pads the array in the current JSON value to the specified length with empty objects.
+A non-null, non-array value is wrapped into a single-element array.
+Null becomes an empty array.
 If the current value is larger than the specified length, it is not modified.
 Usage: |pad <length> -> {array}
 ```
@@ -3046,7 +3194,9 @@ Usage: |pad <length> -> {array}
 
 ```
 Raises the current JSON value to the power of a numeric value.
-If multiple numbers are provided, the result is an array, one element for each provided argument.
+Each argument is applied independently to the original value; multiple arguments produce an array.
+Arguments must be finite numbers.
+An unconvertible current value produces NaN.
 Usage: |pow <exponent1> <exponent2> ... -> {number/array}
 ```
 
@@ -3061,7 +3211,8 @@ Usage: |print -> {unchanged-json}
 
 ```
 Multiplies the elements of the array in the current JSON value.
-Input must be an array of numbers. If any element is not a number, the current value is not an array or the array is empty, the transformation fails.
+Input must be a non-empty array. Elements are converted to double.
+Numeric strings and booleans are accepted (true = 1, false = 0), while unconvertible values fail.
 Usage: |product -> {number}
 ```
 
@@ -3069,7 +3220,9 @@ Usage: |product -> {number}
 
 ```
 Pushes a string value to the end of the array in the current JSON value.
-If the current value is not an array, it is first wrapped into a single-element array.
+Additional argument segments are recombined into the pushed string.
+A non-null, non-array value is wrapped.
+Null becomes an empty array.
 Usage: |push <value> -> {array}
 ```
 
@@ -3077,7 +3230,8 @@ Usage: |push <value> -> {array}
 
 ```
 Pushes a numeric value to the end of the array in the current JSON value.
-If the current value is not an array, it is first wrapped into a single-element array.
+A non-null, non-array value is wrapped into a single-element array.
+Null becomes an empty array.
 Usage: |pushNumber <value> -> {array}
 ```
 
@@ -3085,9 +3239,10 @@ Usage: |pushNumber <value> -> {array}
 
 ```
 Pads the current JSON string value on the right with a specified character until it reaches a specified total length.
-Usage: |rPad {totalLength} {padChar} -> {string}
+Usage: |rPad {totalLength} [padChar] -> {string}
 {totalLength}: Desired total length of the resulting string (including original string and padding)
-{padChar}: Character to use for padding (if not provided, defaults to space)
+{padChar}: One byte; defaults to space if omitted. Empty or multi-byte arguments fail.
+Length is measured in bytes. Values are converted to strings; failed conversions use an empty string.
 ```
 
 #### `rPadNonNumeric`
@@ -3095,9 +3250,10 @@ Usage: |rPad {totalLength} {padChar} -> {string}
 ```
 Pads the current JSON non-numeric string value on the right with a specified character until it reaches a specified total length.
 If the value is numeric, it is not modified.
-Usage: |lPadNumeric {totalLength} {padChar} -> {string}
+Usage: |rPadNonNumeric {totalLength} [padChar] -> {string}
 {totalLength}: Desired total length of the resulting string (including original string and padding)
-{padChar}: Character to use for padding (if not provided, defaults to space)
+[padChar]: One byte; defaults to space if omitted. Empty or multi-byte arguments fail.
+Arguments are validated even when no padding is applied. Length is in bytes; failed string conversions use an empty string.
 ```
 
 #### `rPadNumeric`
@@ -3105,15 +3261,17 @@ Usage: |lPadNumeric {totalLength} {padChar} -> {string}
 ```
 Pads the current JSON numeric string value on the right with a specified character until it reaches a specified total length.
 If the value is not numeric, it is not modified.
-Usage: |lPadNumeric {totalLength} {padChar} -> {string}
+Usage: |rPadNumeric {totalLength} [padChar] -> {string}
 {totalLength}: Desired total length of the resulting string (including original string and padding)
-{padChar}: Character to use for padding (if not provided, defaults to space)
+[padChar]: One byte; defaults to space if omitted. Empty or multi-byte arguments fail.
+Arguments are validated even when no padding is applied. Length is in bytes; failed string conversions use an empty string.
 ```
 
 #### `rStrip`
 
 ```
 Strips whitespace from the right end of the current JSON string value.
+Values are converted to strings; failed conversions use an empty string.
 Usage: |rStrip -> {string}
 ```
 
@@ -3122,7 +3280,8 @@ Usage: |rStrip -> {string}
 ```
 Calculates the range of the elements of the array in the current JSON value.
 The range is the maximum value minus the minimum value.
-Input must be a non-empty array of numbers.
+Input must be a non-empty array whose elements convert to double.
+Numeric strings and booleans are accepted.
 Usage: |range -> {number}
 ```
 
@@ -3130,7 +3289,7 @@ Usage: |range -> {number}
 
 ```
 Recombines the string elements of the array in the current JSON value.
-Uses whitespace as the delimiter if none is provided.
+Values must be convertible to strings. The optional delimiter must be one byte and defaults to one space.
 Usage: |recombine [delimiter] -> {string}
 ```
 
@@ -3145,7 +3304,18 @@ Usage: |recombineLines -> {string}
 
 ```
 Removes the member at the specified key from the JSON document.
+Supports multiple keys.
 Usage: |removeMember <key1> <key2> ... -> {json}
+```
+
+#### `repeat`
+
+```
+Repeats a sequence of elements.
+Usage: |repeat <count> <element1> [<element2> ...] -> {array}
+Generates an array containing the given elements, repeated count times.
+Each supplied element is stored as a string, including numeric-looking values.
+A count of 0 results in an empty array.
 ```
 
 #### `replace`
@@ -3156,6 +3326,8 @@ Usage: |replace {target} {replacement} -> {string}
 {target}: Substring to be replaced
 {replacement}: Substring to replace with
 If only {target} is provided, it will be replaced with an empty string.
+The target must not be empty. Matches are non-overlapping and replaced from left to right.
+Values are converted to strings; failed conversions use an empty string.
 If the target or replacement strings contain spaces, use an arrow '->' to separate them:|replace {target} -> {replacement}
 ```
 
@@ -3165,22 +3337,22 @@ Available Functions
 
 | Function | Description |
 |----------|-------------|
-| `empty` | Requires that the current JSON value is empty. |
+| `empty` | Requires that the current JSON value is null or missing. |
 | `equals` | Requirement transformations that validate JSON value equality. |
 | `false` | Requires that the current JSON value is false. |
 | `help` | Show available commands and their descriptions |
 | `match` | Requirement transformations that validate JSON string values with patterns. |
-| `nonEmpty` | Requires that the current JSON value is non-empty. |
+| `nonEmpty` | Requires that the current JSON value is not null or missing. |
 | `true` | Requires that the current JSON value is true. |
 | `type` | Requirement transformations that validate JSON value types |
 
 ##### `require empty`
 
 ```
-Requires that the current JSON value is empty.
-If the value is not empty, the transformation fails.
+Requires that the current JSON value is null or missing.
+Empty strings, arrays, and objects do not satisfy this requirement.
 Accepts an optional user-defined error message as additional arguments.
-Usage: |requireEmpty -> {value,<Returns false if not empty>}
+Usage: |require empty -> {value,<Returns false if not null or missing>}
 ```
 
 ##### `require equals`
@@ -3190,23 +3362,24 @@ Available Functions
 | Function | Description |
 |----------|-------------|
 | `help` | Show available commands and their descriptions |
-| `int` | Requires that the current JSON value is an integer. |
-| `string` | Requires that the current JSON value is equal to the specified string. |
+| `int` | Requires that the current JSON value equals the specified integer. |
+| `string` | Converts the current basic JSON value to a string and compares it with the expected string. |
 
 ###### `require equals int`
 
 ```
-Requires that the current JSON value is an integer.
-If the value is not an integer, the transformation fails and the program exits.
+Requires that the current JSON value equals the specified integer.
+One expected integer is required; leading whitespace and a leading plus or minus are accepted, but boolean strings are not.
+Invalid, partially parsed, or out-of-range arguments and failed value conversions cause the transformation to fail.
 Usage: |require equals int <expected> -> {value,<Returns false if not equal>}
 ```
 
 ###### `require equals string`
 
 ```
-Requires that the current JSON value is equal to the specified string.
-If the value is not equal to the specified string, the transformation fails and the program exits.
-Usage: |require equals string <expected> -> {value,<Returns false if not equal>}
+Converts the current basic JSON value to a string and compares it with the expected string.
+A mismatch or non-basic value fails. An omitted expected string is empty.
+Usage: |require equals string [expected] -> {value,<Returns false if not equal>}
 ```
 
 ##### `require false`
@@ -3225,23 +3398,25 @@ Available Functions
 | Function | Description |
 |----------|-------------|
 | `help` | Show available commands and their descriptions |
-| `regex` | Requires that the current JSON string value matches a provided regular expression. |
+| `regex` | Converts the current basic JSON value to a string and requires a full-string match with the provided regular expression. |
 
 ###### `require match regex`
 
 ```
-Requires that the current JSON string value matches a provided regular expression.
-If the value does not match the regular expression, the transformation fails.
+Converts the current basic JSON value to a string and requires a full-string match with the provided regular expression.
+A pattern is required.
+An invalid pattern or mismatch fails the transformation.
 Usage: |require match regex <regex> -> {value,<Returns false if no match>}
 ```
 
 ##### `require nonEmpty`
 
 ```
-Requires that the current JSON value is non-empty.
-If the value is empty, the transformation fails.
+Requires that the current JSON value is not null or missing.
+Empty strings, arrays, and objects satisfy this requirement.
+Null or missing values fail it.
 Accepts an optional user-defined error message as additional arguments.
-Usage: |requireNonEmpty -> {value,<Returns false if empty>}
+Usage: |require nonEmpty -> {value,<Returns false if null or missing>}
 ```
 
 ##### `require true`
@@ -3262,8 +3437,8 @@ Available Functions
 | `array` | Requires that the current JSON value is of type array. |
 | `basicValue` | Requires that the current JSON value is a basic value (not object or array or null). |
 | `help` | Show available commands and their descriptions |
-| `numeric` | Requires that the current JSON value is numeric. |
-| `numericOrNumericString` | Requires that the current JSON value is numeric, or a string of a numeric. |
+| `numeric` | Requires a JSON number (not a boolean or string). |
+| `numericOrNumericString` | Requires a JSON number or a numeric string; booleans and boolean strings are rejected. |
 | `object` | Requires that the current JSON value is of type object. |
 
 ###### `require type array`
@@ -3272,7 +3447,7 @@ Available Functions
 Requires that the current JSON value is of type array.
 If the value is not an array, the transformation fails.
 Accepts an optional user-defined error message as additional arguments.
-Usage: |requireTypeArray -> {value,<Returns false if not array>}
+Usage: |require type array -> {value,<Returns false if not array>}
 ```
 
 ###### `require type basicValue`
@@ -3281,25 +3456,25 @@ Usage: |requireTypeArray -> {value,<Returns false if not array>}
 Requires that the current JSON value is a basic value (not object or array or null).
 If the value is not a basic value, the transformation fails.
 Accepts an optional user-defined error message as additional arguments.
-Usage: |requireTypeValue -> {value,<Returns false if not value>}
+Usage: |require type basicValue -> {value,<Returns false if not basicValue>}
 ```
 
 ###### `require type numeric`
 
 ```
-Requires that the current JSON value is numeric.
+Requires a JSON number (not a boolean or string).
 If the value is not numeric, the transformation fails.
 Accepts an optional user-defined error message as additional arguments.
-Usage: |requireTypeNumeric -> {value,<Returns false if not numeric>}
+Usage: |require type numeric -> {value,<Returns false if not numeric>}
 ```
 
 ###### `require type numericOrNumericString`
 
 ```
-Requires that the current JSON value is numeric, or a string of a numeric.
+Requires a JSON number or a numeric string; booleans and boolean strings are rejected.
 If the value is not numeric or a string of a numeric, the transformation fails.
 Accepts an optional user-defined error message as additional arguments.
-Usage: |requireTypeNumericOrNumericString -> {value,<Returns false if not numeric or numeric string>}
+Usage: |require type numericOrNumericString -> {value,<Returns false if not numeric or numeric string>}
 ```
 
 ###### `require type object`
@@ -3308,14 +3483,15 @@ Usage: |requireTypeNumericOrNumericString -> {value,<Returns false if not numeri
 Requires that the current JSON value is of type object.
 If the value is not an object, the transformation fails.
 Accepts an optional user-defined error message as additional arguments.
-Usage: |requireTypeObject -> {value,<Returns false if not object>}
+Usage: |require type object -> {value,<Returns false if not object>}
 ```
 
 #### `reverse`
 
 ```
 Reverses the array in the current JSON value.
-If the current value is not an array, it is first wrapped into a single-element array.
+A non-null, non-array value is first wrapped into a single-element array.
+Null becomes an empty array.
 Usage: |reverse -> {array}
 ```
 
@@ -3323,7 +3499,10 @@ Usage: |reverse -> {array}
 
 ```
 Calculates the n-th root of the current JSON value.
-If multiple numbers are provided, the result is an array, one element for each provided argument.
+Each argument is applied independently to the original value; multiple arguments produce an array.
+Orders must be finite, with magnitude at least double epsilon.
+An unconvertible current value produces NaN.
+For negative inputs, only odd integer orders are supported (including negative orders).
 Usage: |root <number1> <number2> ... -> {number/array}
 ```
 
@@ -3332,7 +3511,8 @@ Usage: |root <number1> <number2> ... -> {number/array}
 ```
 Rounds the current JSON numeric value to the nearest integer.
 Usage: |round -> {value:int}
-Non-numeric values default to 0. Fails if the value is null.
+Uses the JSON double conversion.
+An unconvertible non-null value defaults to 0. Null or missing values fail.
 ```
 
 #### `roundDown`
@@ -3340,7 +3520,8 @@ Non-numeric values default to 0. Fails if the value is null.
 ```
 Rounds the current JSON numeric value down to the nearest integer.
 Usage: |roundDown/floor -> {value:int}
-Non-numeric values default to 0. Fails if the value is null.
+Uses the JSON double conversion.
+An unconvertible non-null value defaults to 0. Null or missing values fail.
 ```
 
 #### `roundUp`
@@ -3348,13 +3529,15 @@ Non-numeric values default to 0. Fails if the value is null.
 ```
 Rounds the current JSON numeric value up to the nearest integer.
 Usage: |roundUp/ceiling -> {value:int}
-Non-numeric values default to 0.
+Uses the JSON double conversion.
+An unconvertible non-null value defaults to 0. Null or missing values fail.
 ```
 
 #### `serialize`
 
 ```
 Serializes the current JSON value to a string.
+Object keys are sorted recursively and array order is preserved; the output is not canonical JSON.
 Usage: |serialize -> {string}
 ```
 
@@ -3363,7 +3546,8 @@ Usage: |serialize -> {string}
 ```
 Sets a boolean value at the specified key in the JSON document.
 Expects two arguments: <key> and <value> (true/false).
-Any other value will be considered false.
+Only true and false are accepted; other values fail the transformation.
+Missing intermediate objects and arrays are created; incompatible parents are replaced.
 Usage: |setBool <key> <value> -> {json}
 ```
 
@@ -3372,6 +3556,8 @@ Usage: |setBool <key> <value> -> {json}
 ```
 Sets a double value at the specified key in the JSON document.
 Expects two arguments: <key> and <value>.
+The value must convert to a double; true and false convert to 1 and 0.
+Missing intermediate objects and arrays are created; incompatible parents are replaced.
 Usage: |setDouble <key> <value> -> {json}
 ```
 
@@ -3380,6 +3566,8 @@ Usage: |setDouble <key> <value> -> {json}
 ```
 Sets an integer value at the specified key in the JSON document.
 Expects two arguments: <key> and <value>.
+The value must convert to an integer; true and false convert to 1 and 0.
+Missing intermediate objects and arrays are created; incompatible parents are replaced.
 Usage: |setInt <key> <value> -> {json}
 ```
 
@@ -3388,6 +3576,7 @@ Usage: |setInt <key> <value> -> {json}
 ```
 Sets a string value at the specified key in the JSON document.
 Expects two arguments: <key> and <value>.
+Missing intermediate objects and arrays are created; incompatible parents are replaced.
 Usage: |setString <key> <value> -> {json}
 ```
 
@@ -3414,8 +3603,9 @@ Available Functions
 
 ```
 Sorts the array in the current JSON value case-insensitive.
+Sorting is stable; values that cannot be converted to strings are placed last in their original order.
 If the current value is not an array, the transformation fails.
-Usage: |sort alphabetically -> {sorted array}
+Usage: |sort case-insensitive -> {sorted array}
 ```
 
 ##### `sort case-sensitive`
@@ -3423,6 +3613,7 @@ Usage: |sort alphabetically -> {sorted array}
 ```
 Sorts the array in the current JSON value case-sensitive.
 Upper case letters first.
+Sorting is stable; values that cannot be converted to strings are placed last in their original order.
 If the current value is not an array, the transformation fails.
 Usage: |sort case-sensitive -> {sorted array}
 ```
@@ -3432,7 +3623,12 @@ Usage: |sort case-sensitive -> {sorted array}
 ```
 Sorts the array in the current JSON value using a custom comparator expression.
 The comparator function uses the context self for the first element and other for the second element.
-Provide a sort expression without the evaluation key '$'!For example: ( gt({self:|length},{other:|length}) )
+The comparator must define a strict weak ordering; sorting is stable.
+Invalid expressions, failed numeric retrievals and final NaN results cause the transformation to fail.
+Intermediate NaN values may be masked by functions such as lt(0/0, 1) and are not detected.
+If the current value is not an array, the transformation fails.
+Provide a sort expression without the evaluation key '$'!
+For example: ( gt({self:|length},{other:|length}) )
 Usage: |sort custom <expression> -> {sorted array}
 ```
 
@@ -3440,6 +3636,9 @@ Usage: |sort custom <expression> -> {sorted array}
 
 ```
 Sorts the array in the current JSON value numerically.
+Numeric strings and booleans are converted for comparison (true = 1, false = 0).
+NaN and unconvertible values are placed last in their original order.
+Sorting is stable and preserves the original values and types.
 If the current value is not an array, the transformation fails.
 Usage: |sort numerically -> {sorted array}
 ```
@@ -3449,14 +3648,17 @@ Usage: |sort numerically -> {sorted array}
 ```
 Splits the current JSON string value into an array of substrings based on a specified character delimiter.
 Usage: |split {delimiter} -> {array}
-{delimiter}: Delimiter to split the string by. If left empty, it splits by whitespace.
-Delimiter must be a single character.
+{delimiter}: One-byte delimiter; defaults to a space if omitted. Empty or multi-byte arguments fail.
+Keeps empty tokens between or after delimiters; empty input yields an empty array.
+Values are converted to strings; failed conversions use an empty string.
 ```
 
 #### `splitNewlines`
 
 ```
 Splits the current JSON string value into an array of substrings at newline characters.
+Treats CRLF as one newline; preserves empty tokens and standalone CR. Empty input yields an empty array.
+Values are converted to strings; failed conversions use an empty string.
 Usage: |splitNewlines -> {array}
 ```
 
@@ -3465,6 +3667,7 @@ Usage: |splitNewlines -> {array}
 ```
 Calculates the square root of the current JSON value.
 No arguments are allowed, as it's an operator with a single operand (the current JSON value).
+Negative or unconvertible current values produce NaN.
 Usage: |sqrt -> {number}
 ```
 
@@ -3472,7 +3675,9 @@ Usage: |sqrt -> {number}
 
 ```
 Calculates the standard deviation of the elements of the array in the current JSON value.
-Input must be an array of numbers. If any element is not a number, the current value is not an array or the array is empty, the transformation fails.
+Input must be a non-empty array. Elements are converted to double.
+Numeric strings and booleans are accepted (true = 1, false = 0), while unconvertible values fail.
+Calculates the population standard deviation (divides by the number of elements).
 Usage: |stddev -> {number}
 ```
 
@@ -3500,8 +3705,9 @@ Available Functions
 
 ```
 Checks if the current JSON string value contains a specified substring.
+Values are converted to strings; failed conversions use an empty string.
 Usage: |strCompare contains {string} -> {bool}
-Checks for whitespaces if no substring is given
+If omitted, the substring defaults to one literal space. An explicitly empty substring matches every string.
 {string}: Substring to check for
 ```
 
@@ -3509,14 +3715,17 @@ Checks for whitespaces if no substring is given
 
 ```
 Checks if the current JSON string value ends with a specified substring.
+Values are converted to strings; failed conversions use an empty string.
 Usage: |strCompare endsWith {string} -> {bool}
-{string}: Substring to check for. If left empty, it checks for a whitespace.
+{string}: Substring to check for. If omitted, one literal space is used.
+An explicitly empty substring matches every string.
 ```
 
 ##### `strCompare equals`
 
 ```
 Compares the current JSON string value with a specified string for equality.
+Values are converted to strings; failed conversions use an empty string.
 Usage: |strCompare equals {string} -> {bool}
 Checks if the string is empty if no argument is given
 {string}: String to compare with
@@ -3527,23 +3736,26 @@ Checks if the string is empty if no argument is given
 ```
 Compare multiple member string values.
 Usage: |strCompareMembers {key1} {key2} ... {keyN} -> {bool}
-Checks if all specified member keys have the same string value.
+Checks if all specified member keys have the same string value; failed conversions make the comparison false.
 ```
 
 ##### `strCompare startsWith`
 
 ```
 Checks if the current JSON string value starts with a specified substring.
+Values are converted to strings; failed conversions use an empty string.
 Usage: |strCompare startsWith {string} -> {bool}
-{string}: Substring to check for. If left empty, it checks for a whitespace.
+{string}: Substring to check for. If omitted, one literal space is used.
+An explicitly empty substring matches every string.
 ```
 
 #### `strCountAppearance`
 
 ```
 Counts the number of occurrences of a specified substring in the current JSON string value.
+Values are converted to strings; failed conversions use an empty string.
 Usage: |strCountAppearance {substring} -> {number}
-Counts whitespaces if no substring is given
+If omitted, the substring defaults to one literal space character. Occurrences are counted without overlap.
 {substring}: Substring to count
 ```
 
@@ -3551,6 +3763,7 @@ Counts whitespaces if no substring is given
 
 ```
 Calculates the length of the current JSON string value.
+Length is measured in bytes, not UTF-8 characters. Values are converted to strings; failed conversions use an empty string.
 Usage: |strLen -> {int}
 ```
 
@@ -3565,14 +3778,17 @@ Usage: |stride <size> -> {array}
 
 ```
 Strips whitespace from both ends of the current JSON string value.
-Usage: |trim -> {string}
+Values are converted to strings; failed conversions use an empty string.
+Usage: |strip -> {string}
 ```
 
 #### `sub`
 
 ```
 Subtracts a numeric value from the current JSON value.
-If multiple numbers are provided, the result is an array, one element for each provided argument.
+Each argument is applied independently to the original value; multiple arguments produce an array.
+Arguments must be finite numbers.
+An unconvertible current value produces NaN.
 Usage: |sub <number1> <number2> ... -> {number/array}
 ```
 
@@ -3588,15 +3804,17 @@ Usage: |subspan <start> [<length>] -> {array}
 ```
 Extracts a substring from the current JSON string value.
 Usage: |substring {start} [length] -> {string}
-{start}: Starting index (0-based)
-[length]: Length of the substring. Optional
+{start}: Non-negative byte index (0-based); out-of-range starts yield an empty string.
+[length]: Non-negative byte count; omitted means to the end and oversized counts are clamped.
+All arguments are validated before slicing. UTF-8 characters may be split; failed string conversions use an empty string.
 ```
 
 #### `sum`
 
 ```
 Sums the elements of the array in the current JSON value.
-Input must be an array of numbers. If any element is not a number, the current value is not an array or the array is empty, the transformation fails.
+Input must be a non-empty array. Elements are converted to double.
+Numeric strings and booleans are accepted (true = 1, false = 0), while unconvertible values fail.
 Usage: |sum -> {number}
 ```
 
@@ -3604,6 +3822,9 @@ Usage: |sum -> {number}
 
 ```
 Gets the last elements of the array in the current JSON value.
+A non-null, non-array value is wrapped in a single-element array.
+Null becomes an empty array.
+The count must be a non-negative integer.
 Usage: |tail <number> -> {array}
 ```
 
@@ -3622,7 +3843,7 @@ Any other value defaults to false, but fails if the value is null.
 ```
 Converts the current JSON value to a boolean string.
 Usage: |toBoolString -> {value:string}
-Either 'true' or 'false'
+Either 'true' or 'false'. Fails if the current value is null.
 ```
 
 #### `toDouble`
@@ -3645,6 +3866,7 @@ Non-numeric values default to 0, but fails if the value is null.
 
 ```
 Converts the current JSON string value to lowercase.
+Operates on bytes, not Unicode characters. Failed string conversions use an empty string.
 Usage: |toLower -> {string}
 ```
 
@@ -3652,7 +3874,7 @@ Usage: |toLower -> {string}
 
 ```
 Converts the current JSON value to a string representation.
-Usage: |asString -> {string}
+Usage: |toString -> {string}
 Either the value as string, or '[array]' or '{object}' or 'null'
 ```
 
@@ -3660,6 +3882,7 @@ Either the value as string, or '[array]' or '{object}' or 'null'
 
 ```
 Converts the current JSON string value to uppercase.
+Operates on bytes, not Unicode characters. Failed string conversions use an empty string.
 Usage: |toUpper -> {string}
 ```
 
@@ -3667,14 +3890,15 @@ Usage: |toUpper -> {string}
 
 ```
 Converts the current JSON type value to a number.
-Usage: |typeAsNumber -> {number}where the number reflects the enum value KeyType.
+Usage: |typeAsNumber -> {number}
+where the number reflects the enum value KeyType.
 ```
 
 #### `typeAsSimpleString`
 
 ```
 Converts the current JSON type value to a string.
-Usage: |typeAsString -> {value,array,object}
+Usage: |typeAsSimpleString -> {null,value,array,object}
 ```
 
 #### `typeAsString`
@@ -3704,6 +3928,7 @@ Usage: |warn <arg1> <arg2> -> {unchanged-json}
 ```
 Logical xnor operation on the current JSON array values.
 Input must be an array.
+Elements that cannot convert to bool are treated as false. An empty array yields true.
 Usage: |xnor -> {value:bool}
 ```
 
@@ -3712,6 +3937,7 @@ Usage: |xnor -> {value:bool}
 ```
 Logical xor operation on the current JSON array values.
 Input must be an array.
+Elements that cannot convert to bool are treated as false. An empty array yields false.
 Usage: |xor -> {value:bool}
 ```
 
