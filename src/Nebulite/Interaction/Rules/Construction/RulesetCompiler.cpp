@@ -31,7 +31,7 @@
 namespace Nebulite::Interaction::Rules::Construction {
 
 void RulesetCompiler::getFunctionCalls(Data::JsonScope const& entryDoc, JsonRuleset& ruleset) {
-    auto getCalls = [&entryDoc](Data::ScopedKeyView const& key, std::vector<Logic::Expression>& target) {
+    auto const getCalls = [&entryDoc](Data::ScopedKeyView const& key, std::vector<Logic::Expression>& target) {
         if (entryDoc.memberType(key) == Data::KeyType::array) {
             for (auto const& indexKey : entryDoc.arrayKeys(key)) {
                 target.emplace_back(entryDoc.get<std::string>(indexKey).value_or(""));
@@ -126,7 +126,7 @@ void RulesetCompiler::parse(RulesetVector& rulesetsGlobal, RulesetVector& rulese
 
         if (std::holds_alternative<std::shared_ptr<StaticRuleset>>(ruleset)) {
             // Static ruleset, push directly
-            auto staticRulesetPtr = std::get<std::shared_ptr<StaticRuleset>>(ruleset);
+            auto const staticRulesetPtr = std::get<std::shared_ptr<StaticRuleset>>(ruleset);
             staticRulesetPtr->estimatedCost = 1; // Static rulesets have minimal cost
             if (staticRulesetPtr->isGlobal()) {
                 rulesetsGlobal.push_back(staticRulesetPtr);
@@ -138,7 +138,7 @@ void RulesetCompiler::parse(RulesetVector& rulesetsGlobal, RulesetVector& rulese
 
         if (std::holds_alternative<std::shared_ptr<JsonRuleset>>(ruleset)) {
             // Optimize json-defined ruleset and push
-            auto jsonRulesetPtr = std::get<std::shared_ptr<JsonRuleset>>(ruleset);
+            auto const jsonRulesetPtr = std::get<std::shared_ptr<JsonRuleset>>(ruleset);
             optimize(jsonRulesetPtr, self.domainScope);
             jsonRulesetPtr->estimateComputationalCost();
             if (jsonRulesetPtr->isGlobal()) {

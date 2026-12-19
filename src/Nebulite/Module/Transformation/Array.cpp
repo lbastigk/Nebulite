@@ -237,8 +237,7 @@ bool Array::dedupe(Data::JsonScope& jsonDoc){
     std::vector<std::string> seenValues;
 
     for (auto const key : jsonDoc.arrayKeys(rootKey)) {
-        auto const value = jsonDoc.serialize(key);
-        if (std::ranges::find(seenValues, value) == seenValues.end()) {
+        if (auto const value = jsonDoc.serialize(key); std::ranges::find(seenValues, value) == seenValues.end()) {
             seenValues.push_back(value);
         }
     }
@@ -352,7 +351,7 @@ bool Array::batch(Utility::Args::SegmentedStringView const& args, Data::JsonScop
     if (!size.has_value()) return false;
     if (size.value() == 0) return false;
     if (jsonDoc.memberType(rootKey) != Data::KeyType::array) return false;
-    auto arraySize = jsonDoc.memberSize(rootKey);
+    auto const arraySize = jsonDoc.memberSize(rootKey);
 
     // Edge case: do not modify empty arrays
     if (arraySize == 0) return true;

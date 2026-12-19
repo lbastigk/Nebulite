@@ -129,7 +129,7 @@ void Plots::plot(Interaction::ContextScope const& ctxScope) {
             ImPlot::SetupAxesLimits(xMin, xMax, yMin, yMax, ImPlotCond_Always);
         }
 
-        for (auto& plot : plots) {
+        for (auto const& plot : plots) {
             plotList(plot.points, plot.colour);
         }
         ImPlot::EndPlot();

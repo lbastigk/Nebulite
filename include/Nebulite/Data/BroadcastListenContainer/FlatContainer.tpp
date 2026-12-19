@@ -28,28 +28,29 @@ namespace Nebulite::Data::BroadcastListenContainer {
 template <FlatContainerType Type>
 FlatContainer<Type>::FlatContainer(std::atomic<bool>& stopFlag, std::size_t workerIndex, std::size_t workerCount)
         : BaseContainer<FlatContainer*>(stopFlag, workerIndex, workerCount, this) {
-    FlatContainerBase::Settings settings{};
-
     if constexpr (Type == FlatContainerType::applyOffset) { // Set offsets based on worker index
-        settings.relativeOffset = static_cast<double>(workerIndex) / static_cast<double>(workerCount);
-        settings.listenerOffset = std::pow(settings.relativeOffset, 1);
-        settings.broadcasterOffset = std::pow(settings.relativeOffset, 1);
-        settings.lvOffset = std::pow(settings.relativeOffset, 2);
-        settings.bvOffset = std::pow(settings.relativeOffset, 2);
+        auto const relativeOffset = static_cast<double>(workerIndex) / static_cast<double>(workerCount);
+        base.emplace(FlatContainerBase::Settings{
+            .relativeOffset = relativeOffset,
+            .listenerOffset = std::pow(relativeOffset, 1),
+            .broadcasterOffset = std::pow(relativeOffset, 1),
+            .lvOffset = std::pow(relativeOffset, 2),
+            .bvOffset = std::pow(relativeOffset, 2),
+        });
     }
     else if constexpr (Type == FlatContainerType::noOffset) { // No offsets, workers start at the same index for listeners and broadcasters
-        settings.relativeOffset = 0;
-        settings.listenerOffset = std::pow(settings.relativeOffset, 1);
-        settings.broadcasterOffset = std::pow(settings.relativeOffset, 1);
-        settings.lvOffset = std::pow(settings.relativeOffset, 2);
-        settings.bvOffset = std::pow(settings.relativeOffset, 2);
+        base.emplace(FlatContainerBase::Settings{
+            .relativeOffset = 0,
+            .listenerOffset = 0,
+            .broadcasterOffset = 0,
+            .lvOffset = 0,
+            .bvOffset = 0,
+        });
     }
     else {
         // More types may be added in the future
         std::unreachable();
     }
-
-    base.emplace(settings);
 }
 
 template <FlatContainerType Type>

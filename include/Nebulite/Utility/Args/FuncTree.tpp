@@ -116,8 +116,8 @@ void FuncTree<ReturnValue, AdditionalArgs...>::bindFunction(
     std::string_view name,
     std::string_view helpDescription
 ) {
-    auto fp = makeFunctionPtr(functionPtr);
-    auto fpIdentity = FunctionIdentity(functionPtr);
+    auto const fp = makeFunctionPtr(functionPtr);
+    auto const fpIdentity = FunctionIdentity(functionPtr);
     bindFunction({fp, fpIdentity}, name, helpDescription);
 }
 
@@ -156,7 +156,7 @@ void FuncTree<ReturnValue, AdditionalArgs...>::bindFunction(WrappedFunction cons
                     return true; // signal: exit outer function
                 }
 
-                auto conflictIt = std::find_if(
+                auto const conflictIt = std::find_if(
                     inheritedTrees.begin(), inheritedTrees.end(),
                     [&](auto const& inheritedTree) {
                         return inheritedTree && inheritedTree->hasFunction(name);
@@ -339,7 +339,7 @@ FuncTree<ReturnValue, AdditionalArgs...>::makeFunctionPtr(Func functionPtr) {
     }
     else {
         static_assert(CompileTimeEvaluate::alwaysFalse(), "makeFunctionPtr(func) could not deduce a supported function shape");
-        std::unreachable();
+        std::unreachable(); // NOLINT
     }
 }
 
@@ -404,7 +404,7 @@ FuncTree<ReturnValue, AdditionalArgs...>::makeFunctionPtr(Obj* objectPtr, MemFun
     }
     else {
         static_assert(CompileTimeEvaluate::alwaysFalse(), "makeFunctionPtr(Obj, MemFunc) received an unsupported member function pointer type");
-        std::unreachable();
+        std::unreachable(); // NOLINT
     }
 }
 
@@ -420,7 +420,7 @@ std::vector<std::pair<std::string, std::string_view>> FuncTree<ReturnValue, Addi
     }
 
     // Get functions from inherited FuncTrees
-    for (auto& inheritedTree : inheritedTrees) {
+    for (auto const& inheritedTree : inheritedTrees) {
         for (auto const& [name, description] : inheritedTree->getAllFunctions()) {
             if (bindingContainer.functions.find(name) == bindingContainer.functions.end()) {
                 allFunctions.emplace_back(name, description);
@@ -446,7 +446,7 @@ std::vector<std::pair<std::string, std::string_view>> FuncTree<ReturnValue, Addi
     }
 
     // Get from inherited FuncTree
-    for (auto& inheritedTree : inheritedTrees) {
+    for (auto const& inheritedTree : inheritedTrees) {
         // Case by case, making sure we do not have duplicates
         for (auto const& [name, description] : inheritedTree->getAllVariables()) {
             if (bindingContainer.variables.find(name) == bindingContainer.variables.end()) {
@@ -486,8 +486,8 @@ ReturnValue FuncTree<ReturnValue, AdditionalArgs...>::parse(SegmentedStringView 
         return standardReturn.valDefault; // Nothing to execute, return standard
     }
     // Call function
-    auto funcName = actualArgs.front();
-    auto inheritedTree = findInInheritedTrees(funcName);
+    auto const funcName = actualArgs.front();
+    auto const inheritedTree = findInInheritedTrees(funcName);
     if (inheritedTree != nullptr) {
         // Function is in inherited tree, call there
         return inheritedTree->executeFunction(funcName, actualArgs, addArgs...);
@@ -542,7 +542,7 @@ ReturnValue FuncTree<ReturnValue, AdditionalArgs...>::executeFunction(std::strin
     }
 
     // Find and execute the function
-    auto functionPosition = bindingContainer.functions.find(name);
+    auto const functionPosition = bindingContainer.functions.find(name);
     if (functionPosition != bindingContainer.functions.end()) {
         auto& [functionPtr, description] = functionPosition->second.function;
         return std::visit([&]<typename Func>(Func& func) {
@@ -651,7 +651,7 @@ std::shared_ptr<FuncTree<ReturnValue, AdditionalArgs...>> FuncTree<ReturnValue, 
     // Prerequisite if an inherited FuncTree is linked
     if (!inheritedTrees.empty() && !hasFunction(funcName)) {
         // Check if the function is in an inherited tree
-        for (auto& inheritedTree : inheritedTrees) {
+        for (auto const& inheritedTree : inheritedTrees) {
             if (inheritedTree != nullptr && inheritedTree->hasFunction(funcName)) {
                 // Function is in inherited tree, parse there
                 return inheritedTree;

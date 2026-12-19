@@ -161,12 +161,12 @@ std::optional<std::pair<RenderObject*, Data::JsonScope*>> Environment::getObject
 //------------------------------------------
 // Container Management
 
-Data::Tile& Environment::getContainerAt(Data::TileCoordinate const& pos, Layer layer) {
-    return roc[static_cast<uint8_t>(layer)].getContainerAt(pos);
+Data::Tile& Environment::getContainerAt(Data::TileCoordinate const& pos, Layer const layer) {
+    return roc[std::to_underlying(layer)].getContainerAt(pos);
 }
 
-bool Environment::isValidPosition(Data::TileCoordinate const& pos, Layer layer) const {
-    return roc[static_cast<uint8_t>(layer)].isValidPosition(pos);
+bool Environment::isValidPosition(Data::TileCoordinate const& pos, Layer const layer) const {
+    return roc[std::to_underlying(layer)].isValidPosition(pos);
 }
 
 void Environment::purgeObjects() {

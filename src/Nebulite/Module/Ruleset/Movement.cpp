@@ -61,25 +61,25 @@ void Movement::detectClipping(Interaction::Context const& context, double** slf,
 
             if (isNorth) {
                 double const dist = p2Y - p1Y - size1Y;
-                auto lock = context.other.lockDocument();
+                auto const lock = context.other.lockDocument();
                 double& closestCurrent = baseVal(otr, Key::clipClosestN);
                 closestCurrent = std::min(closestCurrent, dist);
             }
             if (isEast) {
                 double const dist = p1X - p2X - size2X;
-                auto lock = context.other.lockDocument();
+                auto const lock = context.other.lockDocument();
                 double& closestCurrent = baseVal(otr, Key::clipClosestE);
                 closestCurrent = std::min(closestCurrent, dist);
             }
             if (isSouth) {
                 double const dist = p1Y - p2Y - size2Y;
-                auto lock = context.other.lockDocument();
+                auto const lock = context.other.lockDocument();
                 double& closestCurrent = baseVal(otr, Key::clipClosestS);
                 closestCurrent = std::min(closestCurrent, dist);
             }
             if (isWest) {
                 double const dist = p2X - p1X - size1X;
-                auto lock = context.other.lockDocument();
+                auto const lock = context.other.lockDocument();
                 double& closestCurrent = baseVal(otr, Key::clipClosestW);
                 closestCurrent = std::min(closestCurrent, dist);
             }

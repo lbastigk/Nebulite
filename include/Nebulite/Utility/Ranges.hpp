@@ -155,14 +155,7 @@ static struct TryTransform {
  */
 static struct Enumerate : std::ranges::range_adaptor_closure<Enumerate> {
     template <std::ranges::viewable_range R> auto operator()(R&& range) const {
-        return std::views::enumerate(std::forward<R>(range))
-            | std::views::transform([](auto&& item) {
-                auto&& [index, value] = item;
-                return std::pair<std::size_t, decltype(value)>{
-                    static_cast<std::size_t>(index),
-                    std::forward<decltype(value)>(value),
-                };
-            });
+        return std::views::zip(std::views::iota(std::size_t{0}), std::forward<R>(range));
     }
 } constexpr enumerate;
 

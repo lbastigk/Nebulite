@@ -378,7 +378,7 @@ void Renderer::setView(ViewSetting const view) noexcept {
 }
 
 std::vector<Data::TileCoordinate> Renderer::visibleTiles() const {
-    auto getTileCount = [&] -> std::pair<int, int> {
+    auto const getTileCount = [&] -> std::pair<int, int> {
         auto const w = domainScope.get<int16_t>(Constants::KeyNames::Renderer::dispResXLogical).value_or(0);
         auto const h = domainScope.get<int16_t>(Constants::KeyNames::Renderer::dispResYLogical).value_or(0);
 

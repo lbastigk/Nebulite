@@ -13,6 +13,7 @@
 #include "Nebulite/Data/Document/KeyType.hpp"
 #include "Nebulite/Module/Domain/GlobalSpace/Clock.hpp"
 #include "Nebulite/Module/Domain/GlobalSpace/Time.hpp"
+#include "Nebulite/Utility/Convert/Cast.hpp"
 
 //------------------------------------------
 namespace {
@@ -58,31 +59,29 @@ Constants::Event Clock::addClock(int const argc, char const** argv) {
     }
 
     // Parse interval
-    std::uint64_t intervalMilliSeconds = 0;
-    try {
-        intervalMilliSeconds = std::stoull(argv[1]);
-    } catch (...) {
+    auto const intervalMilliSeconds = Utility::Convert::Cast::String::to<std::uint64_t>(argv[1]);
+    if (!intervalMilliSeconds.has_value()) {
         domain.capture.warning.println("Invalid interval argument, must be a positive integer.");
         return Constants::Event::warning;
     }
 
-    if (intervalMilliSeconds < 1) {
+    if (intervalMilliSeconds.value() < 1) {
         domain.capture.warning.println("Interval must be greater than 0");
         return Constants::Event::warning;
     }
 
     // Check if clock already exists
-    if (clockEntries.find(intervalMilliSeconds) != clockEntries.end()) {
+    if (clockEntries.find(intervalMilliSeconds.value()) != clockEntries.end()) {
         domain.capture.warning.println("Clock with this interval already exists.");
         return Constants::Event::warning;
     }
 
     // Add to document
     auto const key = Key::activeClocks.addIndex(moduleScope.memberSize(Key::activeClocks));
-    moduleScope.set(key, intervalMilliSeconds);
+    moduleScope.set(key, intervalMilliSeconds.value());
 
     // Create new ClockEntry
-    clockEntries.emplace(intervalMilliSeconds, ClockEntry(intervalMilliSeconds, moduleScope, currentTimeMilliSeconds));
+    clockEntries.emplace(intervalMilliSeconds.value(), ClockEntry(intervalMilliSeconds.value(), moduleScope, currentTimeMilliSeconds));
 
     return Constants::Event::success;
 }

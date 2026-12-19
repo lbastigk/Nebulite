@@ -195,16 +195,14 @@ Constants::Event Debug::errorLog(Utility::Args::SegmentedStringView const& args,
                 std::cerr.rdbuf(errorFile->rdbuf());
                 errorLogStatus = true;
             }
-        } else if (args[1] == "off") {
-            if (errorLogStatus) {
-                std::cerr.flush();
-                std::cerr.rdbuf(originalCerrBuf);
-                if (errorFile) {
-                    errorFile->close();
-                    errorFile.reset();
-                }
-                errorLogStatus = false;
+        } else if (args[1] == "off" && errorLogStatus) {
+            std::cerr.flush();
+            std::cerr.rdbuf(originalCerrBuf);
+            if (errorFile) {
+                errorFile->close();
+                errorFile.reset();
             }
+            errorLogStatus = false;
         }
     } else {
         if (args.size() > 2) {

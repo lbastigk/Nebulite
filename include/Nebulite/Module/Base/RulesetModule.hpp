@@ -112,13 +112,13 @@ protected:
         std::string_view const description
     ){
         assert(func != nullptr);
-        static_assert(isValidTopic(Topic), "RulesetModule::bindMemberFunction(): The topic name is not valid. It must start with '::' and contain no spaces.");
-        static_assert(Topic.starts_with(DerivedRulesetModule::moduleName), "RulesetModule::bindMemberFunction(): The topic name must start with the module's name as prefix.");
+        static_assert(isValidTopic(Topic), "RulesetModule::bindMemberFunction(): The topic name is not valid. It must start with '::' and contain no spaces."); // NOLINT(readability-redundant-parentheses) (false positive from clang-tidy)
+        static_assert(Topic.starts_with(DerivedRulesetModule::moduleName), "RulesetModule::bindMemberFunction(): The topic name must start with the module's name as prefix."); // NOLINT(readability-redundant-parentheses) (false positive from clang-tidy)
         static_assert(std::is_base_of_v<RulesetModule, DerivedRulesetModule>, "RulesetModule::bindMemberFunction(): T must derive from RulesetModule");
         static_assert(std::is_same_v<decltype(DerivedRulesetModule::moduleName), std::string_view const>, "RulesetModule::bindMemberFunction(): DerivedRulesetModule must have a static member 'moduleName' of type std::string_view");
         moduleRulesets.push_back({
             type,
-            Topic,
+            Topic, // NOLINT(readability-redundant-parentheses) (false positive from clang-tidy)
             description,
             [this, func](Interaction::Context const& ctx, double** slf, double** otr, Interaction::GlobalValueCopy const& global){
                 (static_cast<DerivedRulesetModule const*>(this)->*func)(ctx, slf, otr, global);
@@ -135,13 +135,13 @@ protected:
         std::string_view const description
     ){
         assert(func != nullptr);
-        static_assert(isValidTopic(Topic), "RulesetModule::bindStaticFunction(): The topic name is not valid. It must start with '::' and contain no spaces.");
-        static_assert(Topic.starts_with(DerivedRulesetModule::moduleName), "RulesetModule::bindStaticFunction(): The topic name must start with the module's name as prefix.");
+        static_assert(isValidTopic(Topic), "RulesetModule::bindStaticFunction(): The topic name is not valid. It must start with '::' and contain no spaces."); // NOLINT(readability-redundant-parentheses) (false positive from clang-tidy)
+        static_assert(Topic.starts_with(DerivedRulesetModule::moduleName), "RulesetModule::bindStaticFunction(): The topic name must start with the module's name as prefix."); // NOLINT(readability-redundant-parentheses) (false positive from clang-tidy)
         static_assert(std::is_base_of_v<RulesetModule, DerivedRulesetModule>, "RulesetModule::bindStaticFunction(): T must derive from RulesetModule");
         static_assert(std::is_same_v<decltype(DerivedRulesetModule::moduleName), std::string_view const>, "RulesetModule::bindStaticFunction(): DerivedRulesetModule must have a static member 'moduleName' of type std::string_view");
         moduleRulesets.push_back({
             type,
-            Topic,
+            Topic, // NOLINT(readability-redundant-parentheses) (false positive from clang-tidy)
             description,
             [func](Interaction::Context const& ctx,double** slf,double** otr,Interaction::GlobalValueCopy const& global) {
                 func(ctx, slf, otr, global);

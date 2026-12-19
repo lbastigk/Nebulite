@@ -201,7 +201,7 @@ bool Filter::filterCustom(Utility::Args::SegmentedStringView const& args, Data::
 // Private helper
 
 void Filter::arrayFilter(Data::JsonScope& jsonDoc, std::function<bool(Data::JsonScope&)> const& filter) {
-    auto memberCount = jsonDoc.memberSize(rootKey);
+    auto const memberCount = jsonDoc.memberSize(rootKey);
     std::vector<Data::Json> values;
     values.reserve(memberCount);
     for (auto const index : std::views::iota(std::size_t{0}, memberCount)) {
@@ -219,7 +219,7 @@ void Filter::arrayFilter(Data::JsonScope& jsonDoc, std::function<bool(Data::Json
 }
 
 std::vector<std::string> Filter::listMemberValues(Data::JsonScope const& jsonDoc, Data::ScopedKeyView const& rootKey) {
-    auto maxSize = jsonDoc.memberSize(rootKey);
+    auto const maxSize = jsonDoc.memberSize(rootKey);
     std::vector<std::string> values;
     values.reserve(maxSize);
     for (auto const index : std::views::iota(std::size_t{0}, maxSize)) {
