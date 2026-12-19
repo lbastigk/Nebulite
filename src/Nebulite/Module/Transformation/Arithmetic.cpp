@@ -4,7 +4,7 @@
 // Standard library
 #include <cmath>
 #include <limits>
-#include <string>
+#include <optional>
 
 // Nebulite
 #include "Nebulite/Data/Document/JsonScope.hpp"
@@ -15,6 +15,14 @@
 //------------------------------------------
 namespace Nebulite::Module::Transformation {
 
+namespace {
+
+double currentValueOrNaN(Data::JsonScope const& jsonDoc, Data::ScopedKeyView const& key) {
+    return jsonDoc.get<double>(key).value_or(std::numeric_limits<double>::quiet_NaN());
+}
+
+} // namespace
+
 void Arithmetic::bindTransformations() {
     bindTransformation(&Arithmetic::add, addName, addDesc);
     bindTransformation(&Arithmetic::mod, modName, modDesc);
@@ -22,100 +30,84 @@ void Arithmetic::bindTransformations() {
     bindTransformation(&Arithmetic::pow, powName, powDesc);
     bindTransformation(&Arithmetic::subtract, subtractName, subtractDesc);
     bindTransformation(&Arithmetic::divide, divideName, divideDesc);
+    bindTransformation(&Arithmetic::abs, absName, absDesc);
     bindTransformation(&Arithmetic::sqrt, sqrtName, sqrtDesc);
     bindTransformation(&Arithmetic::root, rootName, rootDesc);
 }
 
 bool Arithmetic::add(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc) {
-    return forall(args, [&jsonDoc](std::string_view const arg, Data::ScopedKeyView const& key) {
-        double const num = std::stod(std::string(arg));
-        jsonDoc.setAdditive(key, num);
-        return true;
+    return forall(args, jsonDoc, [](double const input, double const num) -> std::optional<double> {
+        return input + num;
     });
 }
 
 bool Arithmetic::multiply(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc) {
-    return forall(args, [&jsonDoc](std::string_view const arg, Data::ScopedKeyView const& key) {
-        double const num = std::stod(std::string(arg));
-        jsonDoc.setMultiplicative(key, num);
-        return true;
+    return forall(args, jsonDoc, [](double const input, double const num) -> std::optional<double> {
+        return input * num;
     });
 }
 
 bool Arithmetic::mod(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc) {
-    return forall(args, [&jsonDoc](std::string_view const arg, Data::ScopedKeyView const& key) {
-        double const modValue = std::stod(std::string(arg));
-        auto const currentValue = jsonDoc.get<double>(key).value_or(0.0);
+    return forall(args, jsonDoc, [](double const input, double const modValue) -> std::optional<double> {
         if (std::fabs(modValue) < std::numeric_limits<double>::epsilon()) {
-            return false; // Modulo by zero is undefined
+            return std::nullopt;
         }
-        double const result = std::fmod(currentValue, modValue);
-        jsonDoc.set<double>(key, result);
-        return true;
+        return std::fmod(input, modValue);
     });
 }
 
 bool Arithmetic::pow(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc) {
-    return forall(args, [&jsonDoc](std::string_view const arg, Data::ScopedKeyView const& key) {
-        double const exponent = std::stod(std::string(arg));
-        auto const currentValue = jsonDoc.get<double>(key).value_or(0.0);
-        double const result = std::pow(currentValue, exponent);
-        jsonDoc.set<double>(key, result);
-        return true;
+    return forall(args, jsonDoc, [](double const input, double const exponent) -> std::optional<double> {
+        return std::isnan(input) ? input : std::pow(input, exponent);
     });
 }
 
 bool Arithmetic::subtract(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc) {
-    return forall(args, [&jsonDoc](std::string_view const arg, Data::ScopedKeyView const& key) {
-        double const num = - std::stod(std::string(arg));
-        jsonDoc.setAdditive(key, num);
-        return true;
+    return forall(args, jsonDoc, [](double const input, double const num) -> std::optional<double> {
+        return input - num;
     });
 }
 
 bool Arithmetic::divide(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc) {
-    return forall(args, [&jsonDoc](std::string_view const arg, Data::ScopedKeyView const& key) {
-        double const divisor = std::stod(std::string(arg));
+    return forall(args, jsonDoc, [](double const input, double const divisor) -> std::optional<double> {
         if (std::fabs(divisor) < std::numeric_limits<double>::epsilon()) {
-            return false; // Division by zero is undefined
+            return std::nullopt;
         }
-        double const result = jsonDoc.get<double>(key).value_or(0.0) / divisor;
-        jsonDoc.set<double>(key, result);
-        return true;
+        return input / divisor;
     });
 }
 
 bool Arithmetic::root(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc) {
-    return forall(args, [&jsonDoc](std::string_view const arg, Data::ScopedKeyView const& key) {
-        double const n = std::stod(std::string(arg));
+    return forall(args, jsonDoc, [](double const input, double const n) -> std::optional<double> {
         if (std::fabs(n) < std::numeric_limits<double>::epsilon()) {
-            return false; // Root of order zero is undefined
+            return std::nullopt;
         }
-        auto const currentValue = jsonDoc.get<double>(key).value_or(0.0);
-        if (currentValue < 0.0 && std::fabs(std::fmod(n, 2.0)) < std::numeric_limits<double>::epsilon()) {
-            return false; // Even root of negative number is undefined
+        if (input < 0.0) {
+            if (std::trunc(n) != n || std::fabs(std::fmod(n, 2.0)) != 1.0) {
+                return std::nullopt;
+            }
+            return -std::pow(-input, 1.0 / n);
         }
-        double const result = std::pow(currentValue, 1.0 / n);
-        jsonDoc.set<double>(key, result);
-        return true;
+        return std::pow(input, 1.0 / n);
     });
+}
+
+bool Arithmetic::abs(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc){
+    if (args.size() != 1) {
+        return false; // No arguments should be provided for abs, as it's an operator with a single operand (the current JSON value)
+    }
+    auto const currentValue = currentValueOrNaN(jsonDoc, rootKey);
+    jsonDoc.set<double>(rootKey, std::fabs(currentValue));
+    return true;
 }
 
 bool Arithmetic::sqrt(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc) {
     if (args.size() != 1) {
         return false; // No arguments should be provided for sqrt, as it's an operator with a single operand (the current JSON value)
     }
-    try {
-        auto const currentValue = jsonDoc.get<double>(rootKey).value_or(0.0);
-        if (currentValue < 0.0) {
-            return false; // Square root of negative number is undefined
-        }
-        double const result = std::sqrt(currentValue);
-        jsonDoc.set<double>(rootKey, result);
-        return true;
-    } catch (...) {
-        return false;
-    }
+    auto const currentValue = currentValueOrNaN(jsonDoc, rootKey);
+    jsonDoc.set<double>(rootKey, std::sqrt(currentValue));
+    return true;
 }
 
 } // namespace Nebulite::Module::Transformation

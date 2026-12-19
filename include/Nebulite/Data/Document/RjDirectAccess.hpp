@@ -11,12 +11,25 @@
 #include <ranges>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <variant>
 #include <vector>
 
 // External
 #include <rapidjson/document.h>
 #include <rapidjson/reader.h>
+
+//------------------------------------------
+// Concepts
+
+template<typename T, typename Variant>
+struct is_variant_alternative;
+
+template<typename T, typename... Alternatives>
+struct is_variant_alternative<T, std::variant<Alternatives...>>
+    : std::bool_constant<
+        (std::is_same_v<std::remove_cvref_t<T>, Alternatives> || ...)
+    > {};
 
 //------------------------------------------
 /**
@@ -45,6 +58,11 @@ using SimpleValue = std::variant<
     std::string,
     bool
 >;
+
+template<typename T>
+consteval bool isSimpleValue() {
+    return is_variant_alternative<T, SimpleValue>::value;
+}
 
 template <typename NewType>
 std::optional<NewType> convertSimpleValue(SimpleValue const& simpleValue);
@@ -171,6 +189,21 @@ void insertArray(rapidjson::Value* val, R const& values, rapidjson::Document::Al
  */
 template<std::ranges::viewable_range R>
 void appendArray(rapidjson::Value* val, R const& values, rapidjson::Document::AllocatorType& allocator);
+
+enum class ArrayInsertion : bool {
+    Extend,
+    Nested
+};
+
+/**
+ * @brief Appends a given value to an array
+ * @details If toAppend is an array, the array
+ * @param destination The rapidjson value to append to.
+ * @param source The value to append.
+ * @param allocator The allocator to use when adding the value to the array.
+ * @param insertion The type of insertion to perform.
+ */
+void appendArray(rapidjson::Value* destination, rapidjson::Value* source, rapidjson::Document::AllocatorType& allocator, ArrayInsertion insertion = ArrayInsertion::Extend);
 
 //------------------------------------------
 // Conversion
@@ -361,6 +394,7 @@ struct SpecialCharacter {
     static auto constexpr arrayOpenAndClose = "[]";
     static auto constexpr dotAndArrayOpen = ".[";
 };
+
 } // namespace Nebulite::Data::RjDirectAccess
 #include "Nebulite/Data/Document/RjDirectAccess.tpp" // NOLINT(misc-include-cleaner)
 #endif // NEBULITE_DATA_DOCUMENT_RJDIRECTACCESS_HPP

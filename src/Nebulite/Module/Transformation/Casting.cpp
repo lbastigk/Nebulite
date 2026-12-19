@@ -32,7 +32,7 @@ void Casting::bindTransformations() {
 
     // Two names for roundUp/roundDown
     bindTransformation(&Casting::roundUp, roundUpName, roundUpDesc); // roundUp
-    bindTransformation(&Casting::roundUp, roundUpName2, roundDownDesc); // ceiling
+    bindTransformation(&Casting::roundUp, roundUpName2, roundUpDesc); // ceiling
     bindTransformation(&Casting::roundDown, roundDownName, roundDownDesc); // roundDown
     bindTransformation(&Casting::roundDown, roundDownName2, roundDownDesc); // floor
     bindTransformation(&Casting::round, roundName, roundDesc);

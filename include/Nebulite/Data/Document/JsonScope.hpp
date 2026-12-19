@@ -154,7 +154,10 @@ public:
     [[nodiscard]] ScopedKeyView getRootScope() const ;
 
     //------------------------------------------
-    // Sharing a scope (Base only, no Domain Functionality)
+    // Scope sharing
+
+    template<typename F>
+    bool onNarrowScope(std::size_t index, F&& f);
 
     // When requesting a scope to share, we always assume its relative to our current scope
     // So we can pass a key as string and generate the full key internally based on our scopePrefix
@@ -178,6 +181,23 @@ public:
     template<typename T>
     std::expected<T, SimpleValueRetrievalError> get(ScopedKey const& key) const {return get<T>(key.view());}
 
+    template<typename T>
+    std::optional<std::vector<T>> getArrayOf(ScopedKeyView const& key) const;
+    template<typename T>
+    std::optional<std::vector<T>> getArrayOf(ScopedKey const& key) const {return getArrayOf<T>(key.view());}
+
+    template<typename T>
+    std::vector<std::optional<T>> getArrayOfOptional(ScopedKeyView const& key) const;
+    template<typename T>
+    std::vector<std::optional<T>> getArrayOfOptional(ScopedKey const& key) const {return getArrayOfOptional<T>(key.view());}
+
+    template<typename T>
+    std::vector<T> getArrayOf(ScopedKeyView const& key, T const& defaultValue) const;
+    template<typename T>
+    std::vector<T> getArrayOf(ScopedKey const& key, T const& defaultValue) const {
+        return getArrayOf<T>(key.view(), defaultValue);
+    }
+
     [[nodiscard]] std::expected<RjDirectAccess::SimpleValue, SimpleValueRetrievalError> getVariant(ScopedKeyView const& key) const ;
     [[nodiscard]] std::expected<RjDirectAccess::SimpleValue, SimpleValueRetrievalError> getVariant(ScopedKey const& key) const ;
 
@@ -197,16 +217,6 @@ public:
     template<typename T> void set(ScopedKeyView const& key, T const& value);
     template<typename T> void set(ScopedKey const& key, T const& value){set(key.view(), value);}
 
-    template <std::ranges::viewable_range R>
-    void insertArray(ScopedKeyView const& key, R const& values);
-    template <std::ranges::viewable_range R>
-    void insertArray(ScopedKey const& key, R const& values){insertArray(key.view(), values);}
-
-    template <std::ranges::viewable_range R>
-    void appendArray(ScopedKeyView const& key, R const& values);
-    template <std::ranges::viewable_range R>
-    void appendArray(ScopedKey const& key, R const& values){appendArray(key.view(), values);}
-
     void setVariant(ScopedKeyView const& key, RjDirectAccess::SimpleValue const& value);
     void setVariant(ScopedKey const& key, RjDirectAccess::SimpleValue const& value);
 
@@ -216,14 +226,28 @@ public:
     void setSubDoc(ScopedKeyView const& key, JsonScope const& subDoc);
     void setSubDoc(ScopedKey const& key, JsonScope const& subDoc);
 
-    void setEmptyArray(ScopedKeyView const& key);
-    void setEmptyArray(ScopedKey const& key);
-
     void setEmptyObject(ScopedKeyView const& key);
     void setEmptyObject(ScopedKey const& key);
 
     void setComplex(ScopedKeyView const& key, std::complex<double> const& value);
     void setComplex(ScopedKey const& key, std::complex<double> const& value);
+
+    void setEmptyArray(ScopedKeyView const& key);
+    void setEmptyArray(ScopedKey const& key);
+
+    template <std::ranges::viewable_range R>
+    void insertArray(ScopedKeyView const& key, R const& values);
+    template <std::ranges::viewable_range R>
+    void insertArray(ScopedKey const& key, R const& values){insertArray(key.view(), values);}
+    void insertArray(ScopedKeyView const& key, Json const& values, std::string_view valuesKey);
+    void insertArray(ScopedKey const& key, Json const& values, std::string_view valuesKey);
+
+    template <std::ranges::viewable_range R>
+    void appendArray(ScopedKeyView const& key, R const& values);
+    template <std::ranges::viewable_range R>
+    void appendArray(ScopedKey const& key, R const& values){appendArray(key.view(), values);}
+    void appendArray(ScopedKeyView const& key, Json const& values, std::string_view valuesKey);
+    void appendArray(ScopedKey const& key, Json const& values, std::string_view valuesKey);
 
     //------------------------------------------
     // Special sets for threadsafe maths operations

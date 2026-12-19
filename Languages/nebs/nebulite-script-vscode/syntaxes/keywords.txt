@@ -1,5 +1,6 @@
 --headless
 --recover
+abs
 add
 add-clock
 all
@@ -117,6 +118,8 @@ input-wait
 int
 invoke
 iota
+iotaMod
+iotaStep
 json
 key
 key-combination
@@ -144,6 +147,8 @@ match
 max
 mean
 median
+medianLower
+medianUpper
 member
 members
 min
@@ -201,6 +206,7 @@ removeMember
 render-object
 render-scale
 reparse
+repeat
 replace
 require
 reverse
@@ -252,6 +258,7 @@ strCountAppearance
 strLen
 stride
 string
+string-transformation-arguments
 strip
 sub
 subspan

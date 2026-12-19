@@ -37,42 +37,42 @@ public:
 
     static bool numberToComplex(Data::JsonScope& jsonDoc);
     static auto constexpr numberToComplexName = "numberToComplex";
-    static auto constexpr numberToComplexDesc = "Converts a given number to a complex number.\n"
-        "Usage: |numberToComplex -> {complex-number}\n"
-        "Allowed values are:\n"
-        "  - Integers"
-        "  - Real numbers (e.g., 3.14, -2.5)\n"
-        "  - Scientific notation (e.g., 1e-3, -2.5e+4)\n"
-        "  - Complex numbers in the form a+bi (e.g., 1+2i, -3-4i)\n"
-        "The transformation fails if the current JSON value is not convertible to a complex number.\n";
+    static auto constexpr numberToComplexDesc = "Converts the current JSON value to double and stores it as a complex object with zero imaginary part.\n"
+        "Numeric strings and booleans are convertible.\n"
+        "Complex literals such as 1+2i are not parsed.\n"
+        "The transformation fails if the current value cannot be converted to double.\n"
+        "Usage: |numberToComplex -> {complex-object}\n";
 
     static bool complexAbs(Data::JsonScope& jsonDoc);
     static auto constexpr complexAbsName = "complexAbs";
-    static auto constexpr complexAbsDesc = "Calculates the absolute value (magnitude) of a complex number.\n"
-        "Usage: |complexAbs -> {absolute-value}\n"
-        "The transformation fails if the current JSON value is not a complex number.\n";
+    static auto constexpr complexAbsDesc = "Converts the current JSON value to double and calculates its absolute value.\n"
+        "Complex objects are not accepted.\n"
+        "The transformation fails if the value cannot be converted to double.\n"
+        "Usage: |complexAbs -> {absolute-value}\n";
 
     static bool complexArg(Data::JsonScope& jsonDoc);
     static auto constexpr complexArgName = "complexArg";
-    static auto constexpr complexArgDesc = "Calculates the argument (phase angle) of a complex number in radians.\n"
-        "Usage: |complexArg -> {argument}\n"
-        "The transformation fails if the current JSON value is not a complex number.\n";
+    static auto constexpr complexArgDesc = "Converts the current JSON value to double, treats it as a real complex number, and calculates its phase angle in radians.\n"
+        "Complex objects are not accepted.\n"
+        "The transformation fails if the value cannot be converted to double.\n"
+        "Usage: |complexArg -> {argument}\n";
 
     static bool complexToString(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
     static auto constexpr complexToStringName = "complexToString";
     static auto constexpr complexToStringDesc = "Formats the contained complex number object to a string.\n"
         "If the stored value is not a complex number, the value is not modified.\n"
         "An optional format specifier can be provided to control the formatting of the real and imaginary parts.\n"
+        "An invalid formatter fails the transformation.\n"
         "Example formatters: 04.2f, 5i, 06i\n"
         "Usage: |complexToString [formatter] -> {string}\n";
 
     static bool formatComplexNumberString(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
     static auto constexpr formatComplexNumberStringName = "formatComplexNumberString";
-    static auto constexpr formatComplexNumberStringDesc = "Formats the contained complex number string to another string\n"
-        "If the stored value is not a simple value, the transformation fails.\n"
-        "If the stored value is a non-numeric string, the value is not modified.\n"
-        "Valid numbers: 1+1i, 1e-20-500i, etc.\n"
-        "A formatter must be provided.\n"
+    static auto constexpr formatComplexNumberStringDesc = "If the current value is a simple value convertible to string, formats it when it has complex-number string form.\n"
+        "Otherwise it is unchanged.\n"
+        "A formatter is required. Values that are not simple or cannot convert to string fail the transformation.\n"
+        "Valid forms include 1+1i and 1e-20-500i.\n"
+        "Malformed numeric components may throw an exception.\n"
         "Example formatters: 04.2f, 5i, 06i\n"
         "Usage: |formatComplexNumberString <formatter> -> {string}";
 };

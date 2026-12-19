@@ -44,10 +44,6 @@
         "expected": { "cout": [], "cerr": [] }
     },
     {
-        "command": "task TaskFiles/Tests/JSON/Transformations/Array/iota.nebs",
-        "expected": { "cout": [], "cerr": [] }
-    },
-    {
         "command": "task TaskFiles/Tests/JSON/Transformations/Array/ensureArray.nebs",
         "expected": { "cout": [], "cerr": [] }
     },
@@ -57,6 +53,10 @@
     },
     {
         "command": "task TaskFiles/Tests/JSON/Transformations/Array/pad.nebs",
+        "expected": { "cout": [], "cerr": [] }
+    },
+    {
+        "command": "task TaskFiles/Tests/JSON/Transformations/Array/invalidArguments.nebs",
         "expected": { "cout": [], "cerr": [] }
     }
 ]
