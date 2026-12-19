@@ -254,7 +254,7 @@ std::optional<bool> Expression::tryEvalAsBool(ContextScope const& context) const
         return std::nullopt;
     }
 
-    auto updateFromJson = [&]<typename DataType>(DataType const& jsonScope, auto const& values) {
+    auto const updateFromJson = [&]<typename DataType>(DataType const& jsonScope, auto const& values) {
         for (auto const& value : values) {
             auto const key = eval(value->getKey(), context);
             auto const retrieved = [&] {

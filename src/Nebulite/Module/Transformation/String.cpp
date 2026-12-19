@@ -54,13 +54,12 @@ std::optional<PadArguments> parsePadArguments(Utility::Args::SegmentedStringView
     return PadArguments{.size = *size, .character = args.size() == 3 ? args[2][0] : ' '};
 }
 
-bool pad(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc, bool const left,
-         std::optional<bool> const numericCondition = std::nullopt) {
+bool pad(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc, bool const left, std::optional<bool> const numericCondition = std::nullopt) {
     auto const options = parsePadArguments(args);
     if (!options) {
         return false;
     }
-    auto str = jsonDoc.get<std::string>(Base::TransformationModule::rootKey).value_or("");
+    auto const str = jsonDoc.get<std::string>(Base::TransformationModule::rootKey).value_or("");
     if (numericCondition && Utility::StringHandler::isNumber(str) != *numericCondition) {
         return true;
     }
