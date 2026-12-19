@@ -25,6 +25,9 @@ class VariableNameGenerator;
 struct ExpressionComponentEval {
     ExpressionComponentEval(std::string_view token, VariableNameGenerator& varNameGen, std::function<void(std::string_view, std::string_view, ContextDeriver::TargetType)> const& registerVariableCallback);
 
+    void eval(std::string& token) const;
+    [[nodiscard]] double evalAsDouble() const;
+
     struct TinyExprDeleter {
         void operator()(te_expr* expr) const noexcept {
             te_free(expr);

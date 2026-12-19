@@ -5,7 +5,11 @@
 #include <cassert>
 #include <cstddef>
 #include <functional>
+#include <string>
 #include <string_view>
+
+// External
+#include <tinyexpr.h>
 
 // Nebulite
 #include "Nebulite/Interaction/Context.hpp"
@@ -37,6 +41,15 @@ ExpressionComponentEval::ExpressionComponentEval(std::string_view token, Variabl
             stringRepresentation += subToken;
         }
     }
+}
+
+void ExpressionComponentEval::eval(std::string& token) const {
+    token = formatter.format(te_eval(expression.get()));
+}
+
+double ExpressionComponentEval::evalAsDouble() const {
+    assert(expression != nullptr);
+    return te_eval(expression.get());
 }
 
 } // namespace Nebulite::Interaction::Logic

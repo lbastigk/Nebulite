@@ -5,15 +5,12 @@
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
-#include <expected>
 #include <functional>
 #include <iterator>
-#include <optional>
 #include <ranges>
 #include <string>
 #include <string_view>
 #include <type_traits>
-#include <utility>
 #include <variant>
 #include <vector>
 
@@ -21,18 +18,13 @@
 #include <tinyexpr.h>
 
 // Nebulite
-#include "Nebulite/Core/GlobalSpace.hpp"
-#include "Nebulite/Data/Document/JsonScope.hpp"
-#include "Nebulite/Data/Document/SimpleValueError.hpp"
 #include "Nebulite/Interaction/Context.hpp"
-#include "Nebulite/Interaction/Logic/Expression.hpp"
 #include "Nebulite/Interaction/Logic/ExpressionComponent.hpp"
 #include "Nebulite/Interaction/Logic/ExpressionComponentEval.hpp"
 #include "Nebulite/Interaction/Logic/ExpressionComponentText.hpp"
 #include "Nebulite/Interaction/Logic/ExpressionComponentVariable.hpp"
 #include "Nebulite/Interaction/Logic/Formatter.hpp"
 #include "Nebulite/Interaction/Logic/VariableNameGenerator.hpp"
-#include "Nebulite/Nebulite.hpp"
 #include "Nebulite/Utility/CompileTimeEvaluate.hpp"
 #include "Nebulite/Utility/StringHandler.hpp"
 
@@ -150,121 +142,6 @@ std::vector<ExpressionComponent> ExpressionComponent::parseMultiple(std::string_
     return components;
 }
 
-namespace {
-
-template<typename DocumentType, typename KeyType>
-std::string getStringValue(DocumentType const& doc, KeyType const& k) {
-    std::expected<std::string, Data::SimpleValueRetrievalError> value = doc.template get<std::string>(k);
-    if (value.has_value()) {
-        return value.value();
-    }
-    switch (value.error()) {
-    case Data::SimpleValueRetrievalError::conversionFailure:
-        return "[TO_STRING_CONVERSION_FAILURE]";
-    case Data::SimpleValueRetrievalError::transformationFailure:
-        return "[TRANSFORMATION_FAILURE]";
-    case Data::SimpleValueRetrievalError::malformedKey:
-        return "[MALFORMED_KEY]";
-    case Data::SimpleValueRetrievalError::isNull:
-        return "null";
-    case Data::SimpleValueRetrievalError::isArray:
-        return "[array]";
-    case Data::SimpleValueRetrievalError::isObject:
-        return "{object}";
-    default:
-        std::unreachable();
-    }
-}
-
-void setToken(std::string& token, std::string const& evaluatedKey, ContextScope const& context, ContextDeriver::TargetType const source) {
-    auto const scopedKey = Data::ScopedKey(evaluatedKey);
-    auto const keyView = scopedKey.view();
-    switch (source) {
-    case ContextDeriver::TargetType::self: // {self:<key><transformations>}
-        token = getStringValue(context.self, scopedKey.view());
-        break;
-    case ContextDeriver::TargetType::other: // {other:<key><transformations>}
-        token = getStringValue(context.other, scopedKey.view());
-        break;
-    case ContextDeriver::TargetType::local:{
-        Data::JsonScope merged;
-        Data::ScopedKey const self("self.");
-        Data::ScopedKey const other("other.");
-        merged.setSubDoc(self, context.self);
-        merged.setSubDoc(other, context.other);
-        token = getStringValue(merged, scopedKey.view());
-        break;
-    }
-    case ContextDeriver::TargetType::global: // {global:<key><transformations>}
-        token = getStringValue(context.global, keyView);
-        break;
-    case ContextDeriver::TargetType::full: {
-        Data::JsonScope merged;
-        Data::ScopedKey const self("self.");
-        Data::ScopedKey const other("other.");
-        Data::ScopedKey const global("global:");
-        merged.setSubDoc(self, context.self);
-        merged.setSubDoc(other, context.other);
-        merged.setSubDoc(global, context.global);
-        token = getStringValue(merged, scopedKey.view());
-        break;
-    }
-    case ContextDeriver::TargetType::resource: // {<link><resource_key_or_transformations>}
-        token = getStringValue(Global::instance().getDocCache(), evaluatedKey);
-        break;
-    case ContextDeriver::TargetType::none: {
-        // No document referenced, direct use of transformations: {|my|Transformations|come|directly|at|the|beginning}
-        // This requires an empty document that acts as a parsing mechanism for the transformations
-        thread_local Data::JsonScope const emptyDoc;
-        token = getStringValue(emptyDoc, scopedKey.view());
-        break;
-    }
-    default:
-        std::unreachable();
-    }
-}
-
-void setToken(Data::Json& token, std::string const& evaluatedKey, ContextScope const& context, ContextDeriver::TargetType const source) {
-    auto const scopedKey = Data::ScopedKey(evaluatedKey);
-    switch (source) {
-    case ContextDeriver::TargetType::self: // {self:<key><transformations>}
-        token = context.self.getSubDoc(scopedKey.view());
-        break;
-    case ContextDeriver::TargetType::other: // {other:<key><transformations>}
-        token = context.other.getSubDoc(scopedKey.view());
-        break;
-    case ContextDeriver::TargetType::local: {
-        Data::JsonScope merged;
-        context.combineLocal(merged);
-        token = merged.getSubDoc(scopedKey.view());
-        break;
-    }
-    case ContextDeriver::TargetType::global: // {global:<key><transformations>}
-        token = context.global.getSubDoc(scopedKey.view());
-        break;
-    case ContextDeriver::TargetType::full: {
-        Data::JsonScope merged;
-        context.combineAll(merged);
-        token = merged.getSubDoc(scopedKey.view());
-        break;
-    }
-    case ContextDeriver::TargetType::resource: // {<link><resource_key_or_transformations>}
-        token = Global::instance().getDocCache().getSubDoc(evaluatedKey);
-        break;
-    case ContextDeriver::TargetType::none: {
-        // No document referenced, direct use of transformations: {|my|Transformations|come|directly|at|the|beginning}
-        // This requires an empty document that acts as a parsing mechanism for the transformations
-        thread_local Data::JsonScope const emptyDoc;
-        token = emptyDoc.getSubDoc(scopedKey.view());
-        break;
-    }
-    default:
-        std::unreachable();
-    }
-}
-
-} // namespace
-
 //------------------------------------------
 // Compile
 
@@ -328,11 +205,11 @@ void ExpressionComponent::eval(std::string& result, ContextScope const& context,
     std::visit([&](auto const& value) {
         using Component = std::remove_cvref_t<decltype(value)>;
         if constexpr (std::is_same_v<Component, ExpressionComponentVariable>) {
-            if (!evalComponentTypeVariable(result, context, recursionDepth)) {
+            if (!value.eval(result, context, recursionDepth)) {
                 result = "null";
             }
         } else if constexpr (std::is_same_v<Component, ExpressionComponentEval>) {
-            evalComponentTypeEval(result);
+            value.eval(result);
         } else if constexpr (std::is_same_v<Component, ExpressionComponentText>) {
             result = value.stringRepresentation;
         } else {
@@ -343,9 +220,7 @@ void ExpressionComponent::eval(std::string& result, ContextScope const& context,
 
 double ExpressionComponent::evalAsDoubleImpl() const {
     assert(isSimpleExpression() || isSimpleExpressionWithIntCast());
-    auto const& eval = std::get<ExpressionComponentEval>(component);
-    assert(eval.expression != nullptr);
-    return te_eval(eval.expression.get());
+    return std::get<ExpressionComponentEval>(component).evalAsDouble();
 }
 
 Data::Json ExpressionComponent::evalAsJsonImpl(ContextScope const& context, std::size_t const recursionDepth) const {
@@ -356,98 +231,15 @@ Data::Json ExpressionComponent::evalAsJsonImpl(ContextScope const& context, std:
         }
         else {
             std::string result;
-            evalComponentTypeEval(result);
+            eval->eval(result);
             jsonResult.set<std::string>("", result);
         }
-    } else if (std::holds_alternative<ExpressionComponentVariable>(component)) {
-        evalComponentTypeVariable(jsonResult, context, recursionDepth);
+    } else if (auto const* variable = std::get_if<ExpressionComponentVariable>(&component)) {
+        variable->eval(jsonResult, context, recursionDepth);
     } else {
         jsonResult.set<std::string>("", std::get<ExpressionComponentText>(component).stringRepresentation);
     }
     return jsonResult;
-}
-
-bool ExpressionComponent::evalComponentTypeVariable(std::string& token, ContextScope const& context, std::size_t const recursionDepth) const {
-    auto const& variable = std::get<ExpressionComponentVariable>(component);
-    // Do not evaluate if wait is active
-    if (variable.evaluationWait > 1) {
-        token = "{" + std::to_string(variable.evaluationWait - 1) + "!" + variable.stringRepresentation + "}";
-        return true;
-    }
-    if (variable.evaluationWait == 1) {
-        token = "{" + variable.stringRepresentation + "}";
-        return true;
-    }
-
-    // Evaluate inner variables/expressions if necessary, for example in {global:{self:info.requiredKey}}
-    auto nestedEvalResult = handleNesting(context, recursionDepth);
-    if (!nestedEvalResult.has_value()) {
-        return false;
-    }
-    auto const& [evaluatedKey, source] = nestedEvalResult.value();
-
-    // Now, use the key to get the value from the correct document
-    setToken(token, evaluatedKey, context, source);
-    return true;
-}
-
-bool ExpressionComponent::evalComponentTypeVariable(Data::Json& token, ContextScope const& context, std::size_t const recursionDepth) const {
-    auto const& variable = std::get<ExpressionComponentVariable>(component);
-    // Do not evaluate if wait is active
-    if (variable.evaluationWait > 1) {
-        token.set<std::string>("", "{" + std::to_string(variable.evaluationWait - 1) + "!" + variable.stringRepresentation + "}");
-        return true;
-    }
-    if (variable.evaluationWait == 1) {
-        token.set<std::string>("", "{" + variable.stringRepresentation + "}");
-        return true;
-    }
-
-    // Evaluate inner variables/expressions if necessary, for example in {global:{self:info.requiredKey}}
-    auto nestedEvalResult = handleNesting(context, recursionDepth);
-    if (!nestedEvalResult.has_value()) {
-        return false;
-    }
-    auto const& [evaluatedKey, source] = nestedEvalResult.value();
-
-    // Now, use the key to get the value from the correct document
-    setToken(token, evaluatedKey, context, source);
-    return true;
-}
-
-void ExpressionComponent::evalComponentTypeEval(std::string& token) const {
-    auto const& eval = std::get<ExpressionComponentEval>(component);
-    token = eval.formatter.format(te_eval(eval.expression.get()));
-}
-
-std::expected<std::string, ExpressionComponent::KeyEvaluationInfo> ExpressionComponent::evaluateKey(ContextScope const& context, std::size_t const recursionDepth) const {
-    auto const& variable = std::get<ExpressionComponentVariable>(component);
-    // See if the variable contains an inner expression
-    if (variable.stringRepresentation.contains('$') || variable.stringRepresentation.contains('{')) {
-        if (recursionDepth == 0) {
-            Global::capture().error.println("Error: Maximum recursion depth reached when evaluating variable: ", variable.key);
-            return std::unexpected(KeyEvaluationInfo::maximumDepthReached);
-        }
-        // Create a temporary expression to evaluate the inner expression
-        Expression const tempExpr(variable.stringRepresentation);
-        return tempExpr.eval(context, recursionDepth - 1);
-    }
-    return std::unexpected(KeyEvaluationInfo::noNesting);
-}
-
-std::optional<std::pair<std::string, ContextDeriver::TargetType>> ExpressionComponent::handleNesting(ContextScope const& context, std::size_t const recursionDepth) const {
-    auto const& variable = std::get<ExpressionComponentVariable>(component);
-    auto s = evaluateKey(context, recursionDepth);
-
-    // If max depth was reached, return false
-    if (!s.has_value() && s.error() == KeyEvaluationInfo::maximumDepthReached) {
-        return std::nullopt;
-    }
-
-    // If the evaluation changed anything, we must re-evaluate the context of the source
-    std::string const evaluatedKey = s.has_value() ? ContextDeriver::stripContext(s.value()) : variable.key;
-    ContextDeriver::TargetType const source = s.has_value() ? ContextDeriver::getTypeFromString(s.value()) : variable.contextType;
-    return std::make_pair(evaluatedKey, source);
 }
 
 }  // namespace Nebulite::Interaction::Logic

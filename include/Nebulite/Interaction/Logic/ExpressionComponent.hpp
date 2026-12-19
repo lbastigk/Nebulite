@@ -6,10 +6,7 @@
 
 // Standard library
 #include <cstddef>
-#include <cstdint>
-#include <expected>
 #include <functional>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -127,49 +124,6 @@ private:
     explicit ExpressionComponent(ExpressionComponentText text) : component(std::move(text)) {}
     explicit ExpressionComponent(ExpressionComponentVariable variable) : component(std::move(variable)) {}
     explicit ExpressionComponent(ExpressionComponentEval eval) : component(std::move(eval)) {}
-
-    enum class KeyEvaluationInfo : std::uint8_t {
-        maximumDepthReached, // Could not resolve due to maximum depth reached
-        noNesting, // No nested variables found
-    };
-
-    /**
-     * @brief For variable component handling. Evaluates any inner expressions/variables within the component's key and returns the resulting key.
-     * @details If the key, for example is nested: {global:{self:info.requiredKey}}, it turns into {global:evaluatedValueOfRequiredKey}
-     *          and fetches that value from the global document.
-     * @param context The context to evaluate against.
-     * @param recursionDepth The current recursion depth for nested evaluations.
-     * @return The evaluated string if successful, or std::nullopt if evaluation fails.
-     */
-    [[nodiscard]] std::expected<std::string, KeyEvaluationInfo> evaluateKey(ContextScope const& context, std::size_t recursionDepth) const ;
-
-    [[nodiscard]] std::optional<std::pair<std::string, ContextDeriver::TargetType>> handleNesting(ContextScope const& context, std::size_t recursionDepth) const ;
-
-    /**
-     * @brief Handles the evaluation of a variable component as a string.
-     * @details Takes care of proper conversion to string, with abbreviated representations for non-value types (arrays, objects and null).
-     * @param token The string to populate with the evaluated value.
-     * @param context The context to evaluate against.
-     * @param recursionDepth The current recursion depth for nested evaluations.
-     * @return True if the evaluation was successful, false otherwise.
-     */
-    bool evalComponentTypeVariable(std::string& token, ContextScope const& context, std::size_t recursionDepth) const ;
-
-    /**
-     * @brief Handles the evaluation of a variable component as a JSON value.
-     * @details Populates the provided JSON object with the evaluated value, preserving its type.
-     * @param token The JSON object to populate with the evaluated value.
-     * @param context The context to evaluate against.
-     * @param recursionDepth The current recursion depth for nested evaluations.
-     * @return True if the evaluation was successful, false otherwise.
-     */
-    bool evalComponentTypeVariable(Data::Json& token, ContextScope const& context, std::size_t recursionDepth) const ;
-
-    /**
-     * @brief Handles the evaluation of an eval component.
-     * @param token The string to populate with the evaluated value.
-     */
-    void evalComponentTypeEval(std::string& token) const ;
 
     //------------------------------------------
     // Evaluation
