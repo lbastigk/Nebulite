@@ -22,6 +22,8 @@
 namespace Nebulite::Interaction::Logic {
 class VariableNameGenerator;
 
+// TODO: Consider views only with suitable ownership; shortened variable names produce a
+//       rewritten expression that needs a null-terminated buffer for TinyExpr compilation.
 struct ExpressionComponentEval {
     ExpressionComponentEval(std::string_view token, VariableNameGenerator& varNameGen, std::function<void(std::string_view, std::string_view, ContextDeriver::TargetType)> const& registerVariableCallback);
 
@@ -43,8 +45,8 @@ struct ExpressionComponentEval {
 
     std::string stringRepresentation;
     Formatter formatter;
-    std::unique_ptr<te_expr, TinyExprDeleter> expression;
     CompilationState compilationState = CompilationState::notCompiled;
+    std::unique_ptr<te_expr, TinyExprDeleter> expression;
 };
 } // namespace Nebulite::Interaction::Logic
 #endif // NEBULITE_INTERACTION_LOGIC_EXPRESSIONCOMPONENTEVAL_HPP

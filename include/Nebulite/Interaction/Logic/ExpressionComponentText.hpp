@@ -10,7 +10,8 @@
 
 //------------------------------------------
 namespace Nebulite::Interaction::Logic {
-// TODO: Consider replacing the text string copy with offsets into the owning expression.
+// TODO: Consider string_view or offsets into the source; account for source ownership,
+//       independently parsed components, and view invalidation when expressions move.
 struct ExpressionComponentText {
     explicit ExpressionComponentText(std::string_view token);
 
