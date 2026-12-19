@@ -70,19 +70,22 @@ Formatter Formatter::readFormatter(std::string_view formatter) {
     return fmt;
 }
 
+std::int64_t Formatter::toInteger(double const value) {
+    auto const truncated = std::trunc(value);
+    // The upper bound is exclusive: int64_t's maximum rounds up to 2^63 as a double.
+    if (auto constexpr lowerBound = static_cast<double>(std::numeric_limits<std::int64_t>::min()); !std::isfinite(truncated) || truncated < lowerBound || truncated >= -lowerBound) {
+        throw std::out_of_range("Value is out of range for signed 64-bit integer conversion");
+    }
+    return static_cast<std::int64_t>(truncated);
+}
+
 std::string Formatter::format(double const value) const {
     auto const formatWidth = static_cast<int>(width.value_or(0));
     switch (cast) {
     case CastType::none:
         return std::format("{}", value);
     case CastType::toInt: {
-        auto const truncated = std::trunc(value);
-        if (!std::isfinite(truncated)
-            || truncated < std::numeric_limits<int>::min()
-            || truncated > std::numeric_limits<int>::max()) {
-            throw std::out_of_range("Value is out of range for integer formatting");
-        }
-        auto const integer = static_cast<int>(truncated);
+        auto const integer = toInteger(value);
         if (formatWidth == 0) return std::format("{}", integer);
         if (leadingZero) return std::format("{:0{}}", integer, formatWidth);
         return std::format("{:{}}", integer, formatWidth);

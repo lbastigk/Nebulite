@@ -26,6 +26,23 @@ eval echo {global:workspace.objectValue|assert type object}
 eval echo {global:workspace.objectValue.key1|assert equals string value1}
 eval echo {global:workspace.objectValue.key2|assert equals string value2}
 
+# Plain integer assignments and formatted expressions use the same int64 range.
+assign global:workspace.largeInt = $i(2147483648)
+assign global:workspace.formattedLargeInt = $012i(2147483648)
+assign global:workspace.int64LowerBound = $i(-(2^63))
+assign global:workspace.int64UpperRepresentable = $i(2^63-1024)
+eval nop {global:workspace.largeInt|assert equals string 2147483648}
+eval nop {global:workspace.largeInt|typeAsString|assert equals string value:int:64}
+eval nop {global:workspace.formattedLargeInt|assert equals string 002147483648}
+eval nop {global:workspace.int64LowerBound|serialize|assert equals string -9223372036854775808}
+eval nop {global:workspace.int64UpperRepresentable|serialize|assert equals string 9223372036854774784}
+must-throw assign global:workspace.largeInt = $i(2^63)
+must-throw assign global:workspace.largeInt = $i(-(2^63)-2048)
+must-throw assign global:workspace.largeInt = $i(1/0)
+must-throw assign global:workspace.largeInt = $i(0/0)
+must-throw eval nop $1i(1/0)
+must-throw eval nop $1i(0/0)
+
 # Scientific expression formatting: defaults, case, and string result types
 assign global:workspace.scientific.defaultLower = $e(42)
 assign global:workspace.scientific.defaultUpper = $E(42)

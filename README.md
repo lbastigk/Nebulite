@@ -290,7 +290,9 @@ Formatters use `[0][width]i` for integers and `[0][width][.precision]f`,
 `[0][width][.precision]e`, or `[0][width][.precision]E` for floating-point values.
 Width and precision are limited to 255. Floating-point precision defaults to
 six decimal places. The `i` formatter truncates toward zero
-and rejects non-finite values and results outside the range of `int`.
+and rejects non-finite values and results outside the range of a signed 64-bit integer.
+Expressions are evaluated as doubles, so integers with magnitude above 2^53 are not all exactly representable.
+TinyExpr's parsing of large decimal literals can introduce additional rounding.
 The optional `0` pads after the sign; otherwise numbers are padded with spaces.
 Floating-point rounding follows the C++ standard library's formatting behavior.
 

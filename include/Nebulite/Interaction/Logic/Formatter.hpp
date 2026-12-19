@@ -41,6 +41,14 @@ struct Formatter {
      */
     static Formatter readFormatter(std::string_view formatter);
 
+    /**
+     * @brief Truncates a finite double to a signed 64-bit integer.
+     * @param value The value to convert.
+     * @return The truncated integer.
+     * @throws std::out_of_range if the truncated value is not representable.
+     */
+    static std::int64_t toInteger(double value);
+
     [[nodiscard]] std::string format(double value) const ;
 };
 } // namespace Nebulite::Interaction::Logic

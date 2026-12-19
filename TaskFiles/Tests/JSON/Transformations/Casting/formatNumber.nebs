@@ -57,9 +57,19 @@ must-throw eval nop {global:workspace.integer|formatNumber 256i}
 must-throw eval nop {global:workspace.integer|formatNumber truei}
 must-throw eval nop {global:workspace.integer|formatNumber .falsef}
 
-# Reject large values
-set workspace.tooLarge 2147483648
-must-throw eval nop {global:workspace.tooLarge|formatNumber i}
+# Integer formatting supports the representable double values within int64 range.
+set workspace.largeInteger 2147483648.75
+set workspace.negativeLargeInteger -2147483649.75
+set workspace.int64LowerBound -9223372036854775808
+set workspace.int64UpperRepresentable 9223372036854774784
+set workspace.int64Overflow 9223372036854775808
+set workspace.int64Underflow -9223372036854777856
+eval nop {global:workspace.largeInteger|formatNumber 012i|assert equals string 002147483648}
+eval nop {global:workspace.negativeLargeInteger|formatNumber 012i|assert equals string -02147483649}
+eval nop {global:workspace.int64LowerBound|formatNumber i|assert equals string -9223372036854775808}
+eval nop {global:workspace.int64UpperRepresentable|formatNumber i|assert equals string 9223372036854774784}
+must-throw eval nop {global:workspace.int64Overflow|formatNumber i}
+must-throw eval nop {global:workspace.int64Underflow|formatNumber i}
 
 set workspace.complex 1-2i
 eval nop {global:workspace.complex|formatComplexNumberString 05.1f|assert equals string 001.0-02.0i}

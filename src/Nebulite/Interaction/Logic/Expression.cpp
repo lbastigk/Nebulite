@@ -26,6 +26,7 @@
 #include "Nebulite/Interaction/Context.hpp"
 #include "Nebulite/Interaction/Logic/Expression.hpp"
 #include "Nebulite/Interaction/Logic/ExpressionComponent.hpp"
+#include "Nebulite/Interaction/Logic/Formatter.hpp"
 #include "Nebulite/Interaction/Logic/LinkedNumericValue.hpp"
 #include "Nebulite/Math/Equality.hpp"
 #include "Nebulite/Math/ExpressionPrimitives.hpp"
@@ -146,7 +147,7 @@ double Expression::evalAsDouble(ContextScope const& context, Utility::Promise<Ut
 
 int64_t Expression::evalAsInt(ContextScope const& context, Utility::Promise<Utility::PromiseType::FunctionVerified, &Expression::isReturnableAsInt> /*promise*/) const {
     assert(isReturnableAsInt() && "Expression is not returnable as int! Promise not fulfilled.");
-    return static_cast<int64_t>(components[0].evalAsDouble([&]{updateCaches(context);}));
+    return Formatter::toInteger(components[0].evalAsDouble([&]{updateCaches(context);}));
 }
 
 bool Expression::evalAsBool(ContextScope const& context, Utility::Promise<Utility::PromiseType::FunctionVerified, &Expression::isReturnableAsBool> /*promise*/) const {
