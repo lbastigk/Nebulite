@@ -10,6 +10,7 @@
 #include <string>
 #include <string_view>
 #include <type_traits>
+#include <utility>
 
 //------------------------------------------
 // Conditional includes
@@ -41,10 +42,19 @@ static auto prepareArg(T&& t) { // NOLINT
 }
 
 //------------------------------------------
-namespace Nebulite::Utility {
+namespace Nebulite::Utility::StringHandler {
+
+template<typename T>
+std::string_view constexpr sequenceView(T&& arg) {
+    if constexpr (std::is_array_v<std::remove_reference_t<T>>) {
+        return std::string_view{static_cast<char const*>(std::forward<T>(arg))};
+    } else {
+        return std::string_view{std::forward<T>(arg)};
+    }
+}
 
 template <typename... Args> requires (sizeof...(Args) > 0 && (std::convertible_to<Args, std::string_view> && ...))
-bool constexpr StringHandler::startsWithSequence(std::string_view str, Args&&... args) {
+bool constexpr startsWithSequence(std::string_view str, Args&&... args) {
     // Calling on each arg and progressively stripping its content from str.
     return (... && [&](std::string_view const seq) {
         if (!str.starts_with(seq)) {
@@ -52,11 +62,11 @@ bool constexpr StringHandler::startsWithSequence(std::string_view str, Args&&...
         }
         str.remove_prefix(seq.size());
         return true;
-    }(std::string_view{std::forward<Args>(args)}));
+    }(sequenceView(std::forward<Args>(args))));
 }
 
 template <typename... Args>
-std::string StringHandler::combine(Args&&... args) {
+std::string combine(Args&&... args) {
     std::ostringstream workingBuffer{};
     if constexpr (sizeof...(args) != 0) {
         (workingBuffer << ... << prepareArg(std::forward<Args>(args)));
@@ -65,7 +75,7 @@ std::string StringHandler::combine(Args&&... args) {
 }
 
 template <typename... Args>
-std::string StringHandler::combineWithNewline(Args&&... args) {
+std::string combineWithNewline(Args&&... args) {
     std::ostringstream workingBuffer{};
     if constexpr (sizeof...(args) != 0) {
         (workingBuffer << ... << prepareArg(std::forward<Args>(args)));
@@ -74,5 +84,5 @@ std::string StringHandler::combineWithNewline(Args&&... args) {
     return workingBuffer.str();
 }
 
-} // namespace Nebulite::Utility
+} // namespace Nebulite::Utility::StringHandler
 #endif // NEBULITE_UTILITY_STRINGHANDLER_TPP
