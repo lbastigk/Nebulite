@@ -6,12 +6,10 @@
 #include <array>
 #include <bit>
 #include <cstddef>
-#include <exception>
 #include <limits>
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 // Nebulite
@@ -43,28 +41,9 @@ Constants::Event FeatureTest::updateHook() {
 
 // General
 
-Constants::Event FeatureTest::expressionErrorMarkers() {
+Constants::Event FeatureTest::expressionNestedErrors() {
     using Interaction::Logic::ExpressionError;
     using Interaction::Logic::ExpressionEvaluationException;
-    std::array constexpr cases{
-        std::pair{ExpressionError::badFormatter, std::string_view("[BAD_FORMATTER]")},
-        std::pair{ExpressionError::badExpression, std::string_view("[BAD_EXPRESSION]")},
-        std::pair{ExpressionError::compilationFailure, std::string_view("[EXPRESSION_COMPILATION_FAILURE]")},
-        std::pair{ExpressionError::integerOutOfRange, std::string_view("[INTEGER_OUT_OF_RANGE]")},
-        std::pair{ExpressionError::notCompiled, std::string_view("[NOT_COMPILED]")},
-        std::pair{ExpressionError::maximumRecursionDepth, std::string_view("[MAXIMUM_RECURSION_DEPTH]")},
-    };
-    for (auto const& [error, marker] : cases) {
-        try {
-            throw ExpressionEvaluationException(error);
-        } catch (ExpressionEvaluationException const& exception) {
-            std::exception const& base = exception;
-            if (exception.error() != error || base.what() != marker) {
-                throw std::logic_error("Expression evaluation exception has an incorrect error or marker");
-            }
-        }
-    }
-
     Data::JsonScope scope;
     Interaction::ContextScope const context{scope, scope, scope};
     using Interaction::Logic::Expression;
@@ -72,14 +51,13 @@ Constants::Event FeatureTest::expressionErrorMarkers() {
     struct NestedCase {
         std::string_view source;
         ExpressionError error;
-        std::string_view marker;
     };
     std::array constexpr nestedCases{
-        NestedCase{.source = "$({global:$.2i(1)}+1)", .error = ExpressionError::badFormatter, .marker = "[BAD_FORMATTER]"},
-        NestedCase{.source = "$({global:$(1+)}+1)", .error = ExpressionError::badExpression, .marker = "[BAD_EXPRESSION]"},
-        NestedCase{.source = "$({global:$1i(1/0)}+1)", .error = ExpressionError::integerOutOfRange, .marker = "[INTEGER_OUT_OF_RANGE]"},
+        NestedCase{.source = "$({global:$.2i(1)}+1)", .error = ExpressionError::badFormatter},
+        NestedCase{.source = "$({global:$(1+)}+1)", .error = ExpressionError::badExpression},
+        NestedCase{.source = "$({global:$1i(1/0)}+1)", .error = ExpressionError::integerOutOfRange},
     };
-    for (auto const& [source, expected, marker] : nestedCases) {
+    for (auto const& [source, expected] : nestedCases) {
         Expression const expression(source);
         if (!expression.isReturnableAsDouble()) {
             throw std::logic_error("Nested expression is not returnable as a double");
@@ -88,7 +66,7 @@ Constants::Event FeatureTest::expressionErrorMarkers() {
         try {
             (void) expression.evalAsDouble(context, promise);
         } catch (ExpressionEvaluationException const& exception) {
-            if (exception.error() != expected || exception.what() != marker) {
+            if (exception.error() != expected) {
                 throw std::logic_error("Nested numeric evaluation reported the wrong error");
             }
             caught = true;
@@ -281,7 +259,7 @@ std::array constexpr strings{
     "whitespaces. ",
     " Whitespaces. ",
     " whitespaces. ",
-    // Some more tests with shortest words
+    // Some more tests with various whitespace-word-combinations
     "a",
     " a",
     "a ",

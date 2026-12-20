@@ -48,10 +48,10 @@ public:
     static auto constexpr stringTransformationArgumentsDesc = "Tests string transformations with explicitly empty argument segments.\n"
         "Usage: feature-test string-transformation-arguments\n";
 
-    [[nodiscard]] static Constants::Event expressionErrorMarkers();
-    static auto constexpr expressionErrorMarkersName = "feature-test expression-error-markers";
-    static auto constexpr expressionErrorMarkersDesc = "Tests expression evaluation exception markers.\n"
-        "Usage: feature-test expression-error-markers\n";
+    [[nodiscard]] static Constants::Event expressionNestedErrors();
+    static auto constexpr expressionNestedErrorsName = "feature-test expression-nested-errors";
+    static auto constexpr expressionNestedErrorsDesc = "Tests nested numeric expression error propagation.\n"
+        "Usage: feature-test expression-nested-errors\n";
 
     // Keys
 
@@ -119,7 +119,7 @@ public:
         bindFunction(&FeatureTest::testFuncTree, testFuncTreeName, testFuncTreeDesc);
         bindFunction(&FeatureTest::selfOtherGlobalEvaluation, selfOtherGlobalEvaluationName, selfOtherGlobalEvaluationDesc);
         bindFunction(&FeatureTest::stringTransformationArguments, stringTransformationArgumentsName, stringTransformationArgumentsDesc);
-        bindFunction(&FeatureTest::expressionErrorMarkers, expressionErrorMarkersName, expressionErrorMarkersDesc);
+        bindFunction(&FeatureTest::expressionNestedErrors, expressionNestedErrorsName, expressionNestedErrorsDesc);
 
         // Keys
         bindFunction(&FeatureTest::keyCombination, keyCombinationName, keyCombinationDesc);
