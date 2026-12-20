@@ -78,9 +78,8 @@ function(fetchContent)
             GIT_REPOSITORY https://github.com/Tencent/rapidjson.git
             GIT_TAG master    # Master is fine for rapidjson: rarely updated
     )
-    # RapidJSON's bundled GoogleTest is not needed by Nebulite and may fail
-    # under strict warning-as-error compiler settings.
     set(RAPIDJSON_BUILD_TESTS OFF CACHE BOOL "Build RapidJSON tests" FORCE)
+    set(RAPIDJSON_BUILD_EXAMPLES OFF CACHE BOOL "Build RapidJSON examples" FORCE)
     FetchContent_GetProperties(rapidjson)
     if(NOT rapidjson_POPULATED)
         FetchContent_MakeAvailable(rapidjson)
@@ -106,7 +105,17 @@ function(fetchContent)
     set(ABSL_PROPAGATE_CXX_STD ON CACHE BOOL "" FORCE)
     set(ABSL_USE_SYSTEM_INCLUDES ON CACHE BOOL "" FORCE)
     set(ABSL_BUILD_TESTING OFF CACHE BOOL "" FORCE)
+    set(ABSL_BUILD_TEST_HELPERS OFF CACHE BOOL "" FORCE)
     set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
+    set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
+    set(SDL_TESTS OFF CACHE BOOL "" FORCE)
+    set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
+    set(SDLIMAGE_TESTS OFF CACHE BOOL "" FORCE)
+    set(SDLIMAGE_SAMPLES OFF CACHE BOOL "" FORCE)
+    set(SDLTTF_SAMPLES OFF CACHE BOOL "" FORCE)
+    set(RMLUI_TESTS OFF CACHE BOOL "" FORCE)
+    set(RMLUI_SAMPLES OFF CACHE BOOL "" FORCE)
+    set(RMLUI_HARFBUZZ_SAMPLE OFF CACHE BOOL "" FORCE)
 
     ##########################################################
     # Make available

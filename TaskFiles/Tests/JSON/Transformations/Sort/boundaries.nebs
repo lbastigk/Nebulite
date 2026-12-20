@@ -135,6 +135,7 @@ eval nop {global:records|sort custom (lt({1!self:missing},{1!other:key}))|unreac
 eval nop {global:records|sort custom (1)|unreachable}
 eval nop {global:empty|sort custom (badfunction(1))|unreachable}
 eval nop {global:singleton|sort custom (badfunction(1))|unreachable}
+eval nop {global:records|sort custom .2i(1)|unreachable}
 eval nop {global:records|sort custom|unreachable}
 must-throw eval nop {global:records|sort custom (0)|unreachable}
 

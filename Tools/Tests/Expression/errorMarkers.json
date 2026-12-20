@@ -1,0 +1,9 @@
+[
+    {
+        "command": "task TaskFiles/Tests/Expression/errorMarkers.nebs",
+        "expected": {
+            "cout": [],
+            "cerr": ["Error: Maximum recursion depth reached when evaluating variable: $(1)"]
+        }
+    }
+]

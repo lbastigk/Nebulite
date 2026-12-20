@@ -283,6 +283,29 @@ Access and manipulate data using variables `{...}` inside and outside mathematic
 | `$i(3.14)`               | cast to integer                               |
 | `$04i(3.14)`             | cast to integer with formatting               |
 | `$10.5f({self:var})`     | cast to float with formatting                 |
+| `$.2e(12345)`            | scientific notation (`1.23e+04`)              |
+| `$.2E(12345)`            | scientific notation (`1.23E+04`)              |
+
+Formatters use `[0][width]i` for integers and `[0][width][.precision]f`,
+`[0][width][.precision]e`, or `[0][width][.precision]E` for floating-point values.
+Width and precision are limited to 255. Floating-point precision defaults to
+six decimal places. The `i` formatter truncates toward zero
+and rejects non-finite values and results outside the range of a signed 64-bit integer.
+Expressions are evaluated as doubles, so integers with magnitude above 2^53 are not all exactly representable.
+TinyExpr's parsing of large decimal literals can introduce additional rounding.
+The optional `0` pads after the sign; otherwise numbers are padded with spaces.
+Floating-point rounding follows the C++ standard library's formatting behavior.
+
+String and JSON evaluation insert `[BAD_FORMATTER]` for an invalid formatter,
+`[BAD_EXPRESSION]` for a mathematical syntax error, and `[INTEGER_OUT_OF_RANGE]`
+for a non-finite or out-of-range integer result. Valid floating-point results such
+as `$(0/0)` remain NaN. Numeric integer evaluation instead throws
+`std::out_of_range` for non-finite or out-of-range results.
+TinyExpr reports allocation and parser depth-limit failures as
+`[EXPRESSION_COMPILATION_FAILURE]` without distinguishing them.
+Nested failures propagate; typed numeric evaluation throws `ExpressionEvaluationException`
+when a nested variable key cannot be evaluated. Exceeding the nesting limit produces
+`[MAXIMUM_RECURSION_DEPTH]`.
 
 retrieved values from JSON documents inside mathematical expressions are auto-casted to double.
 Expressions do not offer the ability to operate on non-double values (strings, arrays, objects).

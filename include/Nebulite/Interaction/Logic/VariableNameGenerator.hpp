@@ -30,6 +30,7 @@ class VariableNameGenerator {
      *          For numbers greater than 25, it continues with combinations of letters.
      * @param number The number to convert to a string representation.
      * @return A string representation of the given number using the custom base-26 encoding.
+     * @throws std::bad_alloc or std::length_error on allocation or string growth failure.
      */
     static std::string numberToString(std::uint16_t number);
 
@@ -38,11 +39,13 @@ public:
      * @brief Gets a unique variable name for a given base name.
      * @param baseName The base name for which to generate a unique variable name.
      * @return A unique variable name corresponding to the base name.
+     * @throws std::bad_alloc or std::length_error on allocation or container growth failure.
      */
     std::string getUniqueName(std::string_view baseName);
 
     /**
      * @brief Clears the variable name mapping, resetting the generator to its initial state.
+     * @throws Any exception propagated by the underlying Abseil container.
      */
     void clear();
 };

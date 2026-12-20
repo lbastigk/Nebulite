@@ -49,10 +49,10 @@ class LinkedNumericValue {
 public:
     /**
      * @brief Construct a new LinkedNumericValue object.
-     * @details This constructor initializes the LinkedNumericValue with a key and a DocumentCache.
-     *          It also removes any prefixes from the key to ensure consistent access.
+     * @details Removes any context prefix from the key.
      * @param k The key associated with this LinkedNumericValue.
-     * @param r A pointer to the double value to link.
+     * @param r The double value to link.
+     * @throws std::bad_alloc or std::length_error on allocation or string growth failure.
      */
     explicit LinkedNumericValue(std::string_view k, double& r);
 
@@ -64,6 +64,10 @@ public:
         return key;
     }
 
+    /**
+     * @brief Gets the scoped view of the key.
+     * @return The scoped key view, valid for the lifetime of this object.
+     */
     [[nodiscard]] Data::ScopedKeyView const& getScopedKey() const noexcept [[clang::lifetimebound]] {
         return scopedKey;
     }
@@ -71,6 +75,7 @@ public:
     /**
      * @brief Copies the value from another JSON document.
      * @param json The JSON document to copy from.
+     * @throws Exceptions from JSON access or transformations.
      */
     void copyFromJson(Data::JsonScope const& json) const ;
 

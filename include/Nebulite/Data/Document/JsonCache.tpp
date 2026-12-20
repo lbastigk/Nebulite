@@ -1,3 +1,4 @@
+// IWYU pragma: private, include "Nebulite/Data/Document/JsonCache.hpp"
 #ifndef NEBULITE_DATA_DOCUMENT_JSONCACHE_TPP
 #define NEBULITE_DATA_DOCUMENT_JSONCACHE_TPP
 

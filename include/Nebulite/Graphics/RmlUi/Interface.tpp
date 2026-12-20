@@ -1,3 +1,4 @@
+// IWYU pragma: private, include "Nebulite/Graphics/RmlUi/Interface.hpp"
 #ifndef NEBULITE_GRAPHICS_RMLUI_INTERFACE_TPP
 #define NEBULITE_GRAPHICS_RMLUI_INTERFACE_TPP
 

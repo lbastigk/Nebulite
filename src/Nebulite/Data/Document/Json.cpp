@@ -478,7 +478,7 @@ void Json::setEmptyArray(std::string_view const key) {
     RjDirectAccess::setEmptyArray(val);
 }
 
-void Json::insertArray(std::string_view key, Json const& values, std::string_view const valuesKey){
+void Json::insertArray(std::string_view const key, Json const& values, std::string_view const valuesKey){
     std::scoped_lock const lockGuard(mtx);
     helperNonConstVar++;
     flush(key);
@@ -497,7 +497,7 @@ void Json::insertArray(std::string_view key, Json const& values, std::string_vie
     synchronizeChildren(key);
 }
 
-void Json::appendArray(std::string_view key, Json const& values, std::string_view const valuesKey){
+void Json::appendArray(std::string_view const key, Json const& values, std::string_view const valuesKey){
     std::scoped_lock const lockGuard(mtx);
     helperNonConstVar++;
     flush(key);

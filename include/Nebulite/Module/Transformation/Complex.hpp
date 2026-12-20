@@ -63,7 +63,8 @@ public:
         "If the stored value is not a complex number, the value is not modified.\n"
         "An optional format specifier can be provided to control the formatting of the real and imaginary parts.\n"
         "An invalid formatter fails the transformation.\n"
-        "Example formatters: 04.2f, 5i, 06i\n"
+        "Precision is supported only for floating-point formatters.\n"
+        "Example formatters: 04.2f, 5i, 06i, .2e, .2E\n"
         "Usage: |complexToString [formatter] -> {string}\n";
 
     static bool formatComplexNumberString(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
@@ -73,7 +74,8 @@ public:
         "A formatter is required. Values that are not simple or cannot convert to string fail the transformation.\n"
         "Valid forms include 1+1i and 1e-20-500i.\n"
         "Malformed numeric components may throw an exception.\n"
-        "Example formatters: 04.2f, 5i, 06i\n"
+        "Precision is supported only for floating-point formatters.\n"
+        "Example formatters: 04.2f, 5i, 06i, .2e, .2E\n"
         "Usage: |formatComplexNumberString <formatter> -> {string}";
 };
 } // namespace Nebulite::Module::Transformation
