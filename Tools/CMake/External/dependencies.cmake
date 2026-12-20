@@ -47,7 +47,6 @@ function(configure_common_dependencies target_name)
                 ${imgui_SOURCE_DIR}/imgui_draw.cpp
                 ${imgui_SOURCE_DIR}/imgui_tables.cpp
                 ${imgui_SOURCE_DIR}/imgui_widgets.cpp
-                ${imgui_SOURCE_DIR}/imgui_demo.cpp     # optional
                 ${imgui_SOURCE_DIR}/backends/imgui_impl_sdl3.cpp
                 ${imgui_SOURCE_DIR}/backends/imgui_impl_sdlrenderer3.cpp
                 ${imgui_SOURCE_DIR}/misc/cpp/imgui_stdlib.cpp
@@ -67,7 +66,6 @@ function(configure_common_dependencies target_name)
         add_library(implot STATIC
                 ${implot_SOURCE_DIR}/implot.cpp
                 ${implot_SOURCE_DIR}/implot_items.cpp
-                ${implot_SOURCE_DIR}/implot_demo.cpp     # optional
         )
 
         # Includes
