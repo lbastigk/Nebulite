@@ -35,13 +35,13 @@ struct Formatter {
     bool leadingZero = false; // If true, pad with leading zeros
 
     /**
-     * @brief Parses the formatter string
-     * @param formatter The formatter string to parse.
+     * @brief Parses a formatter string into a formatter struct
+     * @param fmtStr The formatter string to parse.
      * @return a formatter
-     * @throws std::logic_error if the formatter is invalid.
+     * @throws std::logic_error if the formatter string is invalid.
      * @throws std::bad_alloc on allocation failure.
      */
-    static Formatter readFormatter(std::string_view formatter);
+    static Formatter readFormatter(std::string_view fmtStr);
 
     /**
      * @brief Truncates a finite double to a signed 64-bit integer.

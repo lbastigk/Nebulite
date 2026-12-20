@@ -18,39 +18,39 @@
 //------------------------------------------
 namespace Nebulite::Interaction::Logic {
 
-Formatter Formatter::readFormatter(std::string_view formatter) {
+Formatter Formatter::readFormatter(std::string_view fmtStr) {
     Formatter fmt;
 
-    if (formatter.empty()) {
+    if (fmtStr.empty()) {
         return fmt;
     }
 
     // Format cast
-    if (formatter.ends_with('i')) {
+    if (fmtStr.ends_with('i')) {
         fmt.cast = CastType::toInt;
-        formatter.remove_suffix(1);
+        fmtStr.remove_suffix(1);
     }
-    else if (formatter.ends_with('f')) {
+    else if (fmtStr.ends_with('f')) {
         fmt.cast = CastType::toDouble;
-        formatter.remove_suffix(1);
+        fmtStr.remove_suffix(1);
     }
-    else if (formatter.ends_with('e')) {
+    else if (fmtStr.ends_with('e')) {
         fmt.cast = CastType::toScientificLower;
-        formatter.remove_suffix(1);
+        fmtStr.remove_suffix(1);
     }
-    else if (formatter.ends_with('E')) {
+    else if (fmtStr.ends_with('E')) {
         fmt.cast = CastType::toScientificUpper;
-        formatter.remove_suffix(1);
+        fmtStr.remove_suffix(1);
     }
     else {
         throw std::logic_error("Invalid formatter");
     }
 
-    fmt.leadingZero = formatter.starts_with('0');
-    if (!formatter.empty()) {
-        auto const dotPos = formatter.find('.');
+    fmt.leadingZero = fmtStr.starts_with('0');
+    if (!fmtStr.empty()) {
+        auto const dotPos = fmtStr.find('.');
         if (dotPos != 0) {
-            auto const widthStr = formatter.substr(0, dotPos);
+            auto const widthStr = fmtStr.substr(0, dotPos);
             fmt.width = Utility::Convert::Cast::String::to<std::uint8_t, Utility::Convert::BooleanString::reject>(widthStr);
             if (!fmt.width) {
                 throw std::logic_error("Invalid formatter width");
@@ -60,7 +60,7 @@ Formatter Formatter::readFormatter(std::string_view formatter) {
             if (fmt.cast == CastType::toInt) {
                 throw std::logic_error("Integer formatters do not support precision");
             }
-            auto const precisionStr = formatter.substr(dotPos + 1);
+            auto const precisionStr = fmtStr.substr(dotPos + 1);
             fmt.precision = Utility::Convert::Cast::String::to<std::uint8_t, Utility::Convert::BooleanString::reject>(precisionStr);
             if (!fmt.precision) {
                 throw std::logic_error("Invalid formatter precision");
