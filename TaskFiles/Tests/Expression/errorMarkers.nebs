@@ -1,6 +1,5 @@
-# Check all exception markers, including states not reachable through normal
-# compiled expressions, through the C++ exception API.
-feature-test expression-error-markers
+# Check that nested numeric evaluation reports the underlying error.
+feature-test expression-nested-errors
 
 # String and JSON evaluations preserve the error markers from failed components.
 eval set workspace.badFormatter before-$.2i(1)-after
