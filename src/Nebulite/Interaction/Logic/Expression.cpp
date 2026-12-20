@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint> // NOLINT
+#include <expected>
 #include <memory>
 #include <optional>
 #include <ranges>
@@ -26,6 +27,7 @@
 #include "Nebulite/Interaction/Context.hpp"
 #include "Nebulite/Interaction/Logic/Expression.hpp"
 #include "Nebulite/Interaction/Logic/ExpressionComponent.hpp"
+#include "Nebulite/Interaction/Logic/ExpressionError.hpp"
 #include "Nebulite/Interaction/Logic/Formatter.hpp"
 #include "Nebulite/Interaction/Logic/LinkedNumericValue.hpp"
 #include "Nebulite/Math/Equality.hpp"
@@ -33,10 +35,10 @@
 #include "Nebulite/Nebulite.hpp"
 #include "Nebulite/Utility/Args/SegmentedStringView.hpp"
 #include "Nebulite/Utility/CompileTimeEvaluate.hpp"
+#include "Nebulite/Utility/Convert/Cast.hpp"
 #include "Nebulite/Utility/Coordination/RecursionAllocator.hpp"
 #include "Nebulite/Utility/Promise.hpp"
 #include "Nebulite/Utility/Ranges.hpp"
-#include "Nebulite/Utility/StringHandler.hpp"
 
 //------------------------------------------
 namespace Nebulite::Interaction::Logic {
@@ -48,13 +50,14 @@ namespace {
 
 /**
  * @brief Checks if the expression can be returned as a double pointer.
- *        Meaning no multi-resolve or transformations are used.
+ *        Meaning no nested expressions or transformations are used.
  * @param key The key to check, without context!
  * @return true if the expression can be returned as a double pointer, false otherwise.
  */
-bool isAvailableAsDoublePtr(std::string_view const key) {
+bool isAvailableAsDoublePtr(std::string_view const key) noexcept {
     return !key.contains('{')
         && !key.contains('}')
+        && !key.contains('$')
         && !key.contains('|');
 }
 
@@ -62,19 +65,6 @@ bool isAvailableAsDoublePtr(std::string_view const key) {
 
 //------------------------------------------
 // General
-
-Expression::~Expression() {
-    // reset all data
-    reset();
-
-    // Remove variables
-    teVariables.clear();
-
-    // Clear all expressions
-    for (auto& component : components) {
-        component.reset();
-    }
-}
 
 Expression::Expression(std::string_view const expr) : fullExpression(expr) {
     Math::ExpressionPrimitives::registerExpressions(teVariables); // Register built-in functions
@@ -96,9 +86,15 @@ Expression::Expression(Utility::Args::SegmentedStringView const& expr) : fullExp
 // Actual evaluation functions
 
 std::string Expression::eval(ContextScope const& context, std::size_t const recursionDepth) const {
+    std::optional<ExpressionError> error;
+    return evalImpl(context, recursionDepth, error);
+}
+
+std::string Expression::evalImpl(ContextScope const& context, std::size_t const recursionDepth, std::optional<ExpressionError>& error) const {
     //------------------------------------------
     // Update caches so that tinyexpr has the correct references
-    updateCaches(context);
+    auto const cacheErrors = updateCaches(context, recursionDepth);
+    error.reset();
 
     //------------------------------------------
     // Resource allocators
@@ -121,7 +117,19 @@ std::string Expression::eval(ContextScope const& context, std::size_t const recu
                         token.resize(0);
                     },
                     [&](auto& token) {
-                        component.eval(token, context, recursionDepth);
+                        auto const cacheError = std::ranges::find_if(cacheErrors, [&](CacheError const& entry) {
+                            return component.usesVariableKey(entry.key);
+                        });
+                        auto const componentError = [&] -> std::optional<ExpressionError> {
+                            if (cacheError != cacheErrors.end()) {
+                                token = expressionErrorMarker(cacheError->error);
+                                return cacheError->error;
+                            }
+                            return component.eval(token, context, recursionDepth);
+                        }();
+                        if (!error && componentError) {
+                            error = componentError;
+                        }
                         result += token;
                     }
                 );
@@ -133,7 +141,12 @@ std::string Expression::eval(ContextScope const& context, std::size_t const recu
 
 Data::Json Expression::evalAsJson(ContextScope const& context, std::size_t const recursionDepth) const {
     if (components.size() == 1) {
-        return components[0].evalAsJson(context, recursionDepth, [&]{updateCaches(context);});
+        if (auto const errors = updateCaches(context, recursionDepth); !errors.empty()) {
+            Data::Json jsonResult;
+            jsonResult.set<std::string>("", expressionErrorMarker(errors.front().error));
+            return jsonResult;
+        }
+        return components[0].evalAsJson(context, recursionDepth, [] {});
     }
     Data::Json jsonResult;
     jsonResult.set<std::string>("", eval(context, recursionDepth));
@@ -142,12 +155,12 @@ Data::Json Expression::evalAsJson(ContextScope const& context, std::size_t const
 
 double Expression::evalAsDouble(ContextScope const& context, Utility::Promise<Utility::PromiseType::FunctionVerified, &Expression::isReturnableAsDouble> /*promise*/) const {
     assert(isReturnableAsDouble() && "Expression is not returnable as double! Promise not fulfilled.");
-    return components[0].evalAsDouble([&]{updateCaches(context);});
+    return components[0].evalAsDouble([&]{updateCachesOrThrow(context);});
 }
 
 int64_t Expression::evalAsInt(ContextScope const& context, Utility::Promise<Utility::PromiseType::FunctionVerified, &Expression::isReturnableAsInt> /*promise*/) const {
     assert(isReturnableAsInt() && "Expression is not returnable as int! Promise not fulfilled.");
-    return Formatter::toInteger(components[0].evalAsDouble([&]{updateCaches(context);}));
+    return Formatter::toInteger(components[0].evalAsDouble([&]{updateCachesOrThrow(context);}));
 }
 
 bool Expression::evalAsBool(ContextScope const& context, Utility::Promise<Utility::PromiseType::FunctionVerified, &Expression::isReturnableAsBool> /*promise*/) const {
@@ -167,12 +180,15 @@ std::optional<bool> Expression::tryEvalAsBool(ContextScope const& context) const
 
     auto const updateFromJson = [&]<typename DataType>(DataType const& jsonScope, auto const& values) {
         for (auto const& value : values) {
-            auto const key = eval(value->getKey(), context);
+            auto const key = evaluateVariableKey(value->getKey(), context, standardRecursionDepth);
+            if (!key) {
+                return false;
+            }
             auto const retrieved = [&] {
-                if constexpr (requires { jsonScope.template get<double>(Data::ScopedKey(key)); }) {
-                    return jsonScope.template get<double>(Data::ScopedKey(key));
+                if constexpr (requires { jsonScope.template get<double>(Data::ScopedKey(*key)); }) {
+                    return jsonScope.template get<double>(Data::ScopedKey(*key));
                 } else {
-                    return jsonScope.template get<double>(key);
+                    return jsonScope.template get<double>(*key);
                 }
             }();
             if (!retrieved || std::isnan(*retrieved)) {
@@ -242,12 +258,14 @@ void Expression::recalculateEvaluationInfo() noexcept {
     };
 }
 
-bool Expression::calculateIsAlwaysTrue() const {
-    if (fullExpression.starts_with("$(") && fullExpression.ends_with(')')){
-        std::string const innerExpression = fullExpression.substr(2, fullExpression.size() - 3);
-        return Utility::StringHandler::isNumber(innerExpression) && !Math::isEqual(0.0,std::stod(innerExpression));
+bool Expression::calculateIsAlwaysTrue() const noexcept {
+    std::string_view value = fullExpression;
+    if (value.starts_with("$(") && value.ends_with(')')) {
+        value.remove_prefix(2);
+        value.remove_suffix(1);
     }
-    return Utility::StringHandler::isNumber(fullExpression) && !Math::isEqual(0.0,std::stod(fullExpression));
+    auto const numeric = Utility::Convert::Cast::String::to<double, Utility::Convert::BooleanString::reject>(value);
+    return numeric && !Math::isEqual(0.0, *numeric);
 }
 
 //------------------------------------------
@@ -314,9 +332,32 @@ void Expression::addTeVariable(ContextDeriver::TargetType const contextType, std
     });
 }
 
-void Expression::updateCaches(ContextScope const& context) const {
+std::vector<Expression::CacheError> Expression::updateCaches(ContextScope const& context, std::size_t const recursionDepth) const {
     updateStableValues(context);
-    updateUnstableValues(context);
+    std::vector<CacheError> errors;
+    updateUnstableValues(context, recursionDepth, errors);
+    return errors;
+}
+
+void Expression::updateCachesOrThrow(ContextScope const& context) const {
+    if (auto const errors = updateCaches(context, standardRecursionDepth); !errors.empty()) {
+        throw ExpressionEvaluationException(errors.front().error);
+    }
+}
+
+std::expected<std::string, ExpressionError> Expression::evaluateVariableKey(std::string_view const key, ContextScope const& context, std::size_t const recursionDepth) {
+    bool const hasNesting = key.contains('$') || key.contains('{');
+    if (hasNesting && recursionDepth == 0) {
+        Global::capture().error.println("Error: Maximum recursion depth reached when evaluating variable: ", key);
+        return std::unexpected(ExpressionError::maximumRecursionDepth);
+    }
+    Expression const keyExpression(key);
+    std::optional<ExpressionError> error;
+    auto result = keyExpression.evalImpl(context, hasNesting ? recursionDepth - 1 : recursionDepth, error);
+    if (error) {
+        return std::unexpected(*error);
+    }
+    return result;
 }
 
 void Expression::updateStableValues(ContextScope const& context) const {
@@ -337,14 +378,19 @@ void Expression::updateStableValues(ContextScope const& context) const {
     updateFromCacheList(context.global, linkedNumericValues.stable.global, cacheId.global);
 }
 
-void Expression::updateUnstableValues(ContextScope const& context) const {
+void Expression::updateUnstableValues(ContextScope const& context, std::size_t const recursionDepth, std::vector<CacheError>& errors) const {
     auto const updateFromJson = [&]<typename DataType>(DataType const& jsonScope, auto& vdList) {
         for (auto& vde : vdList) {
-            if constexpr (auto const evaluatedKey = eval(vde->getKey(), context); requires { jsonScope.template get<double>(Data::ScopedKey(evaluatedKey)); }) {
-                auto const key = Data::ScopedKey(evaluatedKey);
+            auto const evaluatedKey = evaluateVariableKey(vde->getKey(), context, recursionDepth);
+            if (!evaluatedKey) {
+                errors.push_back({vde->getKey(), evaluatedKey.error()});
+                continue;
+            }
+            if constexpr (requires { jsonScope.template get<double>(Data::ScopedKey(*evaluatedKey)); }) {
+                auto const key = Data::ScopedKey(*evaluatedKey);
                 vde->setDirect(jsonScope.template get<double>(key).value_or(0.0));
-            } else if constexpr (requires { jsonScope.template get<double>(evaluatedKey); }) {
-                vde->setDirect(jsonScope.template get<double>(evaluatedKey).value_or(0.0));
+            } else if constexpr (requires { jsonScope.template get<double>(*evaluatedKey); }) {
+                vde->setDirect(jsonScope.template get<double>(*evaluatedKey).value_or(0.0));
             } else {
                 static_assert(Utility::CompileTimeEvaluate::alwaysFalse(), "Unsupported key type for get()");
             }
@@ -375,27 +421,6 @@ void Expression::updateUnstableValues(ContextScope const& context) const {
 Data::JsonScope const& Expression::emptyDoc() {
     thread_local Data::JsonScope const emptyDoc;
     return emptyDoc;
-}
-
-void Expression::reset() {
-    // Clear existing data
-    components.clear();
-    teVariables.clear();
-    fullExpression.clear();
-    components.clear();
-
-    // Clear all vds
-    linkedNumericValues.stable.self.clear();
-    linkedNumericValues.stable.other.clear();
-    linkedNumericValues.stable.global.clear();
-    linkedNumericValues.unstable.self.clear();
-    linkedNumericValues.unstable.other.clear();
-    linkedNumericValues.unstable.global.clear();
-    linkedNumericValues.unstable.resource.clear();
-
-    //------------------------------------------
-    // Register built-in functions
-    Math::ExpressionPrimitives::registerExpressions(teVariables);
 }
 
 //------------------------------------------
@@ -451,7 +476,7 @@ void Expression::printCompileError(ExpressionComponent const& component, int con
         ss << "\t'" << var.name << "'\n";
     }
     ss << "\n";
-    ss << "Resetting expression to always yield 'nan'" << "\n";
+    ss << "Expression evaluation will report an error marker." << "\n";
     ss << "\n";
     ss << "\n";
 

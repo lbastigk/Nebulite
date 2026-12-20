@@ -18,5 +18,12 @@
     {
         "command": "task TaskFiles/Tests/Expression/nestedExpression.nebs",
         "expected": { "cout": [], "cerr": [] }
+    },
+    {
+        "command": "eval echo {global:{global:{global:{global:{global:{global:{global:{global:{global:$(1)}}}}}}}}}",
+        "expected": {
+            "cout": ["[MAXIMUM_RECURSION_DEPTH]"],
+            "cerr": ["Error: Maximum recursion depth reached when evaluating variable: $(1)"]
+        }
     }
 ]

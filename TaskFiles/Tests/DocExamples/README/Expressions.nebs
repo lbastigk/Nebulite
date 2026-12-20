@@ -40,7 +40,8 @@ assign global:examples.zeroPrecision = $.0f(3.14)
 eval nop {global:examples.negative|assert equals string -0042}
 eval nop {global:examples.rounded|assert equals string 1.12}
 eval nop {global:examples.zeroPrecision|assert equals string 3}
-must-throw eval nop $.2i(42)
+eval set examples.invalidFormatter $.2i(42)
+eval nop {global:examples.invalidFormatter|assert equals string [BAD_FORMATTER]}
 
 assign global:examples.scientificLower = $.2e(12345)
 assign global:examples.scientificUpper = $.2E(12345)

@@ -7,10 +7,9 @@
 // Standard library
 #include <cassert>
 #include <cstddef>
-#include <exception>
 #include <functional>
-#include <stdexcept>
 #include <thread>
+#include <utility>
 
 //------------------------------------------
 // Conditional include
@@ -30,30 +29,16 @@ UsageReturn RecursionAllocator<T, UsageReturn, AllocatedRecursionDepth>::use(Pre
         "RecursionAllocator must be used in the same thread it was constructed in! "
         "Did you forget to make the variable thread_local?"
     );
-    recursionDepth++;
+    DepthGuard const guard(recursionDepth); // NOLINT
     if (resourceStack.size() <= recursionDepth - 1) {
         // Fallback to manual allocation
         auto resource = T();
         std::invoke(std::forward<PrepareF>(prepare), resource);
-        try {
-            auto const r = std::invoke(std::forward<F>(f), resource);
-            recursionDepth--;
-            return r;
-        } catch (std::exception& e) {
-            recursionDepth--;
-            throw std::logic_error(e.what());
-        }
+        return std::invoke(std::forward<F>(f), resource);
     }
     auto& resource = resourceStack[recursionDepth - 1];
     std::invoke(std::forward<PrepareF>(prepare), resource);
-    try {
-        auto const r = std::invoke(std::forward<F>(f), resource);
-        recursionDepth--;
-        return r;
-    } catch (std::exception& e) {
-        recursionDepth--;
-        throw std::logic_error(e.what());
-    }
+    return std::invoke(std::forward<F>(f), resource);
 }
 
 template<typename T, typename UsageReturn, std::size_t AllocatedRecursionDepth>
@@ -64,30 +49,17 @@ void RecursionAllocator<T, UsageReturn, AllocatedRecursionDepth>::use(PrepareF&&
         "RecursionAllocator must be used in the same thread it was constructed in! "
         "Did you forget to make the variable thread_local?"
     );
-    recursionDepth++;
+    DepthGuard const guard(recursionDepth);
     if (resourceStack.size() <= recursionDepth - 1) {
         // Fallback to manual allocation
         auto resource = T();
         std::invoke(std::forward<PrepareF>(prepare), resource);
-        try {
-            std::invoke(std::forward<F>(f), resource);
-            recursionDepth--;
-        } catch (std::exception& e) {
-            recursionDepth--;
-            throw std::logic_error(e.what());
-        }
+        std::invoke(std::forward<F>(f), resource);
+        return;
     }
-    else {
-        auto& resource = resourceStack[recursionDepth - 1];
-        std::invoke(std::forward<PrepareF>(prepare), resource);
-        try {
-            std::invoke(std::forward<F>(f), resource);
-            recursionDepth--;
-        } catch (std::exception& e) {
-            recursionDepth--;
-            throw std::logic_error(e.what());
-        }
-    }
+    auto& resource = resourceStack[recursionDepth - 1];
+    std::invoke(std::forward<PrepareF>(prepare), resource);
+    std::invoke(std::forward<F>(f), resource);
 }
 
 } // namespace Nebulite::Utility::Coordination

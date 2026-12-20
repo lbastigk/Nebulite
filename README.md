@@ -296,6 +296,17 @@ TinyExpr's parsing of large decimal literals can introduce additional rounding.
 The optional `0` pads after the sign; otherwise numbers are padded with spaces.
 Floating-point rounding follows the C++ standard library's formatting behavior.
 
+String and JSON evaluation insert `[BAD_FORMATTER]` for an invalid formatter,
+`[BAD_EXPRESSION]` for a mathematical syntax error, and `[INTEGER_OUT_OF_RANGE]`
+for a non-finite or out-of-range integer result. Valid floating-point results such
+as `$(0/0)` remain NaN. Numeric integer evaluation instead throws
+`std::out_of_range` for non-finite or out-of-range results.
+TinyExpr reports allocation and parser depth-limit failures as
+`[EXPRESSION_COMPILATION_FAILURE]` without distinguishing them.
+Nested failures propagate; typed numeric evaluation throws `ExpressionEvaluationException`
+when a nested variable key cannot be evaluated. Exceeding the nesting limit produces
+`[MAXIMUM_RECURSION_DEPTH]`.
+
 retrieved values from JSON documents inside mathematical expressions are auto-casted to double.
 Expressions do not offer the ability to operate on non-double values (strings, arrays, objects).
 If the stored value is non-numerical, the expression system tries to cast it to double,

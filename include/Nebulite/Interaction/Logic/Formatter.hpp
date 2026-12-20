@@ -38,6 +38,8 @@ struct Formatter {
      * @brief Parses the formatter string
      * @param formatter The formatter string to parse.
      * @return a formatter
+     * @throws std::logic_error if the formatter is invalid.
+     * @throws std::bad_alloc on allocation failure.
      */
     static Formatter readFormatter(std::string_view formatter);
 
@@ -46,9 +48,18 @@ struct Formatter {
      * @param value The value to convert.
      * @return The truncated integer.
      * @throws std::out_of_range if the truncated value is not representable.
+     * @throws std::bad_alloc if construction of the exception fails.
      */
     static std::int64_t toInteger(double value);
 
+    /**
+     * @brief Formats a numeric value according to this formatter.
+     * @param value The value to format.
+     * @return The formatted value.
+     * @throws std::out_of_range if an integer result is not representable.
+     * @throws std::format_error on a formatting error.
+     * @throws std::bad_alloc or std::length_error on allocation or string growth failure.
+     */
     [[nodiscard]] std::string format(double value) const ;
 };
 } // namespace Nebulite::Interaction::Logic
