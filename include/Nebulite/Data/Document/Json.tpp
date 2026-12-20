@@ -66,7 +66,7 @@ void Json::insertArray(std::string_view const key, R const& values) {
     if constexpr (std::same_as<std::remove_cvref_t<std::ranges::range_reference_t<R const>>, Json>) {
         rapidjson::Document staged(rapidjson::kArrayType);
         for (auto const& source : values) {
-            std::scoped_lock const sourceLock(source.mtx);
+            std::scoped_lock const sourceLock(source.mtx); // NOLINT
             source.flush("");
             rapidjson::Value copy;
             copy.CopyFrom(source.doc, staged.GetAllocator());

@@ -383,7 +383,7 @@ void Expression::updateUnstableValues(ContextScope const& context, std::size_t c
         for (auto& vde : vdList) {
             auto const evaluatedKey = evaluateVariableKey(vde->getKey(), context, recursionDepth);
             if (!evaluatedKey) {
-                errors.push_back({vde->getKey(), evaluatedKey.error()});
+                errors.push_back(CacheError{vde->getKey(), evaluatedKey.error()});
                 continue;
             }
             if constexpr (requires { jsonScope.template get<double>(Data::ScopedKey(*evaluatedKey)); }) {

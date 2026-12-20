@@ -49,7 +49,7 @@ void RecursionAllocator<T, UsageReturn, AllocatedRecursionDepth>::use(PrepareF&&
         "RecursionAllocator must be used in the same thread it was constructed in! "
         "Did you forget to make the variable thread_local?"
     );
-    DepthGuard const guard(recursionDepth);
+    DepthGuard const guard(recursionDepth); // NOLINT
     if (resourceStack.size() <= recursionDepth - 1) {
         // Fallback to manual allocation
         auto resource = T();

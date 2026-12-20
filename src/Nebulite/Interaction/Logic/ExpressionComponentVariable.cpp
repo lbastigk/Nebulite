@@ -262,7 +262,7 @@ std::expected<std::optional<std::string>, ExpressionError> ExpressionComponentVa
         if (error) {
             return std::unexpected(*error);
         }
-        return std::optional<std::string>(std::move(result));
+        return std::optional(std::move(result));
     }
     return std::optional<std::string>{};
 }
