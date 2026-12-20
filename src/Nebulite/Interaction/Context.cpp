@@ -16,22 +16,19 @@
 namespace Nebulite::Interaction {
 
 std::string ContextDeriver::stripContext(std::string_view const str){
-    std::string_view strView = str;
-    stripContextFromView(strView);
-    return std::string(strView);
+    return std::string(stripContextFromView(str));
 }
 
-void ContextDeriver::stripContextFromView(std::string_view& str){
+std::string_view ContextDeriver::stripContextFromView(std::string_view const str){
     auto [targetType, targetString] = getTypeAndPrefixFromString(str);
     // Don't strip context for resource variables or a none-context, as the context is needed for the link
     if (targetType == TargetType::resource || targetType == TargetType::none) {
-        return;
+        return str;
     }
     if (str.size() <= targetString.size()) {
-        str = "";
-        return;
+        return "";
     }
-    str = str.substr(targetString.size() + 1);
+    return str.substr(targetString.size() + 1);
 }
 
 ContextDeriver::TargetType ContextDeriver::getTypeFromString(std::string_view const str){

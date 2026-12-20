@@ -54,33 +54,28 @@ bool Assignment::parse(std::string_view const str) {
         return false;
     }
 
-    // 2.) Strip context, create views for key and value
-    std::string_view valueView = str;
-    ContextDeriver::stripContextFromView(valueView);
-    std::string_view keyView = str;
-    ContextDeriver::stripContextFromView(keyView);
+    // 2.) Strip context
+    std::string_view keyView = ContextDeriver::stripContextFromView(str);
 
-    // 3.) Find the operator position, get views for key and value
-    operation = Operation::null;
+    // 3.) Find the operator position, generate expressions for key and value
     for (auto const& [op, symbol] : supportedOperations) {
         if (std::size_t const pos = keyView.find(symbol); pos != std::string::npos) {
-            operation = op;
+            std::string_view valueView = keyView;
             valueView.remove_prefix(pos + symbol.size());
+            Utility::StringHandler::strip(valueView);
+            expression = std::make_unique<Expression>(valueView);
+
             keyView.remove_suffix(keyView.size() - pos);
-            break;
+            Utility::StringHandler::strip(keyView);
+            key = std::make_unique<Expression>(keyView);
+
+            operation = op;
+            return true;
         }
     }
-    if (operation == Operation::null) { // No supported operation found
-        return false;
-    }
 
-    // 4.) Generate expressions for key and value
-    Utility::StringHandler::strip(keyView);
-    Utility::StringHandler::strip(valueView);
-    key = std::make_unique<Expression>(keyView);
-    expression = std::make_unique<Expression>(valueView);
-
-    return true;
+    // No supported operation found
+    return false;
 }
 
 void Assignment::optimize(ContextScope const& contextScope){
