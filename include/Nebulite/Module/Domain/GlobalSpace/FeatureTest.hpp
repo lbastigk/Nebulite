@@ -48,6 +48,11 @@ public:
     static auto constexpr stringTransformationArgumentsDesc = "Tests string transformations with explicitly empty argument segments.\n"
         "Usage: feature-test string-transformation-arguments\n";
 
+    [[nodiscard]] static Constants::Event expressionNestedErrors();
+    static auto constexpr expressionNestedErrorsName = "feature-test expression-nested-errors";
+    static auto constexpr expressionNestedErrorsDesc = "Tests nested numeric expression error propagation.\n"
+        "Usage: feature-test expression-nested-errors\n";
+
     // Keys
 
     [[nodiscard]] Constants::Event keyCombination(Utility::Args::SegmentedStringView const& args) const ;
@@ -114,6 +119,7 @@ public:
         bindFunction(&FeatureTest::testFuncTree, testFuncTreeName, testFuncTreeDesc);
         bindFunction(&FeatureTest::selfOtherGlobalEvaluation, selfOtherGlobalEvaluationName, selfOtherGlobalEvaluationDesc);
         bindFunction(&FeatureTest::stringTransformationArguments, stringTransformationArgumentsName, stringTransformationArgumentsDesc);
+        bindFunction(&FeatureTest::expressionNestedErrors, expressionNestedErrorsName, expressionNestedErrorsDesc);
 
         // Keys
         bindFunction(&FeatureTest::keyCombination, keyCombinationName, keyCombinationDesc);

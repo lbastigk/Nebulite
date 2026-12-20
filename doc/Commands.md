@@ -2,7 +2,7 @@
 
 This documentation is automatically generated.
 
-Generated on: Sat Dec 19 14:49:09 CET 2026
+Generated on: Sun Dec 20 13:53:53 CET 2026
 
 ## Table of Contents
 
@@ -487,6 +487,7 @@ Available Functions
 | Function | Description |
 |----------|-------------|
 | `context-evaluation` | Tests evaluation of self and other global variable access in one expression |
+| `expression-nested-errors` | Tests nested numeric expression error propagation. |
 | `find-parent-key` | Finds the parent key of a given key using the Json::findParentKey method. |
 | `functree` | Builds a funcTree with extra arguments and tests it |
 | `help` | Show available commands and their descriptions |
@@ -500,6 +501,13 @@ Available Functions
 ```
 Tests evaluation of self and other global variable access in one expression
 Usage: feature-test context-evaluation
+```
+
+##### `feature-test expression-nested-errors`
+
+```
+Tests nested numeric expression error propagation.
+Usage: feature-test expression-nested-errors
 ```
 
 ##### `feature-test find-parent-key`
@@ -2627,7 +2635,8 @@ Formats the contained complex number object to a string.
 If the stored value is not a complex number, the value is not modified.
 An optional format specifier can be provided to control the formatting of the real and imaginary parts.
 An invalid formatter fails the transformation.
-Example formatters: 04.2f, 5i, 06i
+Precision is supported only for floating-point formatters.
+Example formatters: 04.2f, 5i, 06i, .2e, .2E
 Usage: |complexToString [formatter] -> {string}
 ```
 
@@ -2831,7 +2840,8 @@ Otherwise it is unchanged.
 A formatter is required. Values that are not simple or cannot convert to string fail the transformation.
 Valid forms include 1+1i and 1e-20-500i.
 Malformed numeric components may throw an exception.
-Example formatters: 04.2f, 5i, 06i
+Precision is supported only for floating-point formatters.
+Example formatters: 04.2f, 5i, 06i, .2e, .2E
 Usage: |formatComplexNumberString <formatter> -> {string}
 ```
 
@@ -2842,7 +2852,8 @@ Formats the current simple value when it converts to numeric text.
 A non-numeric simple value is unchanged.
 Usage: |formatNumber <format> -> {string}
 If the stored value is not a simple value, the transformation fails.
-Example formatters: 04.2f, 5i, 06i
+Precision is supported only for floating-point formatters.
+Example formatters: 04.2f, 5i, 06i, .2e, .2E
 ```
 
 #### `geq`

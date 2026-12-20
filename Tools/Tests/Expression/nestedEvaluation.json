@@ -8,7 +8,22 @@
         "expected": { "cout": [], "cerr": [] }
     },
     {
+        "command": "eval echo prefix-{1!global:key}-suffix",
+        "expected": { "cout": ["prefix-{global:key}-suffix"], "cerr": [] }
+    },
+    {
+        "command": "eval echo prefix-{12!global:key}-suffix",
+        "expected": { "cout": ["prefix-{11!global:key}-suffix"], "cerr": [] }
+    },
+    {
         "command": "task TaskFiles/Tests/Expression/nestedExpression.nebs",
         "expected": { "cout": [], "cerr": [] }
+    },
+    {
+        "command": "eval echo {global:{global:{global:{global:{global:{global:{global:{global:{global:$(1)}}}}}}}}}",
+        "expected": {
+            "cout": ["[MAXIMUM_RECURSION_DEPTH]"],
+            "cerr": ["Error: Maximum recursion depth reached when evaluating variable: $(1)"]
+        }
     }
 ]

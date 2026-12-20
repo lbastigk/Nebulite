@@ -1,3 +1,4 @@
+// IWYU pragma: private, include "Nebulite/Data/BroadcastListenContainer/BaseContainer.hpp"
 #ifndef NEBULITE_DATA_BROADCASTLISTENCONTAINER_BASECONTAINER_TPP
 #define NEBULITE_DATA_BROADCASTLISTENCONTAINER_BASECONTAINER_TPP
 

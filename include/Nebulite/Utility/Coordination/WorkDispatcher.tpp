@@ -1,3 +1,4 @@
+// IWYU pragma: private, include "Nebulite/Utility/Coordination/WorkDispatcher.hpp"
 #ifndef NEBULITE_UTILITY_COORDINATION_WORKDISPATCHER_TPP
 #define NEBULITE_UTILITY_COORDINATION_WORKDISPATCHER_TPP
 

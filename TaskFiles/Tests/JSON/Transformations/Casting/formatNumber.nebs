@@ -22,6 +22,65 @@ eval nop {global:workspace.float|formatNumber .2f  |assert equals string 3.14}
 eval nop {global:workspace.float|formatNumber .4f  |assert equals string 3.1416} # Note the rounding
 eval nop {global:workspace.float|formatNumber 08.2f|assert equals string 00003.14} # Note the whitespace padding
 
+# STL formatting uses sign-aware zero padding, rounds halfway cases to even,
+# and formats all requested decimal places.
+set workspace.negative -42
+set workspace.halfway 1.125
+set workspace.precise 1.23456789
+
+# Basic tests
+eval nop {global:workspace.negative|formatNumber 05i|assert equals string -0042}
+eval nop {global:workspace.negative|formatNumber 08.2f|assert equals string -0042.00}
+eval nop {global:workspace.float|formatNumber .0f|assert equals string 3}
+eval nop {global:workspace.halfway|formatNumber .2f|assert equals string 1.12}
+eval nop {global:workspace.precise|formatNumber .8f|assert equals string 1.23456789}
+eval nop {global:workspace.integer|formatNumber f|assert equals string 42.000000}
+eval nop {global:workspace.integer|formatNumber 2i|assert equals string 42}
+eval nop {global:workspace.integer|formatNumber e|assert equals string 4.200000e+01}
+eval nop {global:workspace.integer|formatNumber .2e|assert equals string 4.20e+01}
+eval nop {global:workspace.integer|formatNumber .2E|assert equals string 4.20E+01}
+eval nop {global:workspace.integer|formatNumber .0e|assert equals string 4e+01}
+eval nop {global:workspace.integer|formatNumber 12.2e|strLen|assert equals int 12}
+eval nop {global:workspace.integer|formatNumber 12.2E|lStrip|assert equals string 4.20E+01}
+eval nop {global:workspace.negative|formatNumber 012.2e|assert equals string -0004.20e+01}
+eval nop {global:workspace.negative|formatNumber 012.2E|assert equals string -0004.20E+01}
+set workspace.small 0.000012
+eval nop {global:workspace.small|formatNumber .1e|assert equals string 1.2e-05}
+
+# Rejection of various ill-formed format strings
+must-throw eval nop {global:workspace.integer|formatNumber .e}
+must-throw eval nop {global:workspace.integer|formatNumber .2i}
+must-throw eval nop {global:workspace.integer|formatNumber .f}
+must-throw eval nop {global:workspace.integer|formatNumber 256i}
+
+# Reject true/false conversion to integer values
+must-throw eval nop {global:workspace.integer|formatNumber truei}
+must-throw eval nop {global:workspace.integer|formatNumber .falsef}
+
+# Integer formatting supports the representable double values within int64 range.
+set workspace.largeInteger 2147483648.75
+set workspace.negativeLargeInteger -2147483649.75
+set workspace.int64LowerBound -9223372036854775808
+set workspace.int64UpperRepresentable 9223372036854774784
+set workspace.int64Overflow 9223372036854775808
+set workspace.int64Underflow -9223372036854777856
+eval nop {global:workspace.largeInteger|formatNumber 012i|assert equals string 002147483648}
+eval nop {global:workspace.negativeLargeInteger|formatNumber 012i|assert equals string -02147483649}
+eval nop {global:workspace.int64LowerBound|formatNumber i|assert equals string -9223372036854775808}
+eval nop {global:workspace.int64UpperRepresentable|formatNumber i|assert equals string 9223372036854774784}
+must-throw eval nop {global:workspace.int64Overflow|formatNumber i}
+must-throw eval nop {global:workspace.int64Underflow|formatNumber i}
+
+set workspace.complex 1-2i
+eval nop {global:workspace.complex|formatComplexNumberString 05.1f|assert equals string 001.0-02.0i}
+eval nop {global:workspace.complex|formatComplexNumberString .2e|assert equals string 1.00e+00-2.00e+00i}
+eval nop {global:workspace.complex|formatComplexNumberString .2E|assert equals string 1.00E+00-2.00E+00i}
+eval nop {global:workspace.complex|formatComplexNumberString 12.2e|strLen|assert equals int 25}
+set workspace.positiveComplex 1+2i
+eval nop {global:workspace.positiveComplex|formatComplexNumberString 12.2E|strLen|assert equals int 26}
+set workspace.fractionalImaginary 1-0.5i
+eval nop {global:workspace.fractionalImaginary|formatComplexNumberString i|assert equals string 1+0i}
+
 # Test formatting of non-numeric types
 # Note that formatNumber will pass through non-numeric simple values without formatting them,
 # but will fail on complex types like arrays and objects

@@ -42,6 +42,17 @@ class RecursionAllocator {
     // Current depth
     std::size_t recursionDepth = 0;
 
+    struct DepthGuard {
+        std::size_t& depth;
+
+        explicit DepthGuard(std::size_t& value) noexcept : depth(value) { ++depth; }
+        ~DepthGuard() { --depth; }
+        DepthGuard(DepthGuard const&) = delete;
+        DepthGuard& operator=(DepthGuard const&) = delete;
+        DepthGuard(DepthGuard&&) = delete;
+        DepthGuard& operator=(DepthGuard&&) = delete;
+    };
+
     // The thread ID of the thread that constructed this object
     // Used for assertions
     std::thread::id const constructionThreadId = std::this_thread::get_id();
@@ -57,24 +68,25 @@ public:
 
     /**
      * @brief Use the resource in a recursion-safe manner.
-     * @details The resource will be cleaned up using the provided cleanup function after the function f is invoked.
+     * @details The resource is prepared before use; recursion depth is restored even if f throws.
      * @tparam PrepareF The type of the function to prepare the resource. Function signature: void(T&)
      * @tparam F The type of the function to use the resource. Function signature: UsageReturn(T&)
      * @param prepare The function to prepare the resource before use.
      * @param f The function to use the resource
      * @return The return value of the function f.
+     * @throws Any exception from resource construction or f, without changing its type.
      */
     template<VoidFunctionOfT<T> PrepareF, FunctionOfTWithReturn<T, UsageReturn> F>
     UsageReturn use(PrepareF&& prepare, F&& f) requires (!std::is_void_v<UsageReturn>);
 
     /**
      * @brief Use the resource in a recursion-safe manner.
-     * @details The resource will be cleaned up using the provided cleanup function after the function f is invoked.
+     * @details The resource is prepared before use; recursion depth is restored even if f throws.
      * @tparam PrepareF The type of the function to prepare the resource. Function signature: void(T&)
      * @tparam F The type of the function to use the resource. Function signature: UsageReturn(T&)
      * @param prepare The function to prepare the resource before use.
      * @param f The function to use the resource
-     * @todo F should be VoidFunctionOfT<T>
+     * @throws Any exception from resource construction or f, without changing its type.
      */
     template<VoidFunctionOfT<T> PrepareF, FunctionOfTWithReturn<T, UsageReturn> F>
     void use(PrepareF&& prepare, F&& f) requires (std::is_void_v<UsageReturn>);

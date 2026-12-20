@@ -227,7 +227,9 @@ void Assignment::apply(ContextScope const& context) const {
     //------------------------------------------
     // Update
 
-    // If the expression is returnable as double, we can optimize numeric operations
+    // TODO Known limitation: evalAsDouble and evalAsInt can throw; decide how to handle
+    //      the failure and what value, if any, to store instead of letting the application terminate.
+    //      If the expression is returnable as double, we can optimize numeric operations
     if (expression->isReturnableAsDouble() && isNumericOperation(operation)) {
         auto constexpr promise = Utility::Promise<Utility::PromiseType::FunctionVerified, &Expression::isReturnableAsDouble>{};
         double const resolved = expression->evalAsDouble(context, promise);

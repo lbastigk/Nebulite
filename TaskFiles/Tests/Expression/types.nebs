@@ -25,3 +25,136 @@ eval echo {global:workspace.arrayValue[1]|assert equals string second}
 eval echo {global:workspace.objectValue|assert type object}
 eval echo {global:workspace.objectValue.key1|assert equals string value1}
 eval echo {global:workspace.objectValue.key2|assert equals string value2}
+
+# Plain integer assignments and formatted expressions use the same int64 range.
+assign global:workspace.largeInt = $i(2147483648)
+assign global:workspace.formattedLargeInt = $012i(2147483648)
+assign global:workspace.int64LowerBound = $i(-(2^63))
+assign global:workspace.int64UpperRepresentable = $i(2^63-1024)
+eval nop {global:workspace.largeInt|assert equals string 2147483648}
+eval nop {global:workspace.largeInt|typeAsString|assert equals string value:int:64}
+eval nop {global:workspace.formattedLargeInt|assert equals string 002147483648}
+eval nop {global:workspace.int64LowerBound|serialize|assert equals string -9223372036854775808}
+eval nop {global:workspace.int64UpperRepresentable|serialize|assert equals string 9223372036854774784}
+must-throw assign global:workspace.largeInt = $i(2^63)
+must-throw assign global:workspace.largeInt = $i(-(2^63)-2048)
+must-throw assign global:workspace.largeInt = $i(1/0)
+must-throw assign global:workspace.largeInt = $i(0/0)
+eval set workspace.formattedInfinity $1i(1/0)
+eval set workspace.formattedNaN $1i(0/0)
+eval nop {global:workspace.formattedInfinity|assert equals string [INTEGER_OUT_OF_RANGE]}
+eval nop {global:workspace.formattedNaN|assert equals string [INTEGER_OUT_OF_RANGE]}
+
+# Scientific expression formatting: defaults, case, and string result types
+assign global:workspace.scientific.defaultLower = $e(42)
+assign global:workspace.scientific.defaultUpper = $E(42)
+assign global:workspace.scientific.lower = $.2e(12345)
+assign global:workspace.scientific.upper = $.2E(12345)
+eval nop {global:workspace.scientific.defaultLower|assert equals string 4.200000e+01}
+eval nop {global:workspace.scientific.defaultUpper|assert equals string 4.200000E+01}
+eval nop {global:workspace.scientific.lower|assert equals string 1.23e+04}
+eval nop {global:workspace.scientific.upper|assert equals string 1.23E+04}
+eval nop {global:workspace.scientific.lower|typeAsString|assert equals string value:string:8}
+eval nop {global:workspace.scientific.upper|typeAsString|assert equals string value:string:8}
+
+# Precision, rounding, exponent changes, and sign
+assign global:workspace.scientific.zeroPrecision = $.0e(42)
+assign global:workspace.scientific.highPrecision = $.8E(1.23456789)
+assign global:workspace.scientific.roundDown = $.1e(1.25)
+assign global:workspace.scientific.roundUp = $.1E(1.75)
+assign global:workspace.scientific.carry = $.2e(999.9)
+assign global:workspace.scientific.small = $.2E(1/100000)
+assign global:workspace.scientific.zero = $.2e(0)
+assign global:workspace.scientific.negativeZero = $.2e(-0.0)
+assign global:workspace.scientific.negative = $.2E(-42)
+assign global:workspace.scientific.maxPrecision = $.255e(1)
+eval nop {global:workspace.scientific.zeroPrecision|assert equals string 4e+01}
+eval nop {global:workspace.scientific.highPrecision|assert equals string 1.23456789E+00}
+eval nop {global:workspace.scientific.roundDown|assert equals string 1.2e+00}
+eval nop {global:workspace.scientific.roundUp|assert equals string 1.8E+00}
+eval nop {global:workspace.scientific.carry|assert equals string 1.00e+03}
+eval nop {global:workspace.scientific.small|assert equals string 1.00E-05}
+eval nop {global:workspace.scientific.zero|assert equals string 0.00e+00}
+eval nop {global:workspace.scientific.negativeZero|assert equals string -0.00e+00}
+eval nop {global:workspace.scientific.negative|assert equals string -4.20E+01}
+eval nop {global:workspace.scientific.maxPrecision|strLen|assert equals int 261}
+
+# Width is a minimum, with either space padding or sign-aware zero padding
+assign global:workspace.scientific.spaces = $12.2e(42)
+assign global:workspace.scientific.zeros = $012.2E(-42)
+assign global:workspace.scientific.shortWidth = $2.2e(42)
+assign global:workspace.scientific.zeroWidth = $0.2e(42)
+assign global:workspace.scientific.maxWidth = $255.0E(1)
+eval nop {global:workspace.scientific.spaces|strLen|assert equals int 12}
+eval nop {global:workspace.scientific.spaces|lStrip|assert equals string 4.20e+01}
+eval nop {global:workspace.scientific.zeros|assert equals string -0004.20E+01}
+eval nop {global:workspace.scientific.shortWidth|assert equals string 4.20e+01}
+eval nop {global:workspace.scientific.zeroWidth|assert equals string 4.20e+01}
+eval nop {global:workspace.scientific.maxWidth|strLen|assert equals int 255}
+eval nop {global:workspace.scientific.maxWidth|lStrip|assert equals string 1E+00}
+
+# Scientific formatting works with variables and surrounding expression text
+assign global:workspace.scientific.variable = $.2e({global:workspace.numericValue}*1500)
+eval set workspace.scientific.mixed value=$.1E({global:workspace.numericValue})!
+eval nop {global:workspace.scientific.variable|assert equals string 1.50e+03}
+eval nop {global:workspace.scientific.mixed|assert equals string value=1.0E+00!}
+
+# Multiple eval components share variable names without confusing distinct variables.
+set workspace.secondNumericValue 2
+eval set workspace.scientific.multiple start-{global:workspace.numericValue}-$(10*{global:workspace.numericValue})-$(10*{global:workspace.secondNumericValue})-$(10*{global:workspace.numericValue})-end
+eval nop {global:workspace.scientific.multiple|assert equals string start-1-10-20-10-end}
+
+# Invalid formatters and syntax produce markers; valid NaN results remain NaN.
+eval set workspace.badFormatter start-$.e(42)-end
+eval set workspace.badWidth $256E(42)
+eval set workspace.badPrecision $.256e(42)
+eval set workspace.badBoolean $.falsee(42)
+eval set workspace.badDots $.2.3E(42)
+eval set workspace.badExpression start-$(1+)-end
+eval set workspace.nanResult value=$(0/0)
+eval nop {global:workspace.badFormatter|assert equals string start-[BAD_FORMATTER]-end}
+eval nop {global:workspace.badWidth|assert equals string [BAD_FORMATTER]}
+eval nop {global:workspace.badPrecision|assert equals string [BAD_FORMATTER]}
+eval nop {global:workspace.badBoolean|assert equals string [BAD_FORMATTER]}
+eval nop {global:workspace.badDots|assert equals string [BAD_FORMATTER]}
+eval nop {global:workspace.badExpression|assert equals string start-[BAD_EXPRESSION]-end}
+eval nop {global:workspace.nanResult|strCompare contains nan|assert true}
+
+# JSON evaluation also returns string markers, while valid unformatted results stay numeric.
+json set workspace.jsonBadFormatter $.2i(42)
+json set workspace.jsonBadExpression $(1+)
+json set workspace.jsonBadInteger $i(2^63)
+json set workspace.jsonNumber $(3)
+json set workspace.subnormal $(1e-320)
+json set workspace.literalTrue true
+eval nop {global:workspace.jsonBadFormatter|assert equals string [BAD_FORMATTER]}
+eval nop {global:workspace.jsonBadExpression|assert equals string [BAD_EXPRESSION]}
+eval nop {global:workspace.jsonBadInteger|assert equals string [INTEGER_OUT_OF_RANGE]}
+eval nop {global:workspace.jsonNumber|typeAsString|assert equals string value:float:64}
+eval nop {global:workspace.subnormal|typeAsString|assert equals string value:float:64}
+eval nop {global:workspace.literalTrue|assert equals string true}
+
+# Nested errors propagate through variable keys and numeric expression caches.
+set workspace.lookup.2 5
+eval set workspace.nestedNumericSuccess before-$({global:workspace.lookup.$(1+1)}+1)-after
+eval set workspace.nestedError before-{global:$(1+)}-after
+eval set workspace.nestedNumeric before-$(2)-$({global:$(1+)}+1)-after
+json set workspace.jsonNestedError {global:$.2i(1)}
+json set workspace.jsonNestedNumeric $({global:$(1+)}+1)
+eval nop {global:workspace.nestedError|assert equals string before-[BAD_EXPRESSION]-after}
+eval nop {global:workspace.nestedNumericSuccess|assert equals string before-6-after}
+eval nop {global:workspace.nestedNumeric|assert equals string before-2-[BAD_EXPRESSION]-after}
+eval nop {global:workspace.jsonNestedError|assert equals string [BAD_FORMATTER]}
+eval nop {global:workspace.jsonNestedNumeric|assert equals string [BAD_EXPRESSION]}
+must-throw assign global:workspace.largeInt = $({global:$(1+)}+1)
+must-throw assign global:workspace.largeInt = $i({global:$.2i(1)}+1)
+
+# Literal marker text is data, not a nested evaluation failure.
+set workspace.literalMarker [BAD_EXPRESSION]
+eval set workspace.literalLookup {global:{global:workspace.literalMarker}}
+eval nop {global:workspace.literalLookup|assert equals string null}
+
+# Exceptions from transformations still propagate; later evaluations remain usable.
+must-throw eval nop before-{global:workspace.numericValue|assert equals int 2}-after
+eval set workspace.afterException before-$(1)-after
+eval nop {global:workspace.afterException|assert equals string before-1-after}

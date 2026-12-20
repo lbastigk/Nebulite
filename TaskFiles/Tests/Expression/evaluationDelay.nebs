@@ -13,12 +13,18 @@ assign global:result[0] = {global:key}
 assign global:result[1] = {1!global:key}
 assign global:result[2] = {2!global:key}
 assign global:result[3] = {3!global:key}
+assign global:result[6] = {0!global:key}
+assign global:result[7] = {12!global:key}
 
 # Verify
 eval nop {global:result[0]|assert equals string value}
 eval nop {global:result[1]|substring 1 10|assert equals string global:key}
 eval nop {global:result[2]|substring 1 12|assert equals string 1!global:key}
 eval nop {global:result[3]|substring 1 12|assert equals string 2!global:key}
+eval nop {global:result[6]|assert equals string value}
+eval nop {global:result[1]|typeAsString|assert equals string value:string:12}
+eval nop {global:result[2]|typeAsString|assert equals string value:string:14}
+eval nop {global:result[7]|substring 1 13|assert equals string 11!global:key}
 
 ###################################################
 # Check multiple levels of evaluation delay

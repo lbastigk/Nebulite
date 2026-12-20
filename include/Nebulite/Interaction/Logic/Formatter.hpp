@@ -17,30 +17,49 @@ namespace Nebulite::Interaction::Logic {
  * @brief Represents formatting options for the component.
  */
 struct Formatter {
-    std::optional<std::uint8_t> alignment = std::nullopt;
+    std::optional<std::uint8_t> width = std::nullopt;
     std::optional<std::uint8_t> precision = std::nullopt;
 
     /**
      * @enum Nebulite::Interaction::Logic::Formatter::CastType
      * @brief Represents the type of cast to apply to an expression component.
-     * @todo Add support for scientific notation
      */
     enum class CastType : std::uint8_t {
         none, // No formatting
         toInt, // Cast to integer
         toDouble, // Cast to double
+        toScientificLower,
+        toScientificUpper,
     } cast = CastType::none; // Default to none
 
     bool leadingZero = false; // If true, pad with leading zeros
 
     /**
-     * @brief Parses the formatter string
-     * @param formatter The formatter string to parse.
+     * @brief Parses a formatter string into a formatter struct
+     * @param fmtStr The formatter string to parse.
      * @return a formatter
+     * @throws std::logic_error if the formatter string is invalid.
+     * @throws std::bad_alloc on allocation failure.
      */
-    static Formatter readFormatter(std::string_view formatter);
+    static Formatter readFormatter(std::string_view fmtStr);
 
-    // TODO: Cuts off large numbers if formatter size is too short
+    /**
+     * @brief Truncates a finite double to a signed 64-bit integer.
+     * @param value The value to convert.
+     * @return The truncated integer.
+     * @throws std::out_of_range if the truncated value is not representable.
+     * @throws std::bad_alloc if construction of the exception fails.
+     */
+    static std::int64_t toInteger(double value);
+
+    /**
+     * @brief Formats a numeric value according to this formatter.
+     * @param value The value to format.
+     * @return The formatted value.
+     * @throws std::out_of_range if an integer result is not representable.
+     * @throws std::format_error on a formatting error.
+     * @throws std::bad_alloc or std::length_error on allocation or string growth failure.
+     */
     [[nodiscard]] std::string format(double value) const ;
 };
 } // namespace Nebulite::Interaction::Logic

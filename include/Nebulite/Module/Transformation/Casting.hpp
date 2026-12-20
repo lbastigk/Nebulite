@@ -73,7 +73,8 @@ public:
         "A non-numeric simple value is unchanged.\n"
         "Usage: |formatNumber <format> -> {string}\n"
         "If the stored value is not a simple value, the transformation fails.\n"
-        "Example formatters: 04.2f, 5i, 06i\n";
+        "Precision is supported only for floating-point formatters.\n"
+        "Example formatters: 04.2f, 5i, 06i, .2e, .2E\n";
 
     static bool roundUp(Data::JsonScope& jsonDoc);
     static auto constexpr roundUpName = "roundUp";

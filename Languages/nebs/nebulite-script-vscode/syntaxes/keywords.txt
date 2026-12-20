@@ -75,6 +75,7 @@ evaluate
 exists
 exit
 expression-help
+expression-nested-errors
 false
 feature-test
 fetch

@@ -1,3 +1,4 @@
+// IWYU pragma: private, include "Nebulite/Module/Base/DomainModuleBase.hpp"
 #ifndef NEBULITE_MODULE_BASE_DOMAINMODULEBASE_TPP
 #define NEBULITE_MODULE_BASE_DOMAINMODULEBASE_TPP
 

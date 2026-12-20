@@ -1,3 +1,4 @@
+// IWYU pragma: private, include "Nebulite/Utility/Io/Capture.hpp"
 #ifndef NEBULITE_UTILITY_IO_CAPTURE_TPP
 #define NEBULITE_UTILITY_IO_CAPTURE_TPP
 

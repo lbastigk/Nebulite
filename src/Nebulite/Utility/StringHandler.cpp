@@ -18,11 +18,11 @@
 #include "Nebulite/Utility/StringHandler.hpp"
 
 //------------------------------------------
-namespace Nebulite::Utility {
+namespace Nebulite::Utility::StringHandler {
 
 // [GENERATE]
 
-std::string StringHandler::createPaddedTable(std::vector<std::string> const& words, std::size_t const rowSize){
+std::string createPaddedTable(std::vector<std::string> const& words, std::size_t const rowSize){
     if (words.empty()) {
         return {};
     }
@@ -42,7 +42,7 @@ std::string StringHandler::createPaddedTable(std::vector<std::string> const& wor
     });
 }
 
-std::string StringHandler::replaceAll(std::string_view const target, std::string_view const toReplace, std::string_view const replacer) {
+std::string replaceAll(std::string_view const target, std::string_view const toReplace, std::string_view const replacer) {
     if (toReplace.empty())
         return std::string(target);
     return target
@@ -53,31 +53,31 @@ std::string StringHandler::replaceAll(std::string_view const target, std::string
 
 // [VALIDATE]
 
-bool StringHandler::containsAnyOf(std::string_view const str, std::string_view const chars) {
+bool containsAnyOf(std::string_view const str, std::string_view const chars) {
     return std::ranges::any_of(str, [&](char const c) {
         return chars.contains(c);
     });
 }
 
-bool StringHandler::isNumber(std::string_view const str) {
+bool isNumber(std::string_view const str) {
     return Convert::Cast::String::to<double>(str).has_value();
 }
 
 // [STRIP]
 
-void StringHandler::untilSpecialChar(std::string_view& str, char const& specialChar) {
+void untilSpecialChar(std::string_view& str, char const& specialChar) {
     if (std::size_t const pos = str.find(specialChar); pos != std::string::npos && pos < str.size()) {
         str.remove_suffix(str.size() - pos);
     }
 }
 
-void StringHandler::afterSpecialChar(std::string_view& str, char const& specialChar) {
+void afterSpecialChar(std::string_view& str, char const& specialChar) {
     if (std::size_t const pos = str.find(specialChar); pos != std::string::npos && pos + 1 < str.size()) {
         str.remove_prefix(pos + 1);
     }
 }
 
-void StringHandler::lStrip(std::string_view& str, char const& specialChar) {
+void lStrip(std::string_view& str, char const& specialChar) {
     std::size_t const start = str.find_first_not_of(specialChar);
     if (start == std::string::npos && !str.empty() && str.front() == specialChar) {
         str = str.substr(0,0); // Edge case: all characters are specialChar, set to empty string
@@ -85,7 +85,7 @@ void StringHandler::lStrip(std::string_view& str, char const& specialChar) {
     str.remove_prefix(start == std::string::npos ? 0 : start);
 }
 
-void StringHandler::rStrip(std::string_view& str, char const& specialChar) {
+void rStrip(std::string_view& str, char const& specialChar) {
     std::size_t const end = str.find_last_not_of(specialChar);
     if (end == std::string::npos && !str.empty() && str.back() == specialChar) {
         str = str.substr(0,0); // Edge case: all characters are specialChar, set to empty string
@@ -93,20 +93,20 @@ void StringHandler::rStrip(std::string_view& str, char const& specialChar) {
     str.remove_suffix(end == std::string::npos ? 0 : str.size() - end - 1);
 }
 
-void StringHandler::strip(std::string_view& str, char const& specialChar) {
+void strip(std::string_view& str, char const& specialChar) {
     lStrip(str, specialChar);
     rStrip(str, specialChar);
 }
 
 // [ARGS]
 
-StringHandler::ParseResult StringHandler::parseQuotedArguments(std::string_view const cmd) {
+ParseResult parseQuotedArguments(std::string_view const cmd) {
     std::vector<std::string_view> result;
     bool const quoteState = parseQuotedArguments(result, cmd);
     return {.args = std::move(result), .unclosedQuote = quoteState};
 }
 
-bool StringHandler::parseQuotedArguments(std::vector<std::string_view>& existingArgs, std::string_view const cmd) {
+bool parseQuotedArguments(std::vector<std::string_view>& existingArgs, std::string_view const cmd) {
     std::size_t start = 0;
     std::size_t size = 0;
     char activeQuote = '\0'; // '\0' means no active quote
@@ -170,7 +170,7 @@ bool StringHandler::parseQuotedArguments(std::vector<std::string_view>& existing
     return activeQuote != '\0';
 }
 
-std::string StringHandler::recombineArgs(std::span<std::string_view const> const args) {
+std::string recombineArgs(std::span<std::string_view const> const args) {
     std::string result;
     for (std::size_t i = 0; i < args.size(); ++i) {
         // TODO: consider adding back quotes if any arg has a whitespace
@@ -191,7 +191,7 @@ std::string StringHandler::recombineArgs(std::span<std::string_view const> const
 
 // [SPLIT]
 
-std::vector<std::string_view> StringHandler::split(std::string_view const input, char const delimiter, bool const keepDelimiter){
+std::vector<std::string_view> split(std::string_view const input, char const delimiter, bool const keepDelimiter){
     std::vector<std::string_view> tokens;
     if (input.empty()) {
         return tokens;
@@ -280,7 +280,7 @@ int depthOf(std::string_view const input, char const& delimiter) {
 } // namespace
 
 std::vector<std::string_view>
-StringHandler::splitOnSameDepth(std::string_view const input, char const delimiter){
+splitOnSameDepth(std::string_view const input, char const delimiter){
     auto const basicSplitResult = split(input, delimiter, true);
     std::vector<std::string_view> result;
     if (input.empty()) {
@@ -309,7 +309,7 @@ StringHandler::splitOnSameDepth(std::string_view const input, char const delimit
     return result;
 }
 
-char StringHandler::delimiterToOpeningChar(Delimiter const delimiter) {
+char delimiterToOpeningChar(Delimiter const delimiter) {
     switch (delimiter) {
     case Delimiter::parentheses: return '(';
     case Delimiter::brace: return '{';
@@ -318,7 +318,7 @@ char StringHandler::delimiterToOpeningChar(Delimiter const delimiter) {
     }
 }
 
-char StringHandler::delimiterToClosingChar(Delimiter const delimiter) {
+char delimiterToClosingChar(Delimiter const delimiter) {
     switch (delimiter) {
     case Delimiter::parentheses: return ')';
     case Delimiter::brace: return '}';
@@ -328,7 +328,7 @@ char StringHandler::delimiterToClosingChar(Delimiter const delimiter) {
 }
 
 std::vector<std::string_view>
-StringHandler::splitOnSameDepthOf(std::string_view const input, Delimiter const delimiter) {
+splitOnSameDepthOf(std::string_view const input, Delimiter const delimiter) {
     auto const openingChar = delimiterToOpeningChar(delimiter);
     auto const closingChar = delimiterToClosingChar(delimiter);
     auto const basicSplitResult = split(input, openingChar, true);
@@ -366,4 +366,4 @@ StringHandler::splitOnSameDepthOf(std::string_view const input, Delimiter const 
     return result;
 }
 
-} // namespace Nebulite::Utility
+} // namespace Nebulite::Utility::StringHandler

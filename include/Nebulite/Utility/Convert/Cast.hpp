@@ -18,17 +18,29 @@
 
 //------------------------------------------
 namespace Nebulite::Utility::Convert {
+enum class BooleanString : bool {
+    allow,
+    reject,
+};
+
 // Converter helper functions for convertVariant
 class Cast {
 public:
     class String {
     public:
-        template<typename NewType>
+        /**
+         * @brief Converts a string to the requested type.
+         * @tparam BooleanPolicy Whether to accept exact "true" and "false" inputs. Defaults to allow.
+         */
+        template<typename NewType, BooleanString BooleanPolicy = BooleanString::allow>
         static constexpr std::optional<NewType> to(std::string_view const value) {
+            if constexpr (BooleanPolicy == BooleanString::reject) {
+                if (value == "true" || value == "false") return std::nullopt;
+            }
             if constexpr (std::is_same_v<NewType, bool>){
                 if (value == "true") return true;
                 if (value == "false") return false;
-                if (auto const numeric = to<float>(value); numeric.has_value()) {
+                if (auto const numeric = to<float, BooleanPolicy>(value); numeric.has_value()) {
                     // Any numeric non-zero value is true
                     return !Math::isZero(numeric.value());
                 }

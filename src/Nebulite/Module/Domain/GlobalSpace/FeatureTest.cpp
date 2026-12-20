@@ -18,13 +18,16 @@
 #include "Nebulite/Core/GlobalSpace.hpp"
 #include "Nebulite/Data/Document/Json.hpp"
 #include "Nebulite/Data/Document/ScopedKey.hpp"
+#include "Nebulite/Interaction/Context.hpp"
 #include "Nebulite/Interaction/Logic/Expression.hpp"
+#include "Nebulite/Interaction/Logic/ExpressionError.hpp"
 #include "Nebulite/Math/FFT.hpp"
 #include "Nebulite/Module/Domain/GlobalSpace/FeatureTest.hpp"
 #include "Nebulite/Module/Transformation/String.hpp"
 #include "Nebulite/Utility/Args/FuncTree.hpp"
 #include "Nebulite/Utility/Args/SegmentedStringView.hpp"
 #include "Nebulite/Utility/Convert/Cast.hpp"
+#include "Nebulite/Utility/Promise.hpp"
 #include "Nebulite/Utility/StringHandler.hpp"
 #include "Nebulite/Utility/Testing.hpp"
 #include "Nebulite/Utility/Time.hpp"
@@ -37,6 +40,43 @@ Constants::Event FeatureTest::updateHook() {
 }
 
 // General
+
+Constants::Event FeatureTest::expressionNestedErrors() {
+    using Interaction::Logic::ExpressionError;
+    using Interaction::Logic::ExpressionEvaluationException;
+    Data::JsonScope scope;
+    Interaction::ContextScope const context{scope, scope, scope};
+    using Interaction::Logic::Expression;
+    auto constexpr promise = Utility::Promise<Utility::PromiseType::FunctionVerified, &Expression::isReturnableAsDouble>{};
+    struct NestedCase {
+        std::string_view source;
+        ExpressionError error;
+    };
+    std::array constexpr nestedCases{
+        NestedCase{.source = "$({global:$.2i(1)}+1)", .error = ExpressionError::badFormatter},
+        NestedCase{.source = "$({global:$(1+)}+1)", .error = ExpressionError::badExpression},
+        NestedCase{.source = "$({global:$1i(1/0)}+1)", .error = ExpressionError::integerOutOfRange},
+    };
+    for (auto const& [source, expected] : nestedCases) {
+        Expression const expression(source);
+        if (!expression.isReturnableAsDouble()) {
+            throw std::logic_error("Nested expression is not returnable as a double");
+        }
+        bool caught = false;
+        try {
+            (void) expression.evalAsDouble(context, promise);
+        } catch (ExpressionEvaluationException const& exception) {
+            if (exception.error() != expected) {
+                throw std::logic_error("Nested numeric evaluation reported the wrong error");
+            }
+            caught = true;
+        }
+        if (!caught) {
+            throw std::logic_error("Nested numeric evaluation did not throw an expression evaluation exception");
+        }
+    }
+    return Constants::Event::success;
+}
 
 Constants::Event FeatureTest::stringTransformationArguments() {
     // Construct empty segments directly: command parsing does not preserve them.
@@ -219,7 +259,7 @@ std::array constexpr strings{
     "whitespaces. ",
     " Whitespaces. ",
     " whitespaces. ",
-    // Some more tests with shortest words
+    // Some more tests with various whitespace-word-combinations
     "a",
     " a",
     "a ",
