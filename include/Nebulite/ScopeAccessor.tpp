@@ -1,3 +1,4 @@
+// IWYU pragma: private, include "Nebulite/ScopeAccessor.hpp"
 #ifndef NEBULITE_SCOPEACCESSOR_TPP
 #define NEBULITE_SCOPEACCESSOR_TPP
 

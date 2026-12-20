@@ -1,3 +1,4 @@
+// IWYU pragma: private, include "Nebulite/Data/Document/DocumentCache.hpp"
 #ifndef NEBULITE_DATA_DOCUMENT_DOCUMENTCACHE_TPP
 #define NEBULITE_DATA_DOCUMENT_DOCUMENTCACHE_TPP
 

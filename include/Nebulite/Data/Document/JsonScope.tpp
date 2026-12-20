@@ -1,3 +1,4 @@
+// IWYU pragma: private, include "Nebulite/Data/Document/JsonScope.hpp"
 #ifndef NEBULITE_DATA_DOCUMENT_JSONSCOPE_TPP
 #define NEBULITE_DATA_DOCUMENT_JSONSCOPE_TPP
 

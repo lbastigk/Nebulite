@@ -1,3 +1,4 @@
+// IWYU pragma: private, include "Nebulite/Utility/Coordination/RecursionAllocator.hpp"
 #ifndef NEBULITE_UTILITY_COORDINATION_RECURSIONSECURE_TPP
 #define NEBULITE_UTILITY_COORDINATION_RECURSIONSECURE_TPP
 

@@ -1,3 +1,4 @@
+// IWYU pragma: private, include "Nebulite/Utility/Args/FuncTree.hpp"
 #ifndef NEBULITE_UTILITY_ARGS_FUNCTREE_TPP
 #define NEBULITE_UTILITY_ARGS_FUNCTREE_TPP
 

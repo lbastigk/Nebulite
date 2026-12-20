@@ -1,3 +1,4 @@
+// IWYU pragma: private, include "Nebulite/Utility/StringHandler.hpp"
 #ifndef NEBULITE_UTILITY_STRINGHANDLER_TPP
 #define NEBULITE_UTILITY_STRINGHANDLER_TPP
 
