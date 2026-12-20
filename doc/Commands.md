@@ -2,7 +2,7 @@
 
 This documentation is automatically generated.
 
-Generated on: Sat Dec 19 14:49:09 CET 2026
+Generated on: Sun Dec 20 13:53:53 CET 2026
 
 ## Table of Contents
 
@@ -487,6 +487,7 @@ Available Functions
 | Function | Description |
 |----------|-------------|
 | `context-evaluation` | Tests evaluation of self and other global variable access in one expression |
+| `expression-nested-errors` | Tests nested numeric expression error propagation. |
 | `find-parent-key` | Finds the parent key of a given key using the Json::findParentKey method. |
 | `functree` | Builds a funcTree with extra arguments and tests it |
 | `help` | Show available commands and their descriptions |
@@ -500,6 +501,13 @@ Available Functions
 ```
 Tests evaluation of self and other global variable access in one expression
 Usage: feature-test context-evaluation
+```
+
+##### `feature-test expression-nested-errors`
+
+```
+Tests nested numeric expression error propagation.
+Usage: feature-test expression-nested-errors
 ```
 
 ##### `feature-test find-parent-key`
