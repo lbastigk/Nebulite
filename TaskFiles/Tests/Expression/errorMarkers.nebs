@@ -1,0 +1,27 @@
+# Check all exception markers, including states not reachable through normal
+# compiled expressions, through the C++ exception API.
+feature-test expression-error-markers
+
+# String and JSON evaluations preserve the error markers from failed components.
+eval set workspace.badFormatter before-$.2i(1)-after
+eval set workspace.badExpression before-$(1+)-after
+eval set workspace.badInteger before-$1i(1/0)-after
+json set workspace.jsonBadFormatter $.2i(1)
+json set workspace.jsonBadExpression $(1+)
+json set workspace.jsonBadInteger $i(1/0)
+eval nop {global:workspace.badFormatter|assert equals string before-[BAD_FORMATTER]-after}
+eval nop {global:workspace.badExpression|assert equals string before-[BAD_EXPRESSION]-after}
+eval nop {global:workspace.badInteger|assert equals string before-[INTEGER_OUT_OF_RANGE]-after}
+eval nop {global:workspace.jsonBadFormatter|assert equals string [BAD_FORMATTER]}
+eval nop {global:workspace.jsonBadExpression|assert equals string [BAD_EXPRESSION]}
+eval nop {global:workspace.jsonBadInteger|assert equals string [INTEGER_OUT_OF_RANGE]}
+
+# Excessively nested variable keys report the recursion limit.
+eval set workspace.recursion {global:{global:{global:{global:{global:{global:{global:{global:{global:$(1)}}}}}}}}}
+eval nop {global:workspace.recursion|assert equals string [MAXIMUM_RECURSION_DEPTH]}
+
+# Failures in nested numeric variable keys propagate instead of becoming numbers.
+must-throw assign global:workspace.result = $({global:$.2i(1)}+1)
+must-throw assign global:workspace.result = $({global:$(1+)}+1)
+must-throw assign global:workspace.result = $({global:$1i(1/0)}+1)
+exit

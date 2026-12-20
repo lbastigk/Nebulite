@@ -6,10 +6,12 @@
 #include <array>
 #include <bit>
 #include <cstddef>
+#include <exception>
 #include <limits>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // Nebulite
@@ -18,13 +20,16 @@
 #include "Nebulite/Core/GlobalSpace.hpp"
 #include "Nebulite/Data/Document/Json.hpp"
 #include "Nebulite/Data/Document/ScopedKey.hpp"
+#include "Nebulite/Interaction/Context.hpp"
 #include "Nebulite/Interaction/Logic/Expression.hpp"
+#include "Nebulite/Interaction/Logic/ExpressionError.hpp"
 #include "Nebulite/Math/FFT.hpp"
 #include "Nebulite/Module/Domain/GlobalSpace/FeatureTest.hpp"
 #include "Nebulite/Module/Transformation/String.hpp"
 #include "Nebulite/Utility/Args/FuncTree.hpp"
 #include "Nebulite/Utility/Args/SegmentedStringView.hpp"
 #include "Nebulite/Utility/Convert/Cast.hpp"
+#include "Nebulite/Utility/Promise.hpp"
 #include "Nebulite/Utility/StringHandler.hpp"
 #include "Nebulite/Utility/Testing.hpp"
 #include "Nebulite/Utility/Time.hpp"
@@ -37,6 +42,63 @@ Constants::Event FeatureTest::updateHook() {
 }
 
 // General
+
+Constants::Event FeatureTest::expressionErrorMarkers() {
+    using Interaction::Logic::ExpressionError;
+    using Interaction::Logic::ExpressionEvaluationException;
+    std::array constexpr cases{
+        std::pair{ExpressionError::badFormatter, std::string_view("[BAD_FORMATTER]")},
+        std::pair{ExpressionError::badExpression, std::string_view("[BAD_EXPRESSION]")},
+        std::pair{ExpressionError::compilationFailure, std::string_view("[EXPRESSION_COMPILATION_FAILURE]")},
+        std::pair{ExpressionError::integerOutOfRange, std::string_view("[INTEGER_OUT_OF_RANGE]")},
+        std::pair{ExpressionError::notCompiled, std::string_view("[NOT_COMPILED]")},
+        std::pair{ExpressionError::maximumRecursionDepth, std::string_view("[MAXIMUM_RECURSION_DEPTH]")},
+    };
+    for (auto const& [error, marker] : cases) {
+        try {
+            throw ExpressionEvaluationException(error);
+        } catch (ExpressionEvaluationException const& exception) {
+            std::exception const& base = exception;
+            if (exception.error() != error || base.what() != marker) {
+                throw std::logic_error("Expression evaluation exception has an incorrect error or marker");
+            }
+        }
+    }
+
+    Data::JsonScope scope;
+    Interaction::ContextScope const context{scope, scope, scope};
+    using Interaction::Logic::Expression;
+    auto constexpr promise = Utility::Promise<Utility::PromiseType::FunctionVerified, &Expression::isReturnableAsDouble>{};
+    struct NestedCase {
+        std::string_view source;
+        ExpressionError error;
+        std::string_view marker;
+    };
+    std::array constexpr nestedCases{
+        NestedCase{.source = "$({global:$.2i(1)}+1)", .error = ExpressionError::badFormatter, .marker = "[BAD_FORMATTER]"},
+        NestedCase{.source = "$({global:$(1+)}+1)", .error = ExpressionError::badExpression, .marker = "[BAD_EXPRESSION]"},
+        NestedCase{.source = "$({global:$1i(1/0)}+1)", .error = ExpressionError::integerOutOfRange, .marker = "[INTEGER_OUT_OF_RANGE]"},
+    };
+    for (auto const& [source, expected, marker] : nestedCases) {
+        Expression const expression(source);
+        if (!expression.isReturnableAsDouble()) {
+            throw std::logic_error("Nested expression is not returnable as a double");
+        }
+        bool caught = false;
+        try {
+            (void) expression.evalAsDouble(context, promise);
+        } catch (ExpressionEvaluationException const& exception) {
+            if (exception.error() != expected || exception.what() != marker) {
+                throw std::logic_error("Nested numeric evaluation reported the wrong error");
+            }
+            caught = true;
+        }
+        if (!caught) {
+            throw std::logic_error("Nested numeric evaluation did not throw an expression evaluation exception");
+        }
+    }
+    return Constants::Event::success;
+}
 
 Constants::Event FeatureTest::stringTransformationArguments() {
     // Construct empty segments directly: command parsing does not preserve them.

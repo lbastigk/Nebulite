@@ -48,6 +48,11 @@ public:
     static auto constexpr stringTransformationArgumentsDesc = "Tests string transformations with explicitly empty argument segments.\n"
         "Usage: feature-test string-transformation-arguments\n";
 
+    [[nodiscard]] static Constants::Event expressionErrorMarkers();
+    static auto constexpr expressionErrorMarkersName = "feature-test expression-error-markers";
+    static auto constexpr expressionErrorMarkersDesc = "Tests expression evaluation exception markers.\n"
+        "Usage: feature-test expression-error-markers\n";
+
     // Keys
 
     [[nodiscard]] Constants::Event keyCombination(Utility::Args::SegmentedStringView const& args) const ;
@@ -114,6 +119,7 @@ public:
         bindFunction(&FeatureTest::testFuncTree, testFuncTreeName, testFuncTreeDesc);
         bindFunction(&FeatureTest::selfOtherGlobalEvaluation, selfOtherGlobalEvaluationName, selfOtherGlobalEvaluationDesc);
         bindFunction(&FeatureTest::stringTransformationArguments, stringTransformationArgumentsName, stringTransformationArgumentsDesc);
+        bindFunction(&FeatureTest::expressionErrorMarkers, expressionErrorMarkersName, expressionErrorMarkersDesc);
 
         // Keys
         bindFunction(&FeatureTest::keyCombination, keyCombinationName, keyCombinationDesc);
