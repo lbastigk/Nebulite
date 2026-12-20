@@ -32,32 +32,32 @@ enum class ExpressionError : std::uint8_t {
     case ExpressionError::integerOutOfRange: return "[INTEGER_OUT_OF_RANGE]";
     case ExpressionError::notCompiled: return "[NOT_COMPILED]";
     case ExpressionError::maximumRecursionDepth: return "[MAXIMUM_RECURSION_DEPTH]";
+    default: std::unreachable();
     }
-    std::unreachable();
 }
 
 /**
  * @brief Reports a nested evaluation failure from a typed numeric evaluation.
  */
-class ExpressionEvaluationException : public std::exception {
+class ExpressionEvaluationException final : public std::exception {
 public:
     /**
      * @brief Constructs an exception for an expression error.
      * @param error The error to report.
      */
-    explicit ExpressionEvaluationException(ExpressionError const error) noexcept : errorValue(error) {}
+    explicit ExpressionEvaluationException(ExpressionError error) noexcept;
 
     /**
      * @brief Gets the underlying expression error.
      * @return The error reported by this exception.
      */
-    [[nodiscard]] ExpressionError error() const noexcept { return errorValue; }
+    [[nodiscard]] ExpressionError error() const noexcept;
 
     /**
      * @brief Gets the marker associated with this exception.
      * @return A null-terminated static marker.
      */
-    [[nodiscard]] char const* what() const noexcept override { return expressionErrorMarker(errorValue); }
+    [[nodiscard]] char const* what() const noexcept override;
 
 private:
     ExpressionError errorValue;
