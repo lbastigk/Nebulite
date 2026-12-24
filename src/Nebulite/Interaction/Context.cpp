@@ -23,7 +23,7 @@ std::string_view ContextDeriver::stripContextFromView(std::string_view const str
     auto [targetType, targetString] = getTypeAndPrefixFromString(str);
     // Don't strip context for resource variables or a none-context, as the context is needed for the link
     if (targetType == TargetType::resource || targetType == TargetType::none) {
-        return str;
+        return str; // NOLINT
     }
     if (str.size() <= targetString.size()) {
         return "";

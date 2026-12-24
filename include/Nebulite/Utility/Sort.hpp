@@ -7,11 +7,20 @@
 // Standard library
 #include <algorithm>
 #include <cctype>
+#include <concepts>
 #include <cstddef>
 #include <numeric>
 #include <optional>
 #include <string_view>
 #include <vector>
+
+//------------------------------------------
+// Concepts
+
+template <typename Comparator>
+concept FallibleIndexComparator = requires(Comparator const& compare, std::size_t const& left, std::size_t const& right) {
+    { compare(left, right) } -> std::same_as<std::optional<bool>>;
+};
 
 //------------------------------------------
 namespace Nebulite::Utility {
@@ -21,7 +30,7 @@ namespace Nebulite::Utility {
  */
 class Sort {
 public:
-    static constexpr struct CaseSensitiveLess {
+    static struct CaseSensitiveLess {
         template <class L, class R>
         requires requires (L const& l, R const& r){
             std::string_view{l};
@@ -37,9 +46,9 @@ public:
                 }
             );
         }
-    } caseSensitiveLess{};
+    } constexpr caseSensitiveLess{};
 
-    static constexpr struct CaseInsensitiveLess {
+    static struct CaseInsensitiveLess {
         template <class L, class R>
         requires requires (L const& l, R const& r) {
             std::string_view{l};
@@ -57,7 +66,7 @@ public:
                 }
             );
         }
-    } caseInsensitiveLess{};
+    } constexpr caseInsensitiveLess{};
 
     /**
      * @brief Produces a stable ordering of indices using a fallible comparator.
@@ -70,7 +79,7 @@ public:
      * @param compare Comparator for two indices.
      * @return Sorted indices, or std::nullopt if a comparison fails or contradicts its reverse.
      */
-    template <typename Comparator>
+    template <FallibleIndexComparator Comparator>
     static std::optional<std::vector<std::size_t>> stableIndexOrder(std::size_t const size, Comparator const& compare) {
         std::vector<std::size_t> order(size);
         std::ranges::iota(order, std::size_t{0});
@@ -81,7 +90,9 @@ public:
             for (std::size_t start = 0; start < size;) {
                 auto const middle = start + std::min(width, size - start);
                 auto const end = middle + std::min(width, size - middle);
-                if (!mergeRuns(order, merged, start, middle, end, compare)) return std::nullopt;
+                if (!mergeRuns(order, merged, start, middle, end, compare)) {
+                    return std::nullopt;
+                }
                 start = end;
             }
             order.swap(merged);
@@ -105,7 +116,7 @@ private:
      * @param compare Comparator returning an optional boolean for two indices.
      * @return False if a comparison fails or both indices compare less than each other; true otherwise.
      */
-    template <typename Comparator>
+    template <FallibleIndexComparator Comparator>
     static bool mergeRuns(std::vector<std::size_t> const& order, std::vector<std::size_t>& merged, std::size_t const start, std::size_t const middle, std::size_t const end, Comparator const& compare) {
         std::size_t left = start;
         std::size_t right = middle;

@@ -119,9 +119,9 @@ bool Sort::sortCustom(Utility::Args::SegmentedStringView const& args, Data::Json
 
     auto const order = Utility::Sort::stableIndexOrder(size, compare);
     if (!order) return false;
-    auto const documents = *order | std::views::transform([&values](std::size_t const index) -> Data::Json const& {
-        return values[index];
-    });
+    auto const documents = order.value() | std::views::transform([&values](std::size_t const index) -> Data::Json const& {
+            return values[index];
+        });
     jsonDoc.insertArray(rootKey, documents);
     return true;
 }

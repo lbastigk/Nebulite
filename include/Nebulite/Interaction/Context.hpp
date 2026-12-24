@@ -57,7 +57,7 @@ public:
      * @param str The string to strip the context from.
      * @return A view without its context prefix. The referenced string data must outlive the view.
      */
-    static std::string_view stripContextFromView([[clang::lifetimebound]] std::string_view str);
+    static std::string_view stripContextFromView(std::string_view str);
 
     /**
      * @brief Gets the context from a key before it's stripped
