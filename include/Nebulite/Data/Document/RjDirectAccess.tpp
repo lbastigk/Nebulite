@@ -6,11 +6,14 @@
 // Includes
 
 // Standard library
+#include <cassert>
 #include <complex>
 #include <cstdint> // NOLINT
+#include <limits>
 #include <optional>
 #include <ranges>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -161,53 +164,78 @@ bool set(std::string_view const key, T const& value, rapidjson::Value& val, rapi
 // Array
 
 template <typename T>
-void appendArrayValue(rapidjson::Value* val, T const& value, rapidjson::Document::AllocatorType& allocator) {
-    assert(val->IsArray());
-
+rapidjson::Value makeArrayValue(T const& value, rapidjson::Document::AllocatorType& allocator) {
     using ValueT = std::remove_cvref_t<T>;
+    rapidjson::Value jsonValue;
     if constexpr (std::is_same_v<ValueT, std::string> || std::is_same_v<ValueT, std::string_view>) {
-        rapidjson::Value stringValue(
+        jsonValue.SetString(
             value.data(),
             static_cast<rapidjson::SizeType>(value.size()),
             allocator
         );
-        val->PushBack(stringValue, allocator);
     }
     else if constexpr (std::is_same_v<ValueT, bool>) {
-        rapidjson::Value jsonValue;
         jsonValue.SetBool(value);
-        val->PushBack(jsonValue, allocator);
     }
     else if constexpr (std::is_integral_v<ValueT> && std::is_signed_v<ValueT>) {
-        rapidjson::Value jsonValue;
         jsonValue.SetInt64(static_cast<std::int64_t>(value));
-        val->PushBack(jsonValue, allocator);
     }
     else if constexpr (std::is_integral_v<ValueT> && std::is_unsigned_v<ValueT>) {
-        rapidjson::Value jsonValue;
         jsonValue.SetUint64(static_cast<std::uint64_t>(value));
-        val->PushBack(jsonValue, allocator);
     }
     else if constexpr (std::is_floating_point_v<ValueT>) {
-        rapidjson::Value jsonValue;
         jsonValue.SetDouble(static_cast<double>(value));
-        val->PushBack(jsonValue, allocator);
     }
     else if constexpr (std::is_same_v<ValueT, std::complex<double>>) {
-        rapidjson::Value jsonValue;
         setComplex(&jsonValue, value, allocator);
-        val->PushBack(jsonValue, allocator);
+    }
+    else if constexpr (std::is_same_v<ValueT, rapidjson::Value>) {
+        jsonValue.CopyFrom(value, allocator);
     }
     else {
-        val->PushBack(value, allocator);
+        jsonValue = rapidjson::Value(value);
     }
+    return jsonValue;
+}
+
+template <typename T>
+void appendArrayValue(rapidjson::Value* val, T const& value, rapidjson::Document::AllocatorType& allocator) {
+    assert(val->IsArray());
+    auto jsonValue = makeArrayValue(value, allocator);
+    val->PushBack(jsonValue, allocator);
 }
 
 template<std::ranges::viewable_range R>
 void insertArray(rapidjson::Value* val, R const& values, rapidjson::Document::AllocatorType& allocator) {
-    setEmptyArray(val);
+    if constexpr (std::ranges::sized_range<R const>) {
+        auto const size = std::ranges::size(values);
+        if (size > std::numeric_limits<rapidjson::SizeType>::max()) {
+            throw std::length_error("Array exceeds RapidJSON's maximum size");
+        }
+    }
+    if (!val->IsArray()) {
+        val->SetArray();
+    }
+    if constexpr (std::ranges::sized_range<R const>) {
+        auto const size = std::ranges::size(values);
+        val->Reserve(static_cast<rapidjson::SizeType>(size), allocator);
+    }
+    rapidjson::SizeType index = 0;
     for (auto const& v : values) {
-        appendArrayValue(val, v, allocator);
+        if (index == std::numeric_limits<rapidjson::SizeType>::max()) {
+            throw std::length_error("Array exceeds RapidJSON's maximum size");
+        }
+        auto jsonValue = makeArrayValue(v, allocator);
+        if (index < val->Size()) {
+            (*val)[index].Swap(jsonValue);
+        }
+        else {
+            val->PushBack(jsonValue, allocator);
+        }
+        ++index;
+    }
+    if (index < val->Size()) {
+        val->Erase(val->Begin() + index, val->End());
     }
 }
 

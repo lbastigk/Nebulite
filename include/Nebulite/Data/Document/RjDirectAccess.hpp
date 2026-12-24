@@ -64,6 +64,16 @@ consteval bool isSimpleValue() {
     return IsVariantAlternative<T, SimpleValue>::value;
 }
 
+/**
+ * @brief Converts a simple value to the requested type.
+ * @tparam NewType The type to convert to.
+ * @param simpleValue The value to convert.
+ * @return The converted value, or std::nullopt if conversion fails.
+ * @throws std::bad_variant_access if the variant is valueless.
+ * @throws std::bad_alloc if a conversion allocating a string fails.
+ * @throws std::length_error if a resulting string exceeds its maximum size.
+ * @throws Any exception propagated by a user-defined conversion.
+ */
 template <typename NewType>
 std::optional<NewType> convertSimpleValue(SimpleValue const& simpleValue);
 
@@ -71,6 +81,8 @@ std::optional<NewType> convertSimpleValue(SimpleValue const& simpleValue);
  * @brief Getting a simple value from a rapidjson value, using the right type stored in the document.
  * @param val Pointer to the rapidjson value to get the value from.
  * @return An optional SimpleValue containing the value if successful, or std::nullopt if the type is unsupported.
+ * @throws std::bad_alloc if copying a string fails.
+ * @throws std::length_error if the string exceeds its maximum size.
  */
 std::optional<SimpleValue> getSimpleValue(rapidjson::Value const* val);
 
@@ -80,6 +92,8 @@ std::optional<SimpleValue> getSimpleValue(rapidjson::Value const* val);
  * @param key The key to traverse in the document to find the value.
  * @param doc The rapidjson document to search within.
  * @return An optional SimpleValue containing the value if successful, or std::nullopt if the type is unsupported.
+ * @throws std::bad_alloc if copying a string fails.
+ * @throws std::length_error if the string exceeds its maximum size.
  */
 template<typename RjValType>
 std::optional<SimpleValue> getSimpleValue(std::string_view key, RjValType& doc);
@@ -93,6 +107,7 @@ std::optional<SimpleValue> getSimpleValue(std::string_view key, RjValType& doc);
  * @param defaultValue The default value to return if the key is not found.
  * @param val The rapidjson value to search within.
  * @return The retrieved value or the default value.
+ * @throws Any exception propagated by conversion to T, including allocation or stream-construction failures.
  */
 template <typename T> requires (std::is_trivially_copyable_v<T>)
 T get(std::string_view key, T defaultValue, rapidjson::Value& val);
@@ -103,6 +118,7 @@ T get(std::string_view key, T defaultValue, rapidjson::Value& val);
  * @param defaultValue The default value to return if the key is not found.
  * @param val The rapidjson value to search within.
  * @return The retrieved value or the default value.
+ * @throws Any exception propagated by conversion to T or copying the default value.
  */
 template <typename T> requires (!std::is_trivially_copyable_v<T>)
 T get(std::string_view key, T const& defaultValue, rapidjson::Value& val);
@@ -116,6 +132,8 @@ T get(std::string_view key, T const& defaultValue, rapidjson::Value& val);
  * @param val The rapidjson value to modify.
  * @param allocator The allocator to use for creating new rapidjson values.
  * @return true if the value was set successfully, false otherwise.
+ * @throws std::bad_alloc if RapidJSON lazily creates its base allocator and allocation fails.
+ * @throws Any exception propagated by conversion of the value.
  */
 template <typename T> requires (std::is_trivially_copyable_v<T>)
 bool set(std::string_view key, T value, rapidjson::Value& val, rapidjson::Document::AllocatorType& allocator);
@@ -129,6 +147,9 @@ bool set(std::string_view key, T value, rapidjson::Value& val, rapidjson::Docume
  * @param val The rapidjson value to modify.
  * @param allocator The allocator to use for creating new rapidjson values.
  * @return true if the value was set successfully, false otherwise.
+ * @throws std::bad_alloc if RapidJSON lazily creates its base allocator and allocation fails.
+ * @throws Any exception propagated by conversion of the value, including
+ *         std::bad_variant_access if a SimpleValue is valueless.
  */
 template <typename T> requires (!std::is_trivially_copyable_v<T>)
 bool set(std::string_view key, T const& value, rapidjson::Value& val, rapidjson::Document::AllocatorType& allocator);
@@ -138,6 +159,7 @@ bool set(std::string_view key, T const& value, rapidjson::Value& val, rapidjson:
  * @param val The rapidjson value to modify.
  * @param value The complex number to store.
  * @param allocator The allocator to use for creating object members.
+ * @throws std::bad_alloc if RapidJSON lazily creates its base allocator and allocation fails.
  */
 void setComplex(rapidjson::Value* val, std::complex<double> const& value, rapidjson::Document::AllocatorType& allocator);
 
@@ -148,6 +170,7 @@ void setComplex(rapidjson::Value* val, std::complex<double> const& value, rapidj
  * @brief Ensures that a rapidjson value is an array.
  * @param val The rapidjson value to modify.
  * @param allocator The allocator to use when moving the value into the array.
+ * @throws std::bad_alloc if RapidJSON lazily creates its base allocator and allocation fails.
  */
 void ensureArray(rapidjson::Value* val, rapidjson::Document::AllocatorType& allocator);
 
@@ -158,11 +181,25 @@ void ensureArray(rapidjson::Value* val, rapidjson::Document::AllocatorType& allo
 void setEmptyArray(rapidjson::Value* val);
 
 /**
+ * @brief Converts a value for insertion into a rapidjson array.
+ * @tparam T The type of the value to convert.
+ * @param value The value to convert.
+ * @param allocator The allocator to use for the resulting value.
+ * @return The converted rapidjson value.
+ * @throws std::bad_alloc if RapidJSON lazily creates its base allocator and allocation fails.
+ * @throws Any exception propagated by a user-defined conversion of the value.
+ */
+template <typename T>
+rapidjson::Value makeArrayValue(T const& value, rapidjson::Document::AllocatorType& allocator);
+
+/**
  * @brief Appends a given value to a rapidjson array.
  * @tparam T The type of the value to append.
  * @param val The rapidjson value to modify (must be an array!).
  * @param value The value to append.
  * @param allocator The allocator to use when adding the value to the array.
+ * @throws std::bad_alloc if RapidJSON lazily creates its base allocator and allocation fails.
+ * @throws Any exception propagated by a user-defined conversion of the value.
  */
 template <typename T>
 void appendArrayValue(rapidjson::Value* val, T const& value, rapidjson::Document::AllocatorType& allocator);
@@ -170,10 +207,15 @@ void appendArrayValue(rapidjson::Value* val, T const& value, rapidjson::Document
 /**
  * @brief Replaces a value with an array containing the supplied range.
  * @details Any existing value is discarded, including an existing array.
+ *          The input range must not refer to values within the destination.
  * @tparam R The type of the range to insert.
  * @param val The rapidjson value to replace.
  * @param values The values to insert into the new array.
  * @param allocator The allocator to use when adding values to the array.
+ * @throws std::length_error if the range exceeds RapidJSON's maximum array size.
+ * @throws std::bad_alloc if RapidJSON lazily creates its base allocator and allocation fails.
+ * @throws Any exception propagated by range operations or value conversion.
+ * @note If an exception occurs during iteration, the destination may be partially modified.
  */
 template<std::ranges::viewable_range R>
 void insertArray(rapidjson::Value* val, R const& values, rapidjson::Document::AllocatorType& allocator);
@@ -186,6 +228,9 @@ void insertArray(rapidjson::Value* val, R const& values, rapidjson::Document::Al
  * @param val The rapidjson value to append to.
  * @param values The values to append to the array.
  * @param allocator The allocator to use when adding values to the array.
+ * @throws std::bad_alloc if RapidJSON lazily creates its base allocator and allocation fails.
+ * @throws Any exception propagated by range operations or value conversion.
+ * @note If an exception occurs during iteration, the destination may be partially modified.
  */
 template<std::ranges::viewable_range R>
 void appendArray(rapidjson::Value* val, R const& values, rapidjson::Document::AllocatorType& allocator);
@@ -202,6 +247,7 @@ enum class ArrayInsertion : bool {
  * @param source The value to append.
  * @param allocator The allocator to use when adding the value to the array.
  * @param insertion The type of insertion to perform.
+ * @throws std::bad_alloc if RapidJSON lazily creates its base allocator and allocation fails.
  */
 void appendArray(rapidjson::Value* destination, rapidjson::Value* source, rapidjson::Document::AllocatorType& allocator, ArrayInsertion insertion = ArrayInsertion::extend);
 
@@ -214,6 +260,9 @@ void appendArray(rapidjson::Value* destination, rapidjson::Value* source, rapidj
  * @param jsonValue The rapidjson value to convert.
  * @param result The variable to store the result of.
  * @param defaultValue The default value to use if conversion fails.
+ * @throws std::bad_alloc if string allocation fails.
+ * @throws std::length_error if a resulting string exceeds its maximum size.
+ * @throws Any exception propagated by a conversion specialization or assignment to T.
  */
 template <typename T> requires (!std::is_trivially_copyable_v<T>)
 void convertFromJsonValue(rapidjson::Value const& jsonValue, T& result, T const& defaultValue = T());
@@ -224,6 +273,8 @@ void convertFromJsonValue(rapidjson::Value const& jsonValue, T& result, T const&
  * @param jsonValue The rapidjson value to convert.
  * @param result The variable to store the result of.
  * @param defaultValue The default value to use if conversion fails.
+ * @throws std::bad_alloc if constructing a string stream fails.
+ * @throws Any exception propagated by stream construction or a conversion specialization.
  */
 template <typename T> requires std::is_trivially_copyable_v<T>
 void convertFromJsonValue(rapidjson::Value const& jsonValue, T& result, T defaultValue = T());
@@ -234,6 +285,9 @@ void convertFromJsonValue(rapidjson::Value const& jsonValue, T& result, T defaul
  * @param data The variable to convert.
  * @param jsonValue The rapidjson value to store the result.
  * @param allocator The allocator to use for creating new rapidjson values.
+ * @throws std::bad_alloc if RapidJSON lazily creates its base allocator and allocation fails.
+ * @throws std::bad_variant_access if a SimpleValue is valueless.
+ * @throws Any exception propagated by a conversion specialization.
  */
 template <typename T> requires (!std::is_trivially_copyable_v<T>)
 void convertToJsonValue(T const& data, rapidjson::Value& jsonValue, rapidjson::Document::AllocatorType& allocator);
@@ -244,6 +298,8 @@ void convertToJsonValue(T const& data, rapidjson::Value& jsonValue, rapidjson::D
  * @param data The variable to convert.
  * @param jsonValue The rapidjson value to store the result.
  * @param allocator The allocator to use for creating new rapidjson values.
+ * @throws std::bad_alloc if RapidJSON lazily creates its base allocator and allocation fails.
+ * @throws Any exception propagated by a conversion specialization.
  */
 template <typename T> requires std::is_trivially_copyable_v<T>
 void convertToJsonValue(T data, rapidjson::Value& jsonValue, rapidjson::Document::AllocatorType& allocator);
@@ -288,6 +344,7 @@ TraverseResult traverseToParent(std::string_view keyStr, rapidjson::Value& root)
  * @return A pointer to the found or created rapidjson value.
  *         Note that the returned value may be nullptr if the given key is invalid
  *         (e.g., trying to index into a non-array or using a malformed index).
+ * @throws std::bad_alloc if RapidJSON lazily creates its base allocator and allocation fails.
  */
 rapidjson::Value* ensurePath(std::string_view key, rapidjson::Value& val, rapidjson::Document::AllocatorType& allocator);
 
@@ -309,21 +366,40 @@ enum class SerializationType : bool {
  * @param doc The rapidjson document to serialize.
  * @param type Type of serialization. Defaults to pretty printing.
  * @return The serialized JSON string.
+ * @throws std::bad_alloc if a C++ allocation fails while sorting or serializing.
+ * @throws std::length_error if a string or container exceeds its maximum size.
  */
 std::string serialize(rapidjson::Document const& doc, SerializationType type = SerializationType::pretty);
 
+/**
+ * @brief Serializes a rapidjson value to a string.
+ * @param val The rapidjson value to serialize.
+ * @param type Type of serialization. Defaults to pretty printing.
+ * @return The serialized JSON string.
+ * @throws std::bad_alloc if a C++ allocation fails while sorting or serializing.
+ * @throws std::length_error if a string or container exceeds its maximum size.
+ */
 std::string serialize(rapidjson::Value const& val, SerializationType type = SerializationType::pretty);
 
 /**
  * @brief Deserializes a JSON string into a rapidjson document.
  * @param doc The rapidjson document to populate.
- * @param serialOrLink The JSON string to deserialize.
+ * @param serialOrLink The JSON string or document path to deserialize.
+ * @throws std::bad_alloc if a C++ allocation fails.
+ * @throws std::filesystem::filesystem_error if filesystem inspection of a path fails.
+ * @throws std::system_error if locking the document cache fails.
+ * @throws Any exception propagated by document loading, caching, or error reporting.
  */
 void deserialize(rapidjson::Document& doc, std::string_view serialOrLink);
 
 /**
  * @brief Deserializes a JSON string into a rapidjson document.
  * @details Only use if the given string is guaranteed to be a valid JSON string!
+ * @param doc The rapidjson document to populate.
+ * @param json The JSON string to deserialize.
+ * @throws std::bad_alloc if a C++ allocation fails during parsing or error reporting.
+ * @throws Any exception propagated by error reporting.
+ * @note Parse errors are logged rather than thrown; the input check is an assertion.
  */
 void deserializeFromJson(rapidjson::Document& doc, std::string_view json);
 
@@ -335,20 +411,16 @@ void deserializeFromJson(rapidjson::Document& doc, std::string_view json);
  * @param value The rapidjson value to sort.
  * @param allocator The allocator to use for creating new rapidjson values.
  * @return A new rapidjson value representing the sorted input.
+ * @throws std::bad_alloc if a C++ allocation fails while copying or sorting.
+ * @throws std::length_error if a string or container exceeds its maximum size.
  */
 rapidjson::Value sortRecursive(rapidjson::Value const& value, rapidjson::Document::AllocatorType& allocator);
-
-/**
- * @brief Strips comments from a JSONC string for a JSON-compatible output.
- * @param jsonc The JSONC string to process.
- * @return The JSON-compatible string.
- */
-std::string stripComments(std::string_view jsonc);
 
 /**
  * @brief Checks if a string is in JSON or JSONC format.
  * @param str The string to check.
  * @return true if the string is JSON or JSONC, false otherwise.
+ * @throws std::bad_alloc if a C++ allocation fails while parsing.
  */
 bool isJsonOrJsonc(std::string_view str);
 
@@ -382,6 +454,8 @@ bool isValidKey(std::string_view key);
  *         - For objects, returns member names.
  *         - For arrays, returns indices in bracket notation (e.g., "[0]", "[1]", ...).
  *         - For any other type, returns an empty vector.
+ * @throws std::bad_alloc if allocating the result fails.
+ * @throws std::length_error if a string or container exceeds its maximum size.
  */
 std::vector<std::string> listAvailableMembers(rapidjson::Value const& val);
 
