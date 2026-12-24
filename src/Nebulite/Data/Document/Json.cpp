@@ -23,6 +23,7 @@
 
 // External
 #include <rapidjson/document.h>
+#include <rapidjson/rapidjson.h>
 
 // Nebulite
 #include "Nebulite/Data/Document/Json.hpp"
@@ -479,21 +480,26 @@ void Json::setEmptyArray(std::string_view const key) {
 }
 
 void Json::insertArray(std::string_view const key, Json const& values, std::string_view const valuesKey){
+    rapidjson::Document staged(rapidjson::kArrayType);
+    {
+        std::scoped_lock const sourceLock(values.mtx);
+        values.flush(valuesKey);
+        auto* const source = RjDirectAccess::ensurePath(valuesKey, values.doc, values.doc.GetAllocator());
+        if (source == nullptr) {
+            throw std::runtime_error("Failed to create or access path: " + std::string(valuesKey));
+        }
+        RjDirectAccess::appendArray(&staged, source, staged.GetAllocator());
+    }
+
     std::scoped_lock const lockGuard(mtx);
     helperNonConstVar++;
     flush(key);
-    setEmptyArray(key);
-    auto* existingValue = RjDirectAccess::ensurePath(key, doc, doc.GetAllocator());
+    auto* const existingValue = RjDirectAccess::ensurePath(key, doc, doc.GetAllocator());
     if (existingValue == nullptr) {
         throw std::runtime_error("Failed to create or access path: " + std::string(key));
     }
-
-    auto* toAppend = RjDirectAccess::ensurePath(valuesKey, values.doc, values.doc.GetAllocator());
-    if (toAppend == nullptr) {
-        throw std::runtime_error("Failed to create or access path: " + std::string(key));
-    }
-
-    RjDirectAccess::appendArray(existingValue, toAppend, doc.GetAllocator());
+    RjDirectAccess::insertArray(existingValue, staged.GetArray(), doc.GetAllocator());
+    cache.deleteEntry(key);
     synchronizeChildren(key);
 }
 

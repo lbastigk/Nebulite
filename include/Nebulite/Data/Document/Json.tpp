@@ -80,7 +80,7 @@ void Json::insertArray(std::string_view const key, R const& values) {
         if (value == nullptr) {
             throw std::runtime_error("Failed to create or access path: " + std::string(key));
         }
-        value->CopyFrom(staged, doc.GetAllocator());
+        RjDirectAccess::insertArray(value, staged.GetArray(), doc.GetAllocator());
         cache.deleteEntry(key);
         synchronizeChildren(key);
     } else {
