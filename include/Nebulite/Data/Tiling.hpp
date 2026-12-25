@@ -6,6 +6,7 @@
 
 // Standard library
 #include <cstdint> // NOLINT
+#include <memory>
 #include <ranges>
 #include <vector>
 
@@ -13,6 +14,7 @@
 #include <SDL3/SDL_render.h>
 
 // Nebulite
+#include "Nebulite/Core/RenderObject.hpp"
 #include "Nebulite/Data/Batch.hpp"
 #include "Nebulite/Math/Coordinates.hpp"
 #include "Nebulite/Math/Vec2.hpp"
@@ -83,14 +85,14 @@ public:
      * @brief Moves all objects in the tile to the provided destination vector and clears the tile's batches.
      * @param destination The vector to move the objects to. Objects will be moved (not copied) and the tile's batches will be cleared.
      */
-    void moveObjects(std::vector<Core::RenderObject*>& destination);
+    void moveObjects(std::vector<std::unique_ptr<Core::RenderObject>>& destination);
 
     /**
      * @brief Inserts an object into the first batch that has an estimated cost less than or equal to the batchCostGoal.
-     * @param toAppend The object to add
+     * @param toAppend The owned object to add; moved from only if insertion succeeds.
      * @return True if a batch was found (object inserted), false if no batch was found (object not inserted)
      */
-    bool insertIfCostGoalMatches(Core::RenderObject* toAppend);
+    bool insertIfCostGoalMatches(std::unique_ptr<Core::RenderObject>& toAppend);
 
     /**
      * @brief Updates all objects of this tile
@@ -99,7 +101,7 @@ public:
      * @param tilingInfo The pixel height/width of each tile
      * @param coordinate The coordinate of this tile
      */
-    void update(std::vector<Core::RenderObject*>& toMove, std::vector<Core::RenderObject*>& toDelete, TilingInformation const& tilingInfo, TileCoordinate const& coordinate);
+    void update(std::vector<std::unique_ptr<Core::RenderObject>>& toMove, std::vector<std::unique_ptr<Core::RenderObject>>& toDelete, TilingInformation const& tilingInfo, TileCoordinate const& coordinate);
 
     /**
      * @brief Renders the tile to the screen utilizing a pre-rendered texture

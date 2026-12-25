@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint> // NOLINT
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -89,7 +90,7 @@ void Environment::deserialize(std::string const& serialOrLink, Data::TilingInfor
 //------------------------------------------
 // Object Management
 
-void Environment::append(RenderObject* toAppend, Data::TilingInformation const& tilingInformation, std::uint8_t  const layer) {
+void Environment::append(std::unique_ptr<RenderObject> toAppend, Data::TilingInformation const& tilingInformation, std::uint8_t const layer) {
     // Add domain id to map
     indexToIdMap[indexCounter] = toAppend->getId();
     indexCounter++;
@@ -98,9 +99,10 @@ void Environment::append(RenderObject* toAppend, Data::TilingInformation const& 
         if (toAppend->estimateComputationalCost() != 0) {
             capture.log.println("Warning: Appending object with non-zero computational cost to background layer, which isn't updated. Consider moving the object to a higher layer so its rulesets are properly executed.");
         }
-        roc[0].append(toAppend, tilingInformation);
+        roc[0].append(std::move(toAppend), tilingInformation);
+        return;
     }
-    roc[layer].append(toAppend, tilingInformation);
+    roc[layer].append(std::move(toAppend), tilingInformation);
 }
 
 void Environment::updateObjects(std::vector<Data::TileCoordinate> const& tiles, Data::TilingInformation const& tilingInformation, Data::RendererProcessor& rendererProcessor) {

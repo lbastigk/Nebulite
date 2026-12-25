@@ -1,0 +1,42 @@
+# Background and invalid layers must each insert exactly once into layer 0.
+spawn ./Resources/Renderobjects/standard.jsonc|set layer 0|set posX 200|set posY 200
+spawn ./Resources/Renderobjects/standard.jsonc|set layer 255|set posX 300|set posY 200
+spawn ./Resources/Renderobjects/standard.jsonc|set posX 200|set posY 200
+wait 1
+
+fetch-container
+eval nop {global:renderer.environment.debug.container.objectCount.total|assert equals int 3}
+eval nop {global:renderer.environment.debug.container.objectCount.layer[0].total|assert equals int 2}
+eval nop {global:renderer.environment.debug.container.objectCount.layer[1].total|assert equals int 1}
+
+# Moving an object must preserve its ownership and updated position.
+selected-object get 3
+selected-object parse set posX 500
+wait 2
+fetch-container
+eval nop {global:renderer.environment.debug.container.objectCount.total|assert equals int 3}
+selected-object get 3
+selected-object parse eval nop {self:posX|assert equals int 500}
+
+# Deletion removes the foreground object without affecting the background objects.
+selected-object parse delete
+wait 3
+fetch-container
+eval nop {global:renderer.environment.debug.container.objectCount.total|assert equals int 2}
+
+# Deload clears the remaining objects, including the background layer.
+env deload
+wait 3
+fetch-container
+eval nop {global:renderer.environment.debug.container.objectCount.total|assert equals int 0}
+
+# Loaded background objects must also be owned and cleared on deload.
+env load Resources/Levels/gravity.jsonc
+wait 1
+fetch-container
+eval nop {global:renderer.environment.debug.container.objectCount.layer[0].total|assert equals int 3}
+env deload
+wait 2
+fetch-container
+eval nop {global:renderer.environment.debug.container.objectCount.total|assert equals int 0}
+exit

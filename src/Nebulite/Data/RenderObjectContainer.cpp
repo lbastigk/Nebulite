@@ -2,10 +2,9 @@
 // Includes
 
 // Standard library
-#include <algorithm>
 #include <cstddef>
 #include <cstdint> // NOLINT
-#include <iterator>
+#include <memory>
 #include <ranges>
 #include <stdexcept>
 #include <string>
@@ -77,9 +76,9 @@ void RenderObjectContainer::deserialize(std::string const& serialOrLink, TilingI
                 str = roSerial.value();
             }
 
-            auto* ro = new Core::RenderObject(capture);
+            auto ro = std::make_unique<Core::RenderObject>(capture);
             ro->deserialize(str);
-            append(ro, tilingInformation);
+            append(std::move(ro), tilingInformation);
         }
     }
 }
@@ -87,7 +86,7 @@ void RenderObjectContainer::deserialize(std::string const& serialOrLink, TilingI
 //------------------------------------------
 // Pipeline
 
-void RenderObjectContainer::append(Core::RenderObject* toAppend, TilingInformation const& tilingInformation) {
+void RenderObjectContainer::append(std::unique_ptr<Core::RenderObject> toAppend, TilingInformation const& tilingInformation) {
     auto const pos = getTilePos(toAppend->getPosition(), tilingInformation);
 
     // Try to insert into an existing batch
@@ -97,7 +96,7 @@ void RenderObjectContainer::append(Core::RenderObject* toAppend, TilingInformati
 
     // No existing batch could accept the object, so create a new one
     Batch newBatch;
-    newBatch.push(toAppend);
+    newBatch.push(std::move(toAppend));
     objectContainer[pos].appendBatch(std::move(newBatch));
 }
 
@@ -109,12 +108,7 @@ void RenderObjectContainer::update(std::vector<TileCoordinate> const& viewport, 
     // This way, any invokes previously send are safe to never access any deleted memory
 
     // Finalize deletion of objects in purgatory
-    if (!deletionProcess.purgatory.empty()) {
-        for (auto const& ptr : deletionProcess.purgatory) {
-            delete ptr;
-        }
-        deletionProcess.purgatory.clear();
-    }
+    deletionProcess.purgatory.clear();
 
     // Move trash into purgatory
     deletionProcess.purgatory.swap(deletionProcess.trash);
@@ -156,8 +150,8 @@ void RenderObjectContainer::update(std::vector<TileCoordinate> const& viewport, 
     }
 
     // Objects to move to new tile positions
-    for (auto* const obj : reinsertionProcess.queue) {
-        append(obj, tilingInformation);
+    for (auto& obj : reinsertionProcess.queue) {
+        append(std::move(obj), tilingInformation);
     }
     reinsertionProcess.queue.clear();
 }
@@ -172,7 +166,7 @@ Core::RenderObject* RenderObjectContainer::getObjectFromId(std::size_t const dom
         for (auto const& objects : tile.getBatchedObjects()) {
             for (auto const& object : objects) {
                 if (object->getId() == domainId) {
-                    return object;
+                    return object.get();
                 }
             }
         }
@@ -182,20 +176,17 @@ Core::RenderObject* RenderObjectContainer::getObjectFromId(std::size_t const dom
 
 void RenderObjectContainer::reinsertAllObjects(TilingInformation const& tilingInformation) {
     // Collect all objects
-    std::vector<Core::RenderObject*> toReinsert;
-    for (auto const& tile : std::views::values(objectContainer)) {
-        for (auto const& objects : tile.getBatchedObjects()) {
-            // Collect all objects from the batch
-            std::ranges::copy(objects.begin(), objects.end(), std::back_inserter(toReinsert));
-        }
+    std::vector<std::unique_ptr<Core::RenderObject>> toReinsert;
+    for (auto& tile : std::views::values(objectContainer)) {
+        tile.moveObjects(toReinsert);
     }
 
     // Fully reset container
     objectContainer.clear();
 
     // Reinsert
-    for (auto const& ptr : toReinsert) {
-        append(ptr, tilingInformation);
+    for (auto& ptr : toReinsert) {
+        append(std::move(ptr), tilingInformation);
     }
 }
 

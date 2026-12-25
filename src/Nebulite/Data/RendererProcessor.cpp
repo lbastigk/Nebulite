@@ -4,10 +4,12 @@
 // Standard library
 #include <cstddef>
 #include <exception>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <ranges>
 #include <string>
+#include <utility>
 #include <vector>
 
 // Nebulite
@@ -76,21 +78,21 @@ void RendererProcessor::batchWorkerFunc(DispatcherWorkspace const& workspace){
     // Process
     // We update each object and check if it needs to be moved or deleted
     // Every batch worker has potential objects to move or delete
-    std::vector<Core::RenderObject*> toMove;
-    std::vector<Core::RenderObject*> toDelete;
+    std::vector<std::unique_ptr<Core::RenderObject>> toMove;
+    std::vector<std::unique_ptr<Core::RenderObject>> toDelete;
 
     workspace.work->update(toMove, toDelete, workspace.tilingInformation, workspace.pos);
 
     // All objects to move are collected in queue
-    for (auto* ptr : toMove) {
+    for (auto& ptr : toMove) {
         std::scoped_lock const lock(workspace.reinsertionProcess->reinsertMutex);
-        workspace.reinsertionProcess->queue.push_back(ptr);
+        workspace.reinsertionProcess->queue.push_back(std::move(ptr));
     }
 
     // All objects to delete are collected in trash
-    for (auto* ptr : toDelete) {
+    for (auto& ptr : toDelete) {
         std::scoped_lock const lock(workspace.deletionProcess->deleteMutex);
-        workspace.deletionProcess->trash.push_back(ptr);
+        workspace.deletionProcess->trash.push_back(std::move(ptr));
     }
 }
 

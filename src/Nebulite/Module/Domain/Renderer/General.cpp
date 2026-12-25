@@ -9,8 +9,10 @@
 #include <filesystem>
 #include <functional>
 #include <iostream>
+#include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // External
@@ -79,12 +81,12 @@ Constants::Event General::spawn(Utility::Args::SegmentedStringView const& args) 
         std::string const linkOrObject = args.recombineSubspan(1);
 
         // Create object with link to globalspace
-        auto* ro = new Core::RenderObject(domain.capture);
+        auto ro = std::make_unique<Core::RenderObject>(domain.capture);
         ro->deserialize(linkOrObject);
 
         // Append to renderer.
         // Renderer manages the RenderObjects lifetime
-        domain.append(ro);
+        domain.append(std::move(ro));
     } else {
         domain.capture.error.println("No RenderObject name provided!");
         return Constants::StandardCapture::Warning::Functional::tooFewArgs(domain.capture);

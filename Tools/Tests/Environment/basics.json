@@ -5,5 +5,12 @@
             "cout": [],
             "cerr": []
         }
+    },
+    {
+        "command": "task TaskFiles/Tests/Environment/objectOwnership.nebs",
+        "expected": {
+            "cout": [],
+            "cerr": []
+        }
     }
 ]

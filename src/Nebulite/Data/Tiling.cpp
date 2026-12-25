@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <iterator>
+#include <memory>
 #include <utility>
 #include <vector>
 
@@ -43,7 +44,7 @@ void Tile::appendBatch(Batch&& batch) {
     batches.push_back(std::move(batch));
 }
 
-void Tile::moveObjects(std::vector<Core::RenderObject*>& destination) {
+void Tile::moveObjects(std::vector<std::unique_ptr<Core::RenderObject>>& destination) {
     std::ranges::for_each(
         batches,
         [&](auto& batch) {
@@ -54,7 +55,7 @@ void Tile::moveObjects(std::vector<Core::RenderObject*>& destination) {
     batches.clear();
 }
 
-bool Tile::insertIfCostGoalMatches(Core::RenderObject* toAppend) {
+bool Tile::insertIfCostGoalMatches(std::unique_ptr<Core::RenderObject>& toAppend) {
     auto const it = std::ranges::find_if(
         batches.begin(),
         batches.end(),
@@ -70,43 +71,40 @@ bool Tile::insertIfCostGoalMatches(Core::RenderObject* toAppend) {
         }
     );
     if (it != batches.end()) {
-        it->push(toAppend);
+        it->push(std::move(toAppend));
         deleteTexture();
         return true;
     }
     return false;
 }
 
-void Tile::update(std::vector<Core::RenderObject*>& toMove, std::vector<Core::RenderObject*>& toDelete, TilingInformation const& tilingInfo, TileCoordinate const& coordinate) {
+void Tile::update(std::vector<std::unique_ptr<Core::RenderObject>>& toMove, std::vector<std::unique_ptr<Core::RenderObject>>& toDelete, TilingInformation const& tilingInfo, TileCoordinate const& coordinate) {
     for (auto& batch : batches) {
         std::vector<Core::RenderObject*> toMoveLocal;
         std::vector<Core::RenderObject*> toDeleteLocal;
 
-        for (auto* obj : batch.objects) {
+        for (auto const& obj : batch.objects) {
             if ( auto const event = obj->update(); event != Constants::Event::success) {
                 Global::instance().notifyEvent(event);
             }
             if (!obj->flag.deleteFromScene) {
                 if (RenderObjectContainer::getTilePos(obj->getPosition(), tilingInfo) != coordinate) {
-                    toMoveLocal.push_back(obj);
+                    toMoveLocal.push_back(obj.get());
                 }
             } else {
-                toDeleteLocal.push_back(obj);
+                toDeleteLocal.push_back(obj.get());
             }
         }
 
         for (auto* ptr : toMoveLocal) {
-            batch.removeObject(ptr);
+            toMove.push_back(batch.removeObject(ptr));
         }
         for (auto* ptr : toDeleteLocal) {
-            batch.removeObject(ptr);
+            toDelete.push_back(batch.removeObject(ptr));
         }
         if (!toMoveLocal.empty() || !toDeleteLocal.empty()) {
             deleteTexture();
         }
-
-        std::ranges::move(toMoveLocal.begin(), toMoveLocal.end(), std::back_inserter(toMove));
-        std::ranges::move(toDeleteLocal.begin(), toDeleteLocal.end(), std::back_inserter(toDelete));
         batch.updateCost();
     }
 }

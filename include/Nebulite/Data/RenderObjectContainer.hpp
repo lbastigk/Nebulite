@@ -12,6 +12,7 @@
 // Standard library
 #include <cstddef>
 #include <functional>
+#include <memory>
 #include <string>
 
 // External
@@ -74,10 +75,10 @@ public:
     /**
      * @brief Appends a RenderObject to the container.
      *        Places it in the appropriate tile and batches it through cost-estimation.
-     * @param toAppend Pointer to the RenderObject to append.
+     * @param toAppend Ownership of the RenderObject to append.
      * @param tilingInformation Width and height of each tile
      */
-    void append(Core::RenderObject* toAppend, TilingInformation const& tilingInformation);
+    void append(std::unique_ptr<Core::RenderObject> toAppend, TilingInformation const& tilingInformation);
 
     /**
      * @brief Reinserts all objects into the container.

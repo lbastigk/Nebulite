@@ -8,6 +8,7 @@
 #include <cstdint> // NOLINT
 #include <cstdlib>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <random>
 #include <ranges>
@@ -416,8 +417,8 @@ std::vector<Data::TileCoordinate> Renderer::visibleTiles() const {
 void Renderer::onViewport(Environment::Layer const layer, auto&& function) {
     for (auto const& [tile, coordinate] : env.viewport(visibleTiles(), layer)) {
         for (auto const& objects : tile->getBatchedObjects()) {
-            for (auto* obj : objects) {
-                function(obj);
+            for (auto const& obj : objects) {
+                function(obj.get());
             }
         }
     }
@@ -606,12 +607,13 @@ bool Renderer::timeToRender() {
     return fps.controlTimer.dtProjected() >= adjustedTarget;
 }
 
-void Renderer::append(RenderObject* toAppend) {
+void Renderer::append(std::unique_ptr<RenderObject> toAppend) {
     // Append to environment, based on layer
+    auto const layer = toAppend->getLayer();
     env.append(
-        toAppend,
+        std::move(toAppend),
         tilingInformation(),
-        toAppend->getLayer()
+        layer
     );
 }
 

@@ -8,6 +8,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint> // NOLINT
+#include <memory>
 #include <optional>
 #include <ranges>
 #include <string>
@@ -147,11 +148,11 @@ public:
 
     /**
      * @brief Appends a new RenderObject to the specified layer of the environment.
-     * @param toAppend Pointer to the RenderObject to append.
+     * @param toAppend Ownership of the RenderObject to append.
      * @param tilingInformation Width and height of each tile
      * @param layer Layer index to append the object to (default is 0).
      */
-    void append(RenderObject* toAppend, Data::TilingInformation const& tilingInformation, std::uint8_t layer = 0);
+    void append(std::unique_ptr<RenderObject> toAppend, Data::TilingInformation const& tilingInformation, std::uint8_t layer = 0);
 
     /**
      * @brief Updates the environment's state.

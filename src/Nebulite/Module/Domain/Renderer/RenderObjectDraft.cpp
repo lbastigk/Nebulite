@@ -2,8 +2,10 @@
 // Includes
 
 // Standard library
+#include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 
 // Nebulite
 #include "Nebulite/Constants/Event.hpp"
@@ -32,9 +34,9 @@ Constants::Event RenderObjectDraft::draftSpawn() {
     // Make a copy of the draft's serialized data
     // Create a new RenderObject on the heap and append it to the renderer
     std::string const serial = draft.get(domain.capture).serialize();
-    auto* newObj = new Core::RenderObject(domain.capture);
+    auto newObj = std::make_unique<Core::RenderObject>(domain.capture);
     newObj->deserialize(serial);
-    domain.append(newObj);
+    domain.append(std::move(newObj));
     return Constants::Event::success;
 }
 

@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint> // NOLINT
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -150,9 +151,9 @@ public:
      *          - Appends the RenderObject to the environment.
      *          - Loads its texture
      *          - updates the rolling random number generator.
-     * @param toAppend Pointer to the RenderObject to append.
+     * @param toAppend Ownership of the RenderObject to append.
      */
-    void append(RenderObject* toAppend);
+    void append(std::unique_ptr<RenderObject> toAppend);
 
     /**
      * @brief Reinserts all objects into the rendering pipeline.

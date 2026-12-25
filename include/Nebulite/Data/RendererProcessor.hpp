@@ -8,6 +8,7 @@
 #include <array>
 #include <atomic>
 #include <cstddef> // NOLINT
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <vector>
@@ -40,7 +41,7 @@ namespace Nebulite::Data {
  *        - Reinsert into the correct tile and batch
  */
 struct ReinsertionProcess {
-    std::vector<Core::RenderObject*> queue;
+    std::vector<std::unique_ptr<Core::RenderObject>> queue;
     std::mutex reinsertMutex;
 };
 
@@ -60,8 +61,8 @@ struct ReinsertionProcess {
  *        Or new mechanisms that require a 2-step deletion.
  */
 struct DeletionProcess {
-    std::vector<Core::RenderObject*> trash; // Moving objects, marking for deletion
-    std::vector<Core::RenderObject*> purgatory; // Deleted each frame
+    std::vector<std::unique_ptr<Core::RenderObject>> trash;
+    std::vector<std::unique_ptr<Core::RenderObject>> purgatory;
     std::mutex deleteMutex; // Threadsafe insertion into trash
 };
 
