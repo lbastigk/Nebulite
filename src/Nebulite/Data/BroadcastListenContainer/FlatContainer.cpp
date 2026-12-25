@@ -106,12 +106,13 @@ auto rotate(R&& r, double percent) {
     }
 
     double normalized = std::fmod(percent, 1.0);
-    if (normalized < 0)
+    if (normalized < 0) {
         normalized += 1.0;
+    }
 
-    std::size_t const offset =
-        size == 0 ? 0 :
-        static_cast<std::size_t>(
+    std::size_t const offset = size == 0
+        ? 0
+        : static_cast<std::size_t>(
             std::floor(normalized * static_cast<double>(size))
         ) % size;
 

@@ -132,8 +132,9 @@ void InputMapping::processMappings() {
         // Process each mapping
         int triggerCount = 0;
         for(auto const& [key, type] : {entry.slotA, entry.slotB, entry.slotC}) {
-            if (key.empty())
+            if (key.empty()) {
                 continue;
+            }
             switch (type) {
                 case Association::Action::current:
                     triggerCount += moduleScope.get<int>(Renderer::Input::Key::keyboardCurrent.addMember(key)).value_or(0);

@@ -158,21 +158,21 @@ int sdlModifierToRmlModifier(std::uint32_t const modifier) {
     int result = 0;
 
     // Flags are seen as unsigned but guaranteed to be >= 0, so we can or them together
-
-    if (modifier & SDL_KMOD_ALT)
+    if (modifier & SDL_KMOD_ALT) {
         result |= Rml::Input::KM_ALT; // NOLINT
-
-    if (modifier & SDL_KMOD_CAPS)
+    }
+    if (modifier & SDL_KMOD_CAPS) {
         result |= Rml::Input::KM_CAPSLOCK; // NOLINT
-
-    if (modifier & SDL_KMOD_CTRL)
+    }
+    if (modifier & SDL_KMOD_CTRL) {
         result |= Rml::Input::KM_CTRL; // NOLINT
-
-    if (modifier & SDL_KMOD_GUI)
+    }
+    if (modifier & SDL_KMOD_GUI) {
         result |= Rml::Input::KM_META; // NOLINT
-
-    if (modifier & SDL_KMOD_SHIFT)
+    }
+    if (modifier & SDL_KMOD_SHIFT) {
         result |= Rml::Input::KM_SHIFT; // NOLINT
+    }
 
     return result;
 }
@@ -303,8 +303,9 @@ bool Interface::isTextInputFocused() const {
         if (Rml::String const tag = el->GetTagName(); tag == "input" || tag == "textarea"){
             // Optional: check type="text"
             if (tag == "input"){
-                if (Rml::Variant const* type = el->GetAttribute("type"); type && type->Get<Rml::String>() != "text")
+                if (Rml::Variant const* type = el->GetAttribute("type"); type && type->Get<Rml::String>() != "text") {
                     return false;
+                }
             }
             return true;
         }

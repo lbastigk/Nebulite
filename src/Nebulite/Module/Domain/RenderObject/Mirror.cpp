@@ -35,15 +35,17 @@ Constants::Event Mirror::updateHook() {
 // Available Functions
 
 Constants::Event Mirror::mirrorOnce() {
-    if (auto const event = setupMirrorKey(); event != Constants::Event::success)
+    if (auto const event = setupMirrorKey(); event != Constants::Event::success) {
         return event;
+    }
     mirrorOnceEnabled = true;
     return Constants::Event::success;
 }
 
 Constants::Event Mirror::mirrorOn() {
-    if (auto const event = setupMirrorKey(); event != Constants::Event::success)
+    if (auto const event = setupMirrorKey(); event != Constants::Event::success) {
         return event;
+    }
     mirrorEnabled = true;
     return Constants::Event::success;
 }

@@ -55,10 +55,12 @@ TaskQueueResult TaskQueue::resolve(Interaction::Context& ctx, Interaction::Conte
         while (!tasks.list.empty()) {
             // Check stop conditions on each iteration,
             // as they might have changed during parsing
-            if (fullResult.encounteredCriticalResult && !recover)
+            if (fullResult.encounteredCriticalResult && !recover) {
                 break;
-            if (state.waitCounter > 0)
+            }
+            if (state.waitCounter > 0) {
                 return fullResult;
+            }
 
             // Resolve and remove from list
             auto argStr = std::move(tasks.list.front());
@@ -71,10 +73,13 @@ TaskQueueResult TaskQueue::resolve(Interaction::Context& ctx, Interaction::Conte
         for (auto& argStr : tasks.list) {
             // Check stop conditions on each iteration,
             // as they might have changed during parsing
-            if (fullResult.encounteredCriticalResult && !recover)
+            if (fullResult.encounteredCriticalResult && !recover) {
                 break;
-            if (state.waitCounter > 0)
+            }
+
+            if (state.waitCounter > 0) {
                 return fullResult;
+            }
 
             // Resolve, keep in queue
             resolveArgument(argStr, fullResult, settings.callbackName, ctx, ctxScope);

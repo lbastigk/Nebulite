@@ -47,8 +47,9 @@ std::string Time::timeIso8601(Iso8601Format const format, bool const local) {
     }();
 
     // Defensive: if strftime fails, return empty string
-    if (written == 0)
+    if (written == 0) {
         return {};
+    }
 
     // Use the stored maximum length for this format (from isoInfo)
     // and return at most 'written' characters. This avoids using the

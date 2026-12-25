@@ -192,16 +192,18 @@ void Domain::baseDeserialization(std::string const& serialOrLinkWithCommands) {
     //------------------------------------------
     // Domain-Serialization-Piping
     for (auto const& token : tokens) {
-        if (token.empty())
+        if (token.empty()) {
             continue; // Skip empty tokens
+        }
 
         // Legacy: Handle key=value pairs
         std::string callStr;
         if (auto const pos = token.find('='); pos != std::string::npos) {
             // Handle transformation (key=value)
             auto keyAndValue = std::string(token);
-            if (pos != std::string::npos)
+            if (pos != std::string::npos) {
                 keyAndValue[pos] = ' ';
+            }
 
             // New implementation through functioncall
             callStr = std::string(__FUNCTION__) + " set " + keyAndValue;

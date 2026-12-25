@@ -176,8 +176,9 @@ void GlobalSpace::parseCommandLineArguments(int const argc, char const** argv) {
     if (argc > 1) {
         std::ostringstream oss;
         for (int i = 1; i < argc; ++i) {
-            if (i > 1)
+            if (i > 1) {
                 oss << ' ';
+            }
             oss << argv[i];
         }
 

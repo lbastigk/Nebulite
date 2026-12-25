@@ -34,7 +34,7 @@ void assume(bool const condition, MessageArgs&&... args) {
 template <typename T>
 void benchmarkDoNotOptimize(T const& value) noexcept {
 #if defined(__GNUC__) || defined(__clang__)
-    asm volatile("" : : "g"(value) : "memory");
+    asm volatile("" : : "g"(value) : "memory"); // NOLINT(portability-no-assembler)
 #elifdef _MSC_VER
     (void)value;
     _ReadWriteBarrier();

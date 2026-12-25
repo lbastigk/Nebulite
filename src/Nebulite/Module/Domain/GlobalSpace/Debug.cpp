@@ -4,6 +4,7 @@
 // Standard library
 #include <csignal>
 #include <cstddef>
+#include <cstdint> // NOLINT
 #include <cstdlib>
 #include <exception>
 #include <ios>
@@ -112,8 +113,8 @@ void getMemoryUsageMegaBytes(double& virtualMemMegaBytes, double& residentMemMeg
     std::string startTime;
 
     // the two fields we want
-    unsigned long vsize{};
-    long rss{};
+    std::uint64_t vsize{};
+    std::int64_t rss{};
 
     statStream >> pid >> comm >> state >> ppid >> pgrp >> session >> ttyNr
         >> tpgid >> flags >> minflt >> cminflt >> majflt >> cmajflt

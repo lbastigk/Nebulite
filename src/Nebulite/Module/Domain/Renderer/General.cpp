@@ -123,10 +123,12 @@ Constants::Event General::setFps(int const argc, char const** argv) const {
         fps = static_cast<uint16_t>(fpsSigned);
 
         // Constrain fps to reasonable values
-        if (fpsSigned < 1)
+        if (fpsSigned < 1) {
             fps = 1;
-        if (fpsSigned > 10000)
+        }
+        if (fpsSigned > 10000) {
             fps = 10000;
+        }
     }
     domain.setTargetFps(fps);
     return Constants::Event::success;

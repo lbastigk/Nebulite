@@ -75,8 +75,9 @@ void Input::mapKeyNames() {
             std::ranges::for_each(keyName, [](char& ch) {
                 auto const uch = static_cast<unsigned char>(ch);
                 ch = static_cast<char>(std::tolower(uch));
-                if (ch == ' ')
+                if (ch == ' ') {
                     ch = '_';
+                }
             });
 
             // Don't add if there are special chars in Nebulite::Constants::keyName
@@ -161,10 +162,13 @@ void Input::writeCurrentAndDeltaInputs() {
             keyboardState.prevKey[scancode] = currentPressed;
 
             int delta = 0;
-            if (currentPressed && !prevPressed)
+            if (currentPressed && !prevPressed) {
                 delta = 1;
-            else if (!currentPressed && prevPressed)
+            }
+
+            else if (!currentPressed && prevPressed) {
                 delta = -1;
+            }
 
             *keyboardState.currentKey[scancode] = static_cast<double>(currentPressed);
             *keyboardState.deltaKey[scancode] = static_cast<double>(delta);

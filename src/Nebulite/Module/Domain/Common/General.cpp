@@ -171,9 +171,15 @@ Constants::Event General::forFuncProgress(Utility::Args::SegmentedStringView con
             std::cout << "[";
             auto const pos = static_cast<size_t>(barWidth * progress);
             for (std::size_t barIdx = 0; barIdx < barWidth; ++barIdx) {
-                if (barIdx < pos) std::cout << "=";
-                else if (barIdx == pos) std::cout << ">";
-                else std::cout << " ";
+                if (barIdx < pos) {
+                    std::cout << "=";
+                }
+                else if (barIdx == pos) {
+                    std::cout << ">";
+                }
+                else {
+                    std::cout << " ";
+                }
             }
             std::cout << "] " << static_cast<int>(progress * 100.0) << " %\r";
             std::cout.flush();

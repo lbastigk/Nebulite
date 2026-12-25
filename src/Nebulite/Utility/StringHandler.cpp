@@ -43,8 +43,9 @@ std::string createPaddedTable(std::vector<std::string> const& words, std::size_t
 }
 
 std::string replaceAll(std::string_view const target, std::string_view const toReplace, std::string_view const replacer) {
-    if (toReplace.empty())
+    if (toReplace.empty()) {
         return std::string(target);
+    }
     return target
         | std::views::split(toReplace)
         | std::views::join_with(replacer)
