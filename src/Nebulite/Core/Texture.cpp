@@ -44,8 +44,8 @@ SDL_Texture* copySdlTexture(SDL_Texture* source, SDL_Renderer* renderer, Utility
     auto* const currentTarget = SDL_GetRenderTarget(renderer);
 
     // Query
-    float fw = 0.0f;
-    float fh = 0.0f;
+    float fw = 0.0F;
+    float fh = 0.0F;
     if (!SDL_GetTextureSize(source, &fw, &fh)) {
         capture.error.println("Failed to query texture: ", SDL_GetError());
         return nullptr;

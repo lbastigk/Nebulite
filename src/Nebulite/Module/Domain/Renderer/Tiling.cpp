@@ -112,12 +112,12 @@ namespace Nebulite::Module::Domain::Renderer {
 
             // Render current tile pos using ImGui
             auto const w = moduleScope.get<float>(Constants::KeyNames::Renderer::dispResXWindow).value_or(0.0);
-            ImGui::SetNextWindowPos(ImVec2(w - 5.0f, 5.0f), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
-            ImGui::SetNextWindowBgAlpha(0.35f);
+            ImGui::SetNextWindowPos(ImVec2(w - 5.0F, 5.0F), ImGuiCond_Always, ImVec2(1.0F, 0.0F));
+            ImGui::SetNextWindowBgAlpha(0.35F);
 
             // Make the window tighter: small padding and item spacing
-            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(6.0f, 2.0f));
-            ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(4.0f, 2.0f));
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(6.0F, 2.0F));
+            ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(4.0F, 2.0F));
 
             static auto constexpr flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav; // NOLINT
             ImGui::Begin(

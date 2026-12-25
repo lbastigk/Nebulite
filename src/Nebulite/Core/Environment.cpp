@@ -178,7 +178,7 @@ void Environment::purgeObjects() {
 
 size_t Environment::getObjectCount() const {
     return std::ranges::fold_left(
-        roc, 0u,
+        roc, 0U,
         [](std::size_t const acc, Data::RenderObjectContainer const& container) {
             return acc + container.getObjectCount();
         }

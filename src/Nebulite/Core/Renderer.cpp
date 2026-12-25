@@ -137,42 +137,42 @@ void Renderer::initImgui() {
     auto& style = ImGui::GetStyle();
 
     // Rounding
-    style.WindowRounding = 0.0f;
-    style.ChildRounding = 0.0f;
-    style.FrameRounding = 0.0f;
-    style.PopupRounding = 0.0f;
-    style.ScrollbarRounding = 0.0f;
-    style.GrabRounding = 0.0f;
+    style.WindowRounding = 0.0F;
+    style.ChildRounding = 0.0F;
+    style.FrameRounding = 0.0F;
+    style.PopupRounding = 0.0F;
+    style.ScrollbarRounding = 0.0F;
+    style.GrabRounding = 0.0F;
 
     // Borders
-    style.WindowBorderSize = 1.0f;
-    style.FrameBorderSize = 1.0f;
-    style.TabBorderSize = 1.0f;
+    style.WindowBorderSize = 1.0F;
+    style.FrameBorderSize = 1.0F;
+    style.TabBorderSize = 1.0F;
 
     // Spacing and padding: compact, consistent with retro UI
-    style.WindowPadding = ImVec2(6.0f, 6.0f);
-    style.FramePadding = ImVec2(6.0f, 2.0f);
-    style.ItemSpacing = ImVec2(6.0f, 4.0f);
-    style.ItemInnerSpacing = ImVec2(4.0f, 4.0f);
-    style.CellPadding = ImVec2(4.0f, 4.0f);
-    style.GrabMinSize = 8.0f;
+    style.WindowPadding = ImVec2(6.0F, 6.0F);
+    style.FramePadding = ImVec2(6.0F, 2.0F);
+    style.ItemSpacing = ImVec2(6.0F, 4.0F);
+    style.ItemInnerSpacing = ImVec2(4.0F, 4.0F);
+    style.CellPadding = ImVec2(4.0F, 4.0F);
+    style.GrabMinSize = 8.0F;
 
     // Disable antialiasing for pixel-perfect rendering
     style.AntiAliasedLines = false;
     style.AntiAliasedFill  = false;
 
     // Scaling
-    float const fullScale = static_cast<float>(windowScale) * 0.6f; // adjust to taste
+    float const fullScale = static_cast<float>(windowScale) * 0.6F; // adjust to taste
     style.FontScaleDpi = fullScale;
 
     // Color palette: dark backgrounds, warm accent for UI (tweak hex to taste)
-    auto constexpr layer0  = ImVec4(0.05f, 0.07f, 0.10f, 1.00f); // deep navy
-    auto constexpr layer1  = ImVec4(0.10f, 0.13f, 0.16f, 1.00f); // slightly lighter
-    auto constexpr accent  = ImVec4(0.92f, 0.70f, 0.16f, 1.00f); // golden accent
-    auto constexpr accent2 = ImVec4(0.48f, 0.86f, 1.00f, 1.00f); // cyan for highlights
-    auto constexpr textCol = ImVec4(0.92f, 0.92f, 0.92f, 1.00f); // bright text
-    auto constexpr border  = ImVec4(0.18f, 0.20f, 0.22f, 1.00f);
-    auto constexpr button  = ImVec4(0.12f, 0.14f, 0.16f, 1.00f);
+    auto constexpr layer0  = ImVec4(0.05F, 0.07F, 0.10F, 1.00F); // deep navy
+    auto constexpr layer1  = ImVec4(0.10F, 0.13F, 0.16F, 1.00F); // slightly lighter
+    auto constexpr accent  = ImVec4(0.92F, 0.70F, 0.16F, 1.00F); // golden accent
+    auto constexpr accent2 = ImVec4(0.48F, 0.86F, 1.00F, 1.00F); // cyan for highlights
+    auto constexpr textCol = ImVec4(0.92F, 0.92F, 0.92F, 1.00F); // bright text
+    auto constexpr border  = ImVec4(0.18F, 0.20F, 0.22F, 1.00F);
+    auto constexpr button  = ImVec4(0.12F, 0.14F, 0.16F, 1.00F);
 
     auto& colors = style.Colors;
     colors[ImGuiCol_Text]                  = textCol;
@@ -180,16 +180,16 @@ void Renderer::initImgui() {
     colors[ImGuiCol_ChildBg]               = layer1;
     colors[ImGuiCol_PopupBg]               = layer1;
     colors[ImGuiCol_Border]                = border;
-    colors[ImGuiCol_FrameBg]               = ImVec4(0.08f, 0.10f, 0.13f, 1.00f);
-    colors[ImGuiCol_FrameBgHovered]        = ImVec4(0.16f, 0.18f, 0.20f, 1.00f);
-    colors[ImGuiCol_FrameBgActive]         = ImVec4(0.22f, 0.24f, 0.26f, 1.00f);
+    colors[ImGuiCol_FrameBg]               = ImVec4(0.08F, 0.10F, 0.13F, 1.00F);
+    colors[ImGuiCol_FrameBgHovered]        = ImVec4(0.16F, 0.18F, 0.20F, 1.00F);
+    colors[ImGuiCol_FrameBgActive]         = ImVec4(0.22F, 0.24F, 0.26F, 1.00F);
     colors[ImGuiCol_Button]                = button;
     colors[ImGuiCol_ButtonHovered]         = accent2;
     colors[ImGuiCol_ButtonActive]          = accent;
     colors[ImGuiCol_Header]                = button;
     colors[ImGuiCol_HeaderHovered]         = accent2;
     colors[ImGuiCol_HeaderActive]          = accent;
-    colors[ImGuiCol_Separator]             = ImVec4(0.14f, 0.16f, 0.18f, 1.00f);
+    colors[ImGuiCol_Separator]             = ImVec4(0.14F, 0.16F, 0.18F, 1.00F);
     colors[ImGuiCol_ResizeGrip]            = button;
     colors[ImGuiCol_Tab]                   = button;
     colors[ImGuiCol_TabHovered]            = accent2;
@@ -401,7 +401,7 @@ std::vector<Data::TileCoordinate> Renderer::visibleTiles() const {
     auto [wCount, hCount] = getTileCount();
 
     std::vector<Data::TileCoordinate> tiles;
-    tiles.reserve(static_cast<size_t>(wCount)*static_cast<size_t>(hCount)*4u); // small fixed neighborhood
+    tiles.reserve(static_cast<size_t>(wCount)*static_cast<size_t>(hCount)*4U); // small fixed neighborhood
     for (auto const dX : std::views::iota(-wCount, wCount+1)) {
         for (auto const dY : std::views::iota(-hCount, hCount+1)) {
             tiles.emplace_back(
@@ -445,12 +445,12 @@ void Renderer::renderInit() const {
 }
 
 void Renderer::renderFps() const {
-    ImGui::SetNextWindowPos(ImVec2(5.0f, 5.0f), ImGuiCond_Always);
-    ImGui::SetNextWindowBgAlpha(0.35f);
+    ImGui::SetNextWindowPos(ImVec2(5.0F, 5.0F), ImGuiCond_Always);
+    ImGui::SetNextWindowBgAlpha(0.35F);
 
     // Make the window tighter: small padding and item spacing
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(6.0f, 2.0f));
-    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(4.0f, 2.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(6.0F, 2.0F));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(4.0F, 2.0F));
 
     auto flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav; // NOLINT
 
@@ -555,7 +555,7 @@ void Renderer::render() {
     ImGui::Render();
     SDL_SetRenderScale(renderer, imguiRenderScale, imguiRenderScale);
     ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), renderer);
-    SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+    SDL_SetRenderScale(renderer, 1.0F, 1.0F);
 
     // Present frame
     SDL_RenderPresent(renderer);

@@ -64,7 +64,7 @@ void Complex::bindTransformations() {
     bindTransformation(&Complex::complexAbs, complexAbsName, complexAbsDesc);
     bindTransformation(&Complex::complexArg, complexArgName, complexArgDesc);
     bindTransformation(&Complex::complexToString, complexToStringName, complexToStringDesc);
-    bindTransformation(&Complex::formatComplexNumberString, formatComplexNumberStringName,formatComplexNumberStringDesc);
+    bindTransformation(&Complex::formatComplexNumberString, formatComplexNumberStringName, formatComplexNumberStringDesc);
 }
 
 bool Complex::numberToComplex(Data::JsonScope& jsonDoc){
@@ -117,7 +117,7 @@ bool Complex::formatComplexNumberString(Utility::Args::SegmentedStringView const
         std::stod(std::string(split.value().im))
     };
     auto const formatter = Interaction::Logic::Formatter::readFormatter(args[1]);
-    jsonDoc.set(rootKey, complexFormatter(num,formatter));
+    jsonDoc.set(rootKey, complexFormatter(num, formatter));
     return true;
 }
 

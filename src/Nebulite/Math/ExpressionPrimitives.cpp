@@ -176,9 +176,9 @@ std::uint64_t seed2(double a, double b) {
     if (b<0) b = abs(b) * 125.5;
 
     std::uint64_t seed = static_cast<uint64_t>(a * 73856093) ^ static_cast<uint64_t>(b * 19349663);
-    seed = (seed ^ seed >> 30u) * 0xbf58476d1ce4e5b9;
-    seed = (seed ^ seed >> 27u) * 0x94d049bb133111eb;
-    seed = seed ^ seed >> 31u;
+    seed = (seed ^ seed >> 30U) * 0xbf58476d1ce4e5b9;
+    seed = (seed ^ seed >> 27U) * 0x94d049bb133111eb;
+    seed = seed ^ seed >> 31U;
     return seed;
 }
 
@@ -188,9 +188,9 @@ std::uint64_t seed3(double a, double b, double c) {
     if (c<0) c = abs(c) * 125.5;
 
     std::uint64_t seed = static_cast<uint64_t>(a * 73856093) ^ static_cast<uint64_t>(b * 19349663) ^ static_cast<uint64_t>(c * 83492791);
-    seed = (seed ^ seed >> 30u) * 0xbf58476d1ce4e5b9;
-    seed = (seed ^ seed >> 27u) * 0x94d049bb133111eb;
-    seed = seed ^ seed >> 31u;
+    seed = (seed ^ seed >> 30U) * 0xbf58476d1ce4e5b9;
+    seed = (seed ^ seed >> 27U) * 0x94d049bb133111eb;
+    seed = seed ^ seed >> 31U;
     return  seed;
 }
 

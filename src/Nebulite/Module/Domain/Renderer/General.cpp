@@ -260,7 +260,7 @@ std::string base64Encode(std::uint8_t const* data, std::size_t const len) {
     std::uint64_t val = 0;
     int valB = -6;
     for (std::size_t i = 0; i < len; i++) {
-        val = (val << 8u) + data[i];
+        val = (val << 8U) + data[i];
         valB += 8;
         while (valB >= 0) {
             // NOLINTNEXTLINE

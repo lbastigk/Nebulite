@@ -62,7 +62,7 @@ Constants::Event Debug::mouseScale(Utility::Args::SegmentedStringView const& arg
     }
 
     auto const scaleFactor = args.tryGetAs<float>(1);
-    if (!scaleFactor.has_value() || scaleFactor.value() <= 0.0f) {
+    if (!scaleFactor.has_value() || scaleFactor.value() <= 0.0F) {
         return Constants::StandardCapture::Warning::Functional::invalidArgument(domain.capture);
     }
 
@@ -79,7 +79,7 @@ Constants::Event Debug::renderScale(Utility::Args::SegmentedStringView const& ar
     }
 
     auto const scaleFactor = args.tryGetAs<float>(1);
-    if (!scaleFactor.has_value() || scaleFactor.value() <= 0.0f) {
+    if (!scaleFactor.has_value() || scaleFactor.value() <= 0.0F) {
         return Constants::StandardCapture::Warning::Functional::invalidArgument(domain.capture);
     }
 

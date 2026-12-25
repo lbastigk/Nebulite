@@ -111,7 +111,7 @@ void renderDomainViewerHeader(RenderingFlags const& flags, std::array<FieldData,
     if (flags.showCloseButton) {
         ImGui::SameLine();
         // Right-align close button in the available content region
-        float const buttonWidth = ImGui::CalcTextSize("Close").x + ImGui::GetStyle().FramePadding.x * 2.0f;
+        float const buttonWidth = ImGui::CalcTextSize("Close").x + ImGui::GetStyle().FramePadding.x * 2.0F;
         float const cursorX = ImGui::GetCursorPosX();
         float const availX = ImGui::GetContentRegionAvail().x;
         ImGui::SetCursorPosX(cursorX + availX - buttonWidth);
@@ -226,22 +226,22 @@ void renderConsoleField(Interaction::Context& ctx, Interaction::ContextScope& ct
         // Console output area
 
         Core::renderChild("ConsoleOutput", [&] {
-            ImGui::PushTextWrapPos(0.0f); // wrap at window/child width
+            ImGui::PushTextWrapPos(0.0F); // wrap at window/child width
             for (auto const& [content, type] : capture.getHistory()){
                 std::string contentFull;
                 switch (type) {
                 case Utility::Io::HistoryLine::Type::info:
-                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, 1.0f)); // white
+                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0F, 1.0F, 1.0F, 1.0F)); // white
                     break;
                 case Utility::Io::HistoryLine::Type::warning:
-                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 165.0f / 265.0f, 0.0f, 1.0f)); // orange
+                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0F, 165.0F / 265.0F, 0.0F, 1.0F)); // orange
                     break;
                 case Utility::Io::HistoryLine::Type::error:
-                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.0f, 0.0f, 1.0f)); // red
+                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0F, 0.0F, 0.0F, 1.0F)); // red
                     break;
                 case Utility::Io::HistoryLine::Type::input:
                     contentFull = "> ";
-                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.9f, 0.9f, 0.9f, 1.0f)); // grey
+                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.9F, 0.9F, 0.9F, 1.0F)); // grey
                     break;
                 default:
                     std::unreachable();
@@ -254,7 +254,7 @@ void renderConsoleField(Interaction::Context& ctx, Interaction::ContextScope& ct
 
             // Auto-scroll
             if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) {
-                ImGui::SetScrollHereY(1.0f);
+                ImGui::SetScrollHereY(1.0F);
             }
         }, ImVec2(0, -ImGui::GetFrameHeightWithSpacing()), ImGuiChildFlags_Borders);
 

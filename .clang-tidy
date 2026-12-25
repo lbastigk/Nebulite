@@ -48,5 +48,3 @@ Checks:
   # To check:
   - '-bugprone-easily-swappable-parameters'
   - '-readability-math-missing-parentheses'
-  - '-readability-redundant-preprocessor'
-  - '-readability-uppercase-literal-suffix'

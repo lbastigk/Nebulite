@@ -518,8 +518,8 @@ private:
     // Scaling
     std::uint8_t windowScale = 1;
     float pixelScale = 1.0;
-    float imguiMouseScale = 1.0f;
-    float imguiRenderScale = 1.0f;
+    float imguiMouseScale = 1.0F;
+    float imguiRenderScale = 1.0F;
 
     // SDL-Related
     SDL_Window* window{};

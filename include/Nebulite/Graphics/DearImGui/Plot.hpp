@@ -82,8 +82,8 @@ void renderPlotData(int columns, std::list<PlotData>& availablePlots);
 
 template<std::size_t N = 256>
 bool expressionInput(std::array<char, N>& buf, Interaction::Logic::Expression& expr, char const* label) {
-    static auto constexpr yellow = ImVec4(1.0f, 1.0f, 0.0f, 1.0f);
-    static auto constexpr red = ImVec4(1.0f, 0.0f, 0.0f, 1.0f);
+    static auto constexpr yellow = ImVec4(1.0F, 1.0F, 0.0F, 1.0F);
+    static auto constexpr red = ImVec4(1.0F, 0.0F, 0.0F, 1.0F);
 
     bool const pushedColour = [&] {
         // Faulty expression

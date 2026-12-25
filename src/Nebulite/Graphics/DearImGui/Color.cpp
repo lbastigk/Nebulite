@@ -19,14 +19,14 @@ ImVec4 splitColorWheel(std::size_t const i, std::size_t const n) {
     ImVec4 color;
     ImGui::ColorConvertHSVtoRGB(
         hue,
-        0.8f, // saturation
-        0.9f, // value
+        0.8F, // saturation
+        0.9F, // value
         color.x,
         color.y,
         color.z
     );
 
-    color.w = 1.0f;
+    color.w = 1.0F;
     return color;
 }
 

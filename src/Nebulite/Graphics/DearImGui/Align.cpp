@@ -25,30 +25,30 @@ void alignWindow(Alignment const& alignment) {
 
     switch (alignment) {
     case Alignment::top:
-        ImGui::SetNextWindowPos(topPos, ImGuiCond_Always, ImVec2(0.0f, 0.0f));
+        ImGui::SetNextWindowPos(topPos, ImGuiCond_Always, ImVec2(0.0F, 0.0F));
         ImGui::SetNextWindowSize(
-            ImVec2(vpSize.x, vpSize.y * 0.5f),
+            ImVec2(vpSize.x, vpSize.y * 0.5F),
             ImGuiCond_Always
         );
         break;
     case Alignment::bottom:
-        ImGui::SetNextWindowPos(bottomPos, ImGuiCond_Always, ImVec2(0.0f, 1.0f));
+        ImGui::SetNextWindowPos(bottomPos, ImGuiCond_Always, ImVec2(0.0F, 1.0F));
         ImGui::SetNextWindowSize(
-            ImVec2(vpSize.x, vpSize.y * 0.5f),
+            ImVec2(vpSize.x, vpSize.y * 0.5F),
             ImGuiCond_Always
         );
         break;
     case Alignment::left:
-        ImGui::SetNextWindowPos(leftPos, ImGuiCond_Always, ImVec2(0.0f, 0.0f));
+        ImGui::SetNextWindowPos(leftPos, ImGuiCond_Always, ImVec2(0.0F, 0.0F));
         ImGui::SetNextWindowSize(
-            ImVec2(vpSize.x * 0.5f, vpSize.y),
+            ImVec2(vpSize.x * 0.5F, vpSize.y),
             ImGuiCond_Always
         );
         break;
     case Alignment::right:
-        ImGui::SetNextWindowPos(rightPos, ImGuiCond_Always, ImVec2(1.0f, 0.0f));
+        ImGui::SetNextWindowPos(rightPos, ImGuiCond_Always, ImVec2(1.0F, 0.0F));
         ImGui::SetNextWindowSize(
-            ImVec2(vpSize.x * 0.5f, vpSize.y),
+            ImVec2(vpSize.x * 0.5F, vpSize.y),
             ImGuiCond_Always
         );
         break;
@@ -60,8 +60,8 @@ void alignWindow(Alignment const& alignment) {
 }
 
 void setCursorPosXForRightAlignedButton(char const* buttonLabel) {
-    float const buttonWidth = ImGui::CalcTextSize(buttonLabel).x + ImGui::GetStyle().FramePadding.x * 2.0f;
-    float const scrollbarWidth = ImGui::GetScrollMaxY() > 0.0f ? ImGui::GetStyle().ScrollbarSize : 0.0f;
+    float const buttonWidth = ImGui::CalcTextSize(buttonLabel).x + ImGui::GetStyle().FramePadding.x * 2.0F;
+    float const scrollbarWidth = ImGui::GetScrollMaxY() > 0.0F ? ImGui::GetStyle().ScrollbarSize : 0.0F;
     ImGui::SetCursorPosX(ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x - buttonWidth - scrollbarWidth);
 }
 

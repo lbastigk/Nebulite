@@ -22,9 +22,9 @@ namespace Nebulite::Utility::Convert::Bits {
 std::size_t constexpr reverse(std::size_t input, std::size_t const bitCount) {
     std::size_t result = 0;
     for (std::size_t i = 0; i < bitCount; ++i) {
-        result <<= 1u;
-        result |= input & 1u;
-        input >>= 1u;
+        result <<= 1U;
+        result |= input & 1U;
+        input >>= 1U;
     }
     return result;
 }
