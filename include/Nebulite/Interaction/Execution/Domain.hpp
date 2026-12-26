@@ -161,10 +161,10 @@ concept HasKeyGroup = requires {
 };
 
 template<typename T>
-concept HasDomainRootScopeKeyGroup = requires{
+concept HasDomainRootScopeKeyGroup = requires {
     typename T::Key;                // nested Key type exists
     { T::Key::getScope() };         // Key::getScope() exists (now it's likely that Key inherits from KeyGroup.
-    { T::Key::useOutsideScope()};   // Some KeyGroups force us to pick the scope
+    requires T::Key::requiresExternalScope();
 };
 
 // Checking directly if Key inherits from KeyGroup would be more complex, so we ignore it for now...
@@ -328,7 +328,7 @@ public:
      * @brief Derives the scope for a DomainModule based on the DomainType and DomainModuleType.
      * @details The scope is derived based on the following rules:
      *          1.) If the DomainType is the base Domain class, the scope is either dummy or the full scope
-     *              of the domain based on the presence of the KeyGroup and the useOutsideScope flag.
+     *              of the domain based on the presence of the KeyGroup and the requiresExternalScope flag.
      *          2.) The presence of a KeyGroup struct derived from Data::KeyGroup sets the scope
      *          3.) If none of the above applies, a dummy scope is shared (no workspace)
      * @tparam DomainType The type of Domain used

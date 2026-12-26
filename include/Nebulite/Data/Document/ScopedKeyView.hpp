@@ -84,12 +84,14 @@ public:
     /**
      * @brief Create a ScopedKeyView from a compile-time fixed string with an optional scope prefix.
      * @tparam RequiredScope A compile-time fixed string representing the required scope prefix for this key.
-     *                       If empty, the keys scope is arbitrary and assumed to be at the root of the JsonScope.
+     *                       If no fixed string is provided, the key is relative to the JsonScope.
+     *                       An empty fixed string instead requires the document root.
+     *                       External-value markers must first be resolved by the caller.
      * @tparam T A type that can be converted to std::string_view, representing the key string within the scope.
      * @param keyInScope The key string within the scope, which can be a string literal or any type convertible to std::string_view.
      * @return A ScopedKeyView instance with the appropriate scope and key string.
      */
-    template <OptionalFixedString RequiredScope, typename T>
+    template <OptionalFixedString RequiredScope, typename T> requires (!RequiredScope.requiresExternalValue())
     static ScopedKeyView consteval createFromOptionalFixedString(T const& keyInScope) noexcept {
         if constexpr (!RequiredScope.hasValue()) {
             // no scope provided

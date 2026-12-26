@@ -22,7 +22,7 @@ public:
     /**
      * @brief The entire scope is unknown at compile time, but to be used at a given root.
      */
-    static auto constexpr domainRootScope = FixedStringState::forceOutsideDefinition;
+    static auto constexpr domainRootScope = FixedStringState::externalValueRequired;
 };
 } // namespace Nebulite::Data
 #endif // NEBULITE_DATA_DOCUMENT_SCOPEPATTERN_HPP

@@ -13,19 +13,23 @@
 //------------------------------------------
 namespace Nebulite::Data {
 /**
- * @brief A template-parameter-friendly string, with nullopt-like capability
- * @tparam N Size of the string
- * @tparam ForceOutsideDefinition Useful if you want to force the definition of the string outside the struct.
- *                                The idea is that, sometimes, we don't know the exact value at compile time,
- *                                so outer processes shall deduct the value based on what they know.
+ * @brief A template-parameter-friendly fixed string with absent and external-value states.
+ * @details A fixed string (including an empty string), no value, and an external
+ *          value are distinct states. Both non-fixed states return false from
+ *          hasValue(); requiresExternalValue() distinguishes the external state.
+ *          The external state is a marker: this type does not store or resolve
+ *          the value supplied by the caller.
+ * @tparam N Size of the string including its terminating null character, or 0
+ *           for an absent or externally supplied value.
+ * @tparam RequiresExternalValue Whether the value must be supplied by the caller.
  */
-template <std::size_t N, bool ForceOutsideDefinition = false>
+template <std::size_t N, bool RequiresExternalValue = false>
 struct OptionalFixedString {
     std::array<char, std::max(std::size_t{1}, N)> value{};
 
     consteval OptionalFixedString(char const (&str)[std::max(std::size_t{1}, N)]) { // NOLINT
         static_assert(N > 0, "Use the default constructor for empty strings");
-        static_assert(!ForceOutsideDefinition, "Cannot initialize string from literal when ForceOutsideDefinition is true");
+        static_assert(!RequiresExternalValue, "Cannot initialize a string literal when an external value is required");
         for (std::size_t i = 0; i < N; ++i) value[i] = str[i];
     }
 
@@ -33,20 +37,20 @@ struct OptionalFixedString {
         static_assert(N == 0, "Default constructor can only be used for empty strings");
     }
 
-    static std::size_t constexpr length() requires(N > 0 && !ForceOutsideDefinition) {
+    static std::size_t constexpr length() requires(N > 0 && !RequiresExternalValue) {
         return N-1;
     }
 
     static bool constexpr hasValue() {
-        return N > 0 && !ForceOutsideDefinition;
+        return N > 0 && !RequiresExternalValue;
     }
 
-    [[nodiscard]] static bool constexpr hasOutsideDefinition() {
-        return ForceOutsideDefinition;
+    [[nodiscard]] static bool constexpr requiresExternalValue() {
+        return RequiresExternalValue;
     }
 
     // Returns the last character of the string, or '\0' if the string is empty
-    [[nodiscard]] char constexpr back() const requires(N > 0 && !ForceOutsideDefinition) {
+    [[nodiscard]] char constexpr back() const requires(N > 0 && !RequiresExternalValue) {
         if constexpr (N == 1) { // Empty string, return string terminator
             return '\0';
         } else {
@@ -54,11 +58,11 @@ struct OptionalFixedString {
         }
     }
 
-    [[nodiscard]] std::string_view constexpr view() const requires(N > 0 && !ForceOutsideDefinition) {
+    [[nodiscard]] std::string_view constexpr view() const requires(N > 0 && !RequiresExternalValue) {
         return {value.data(), N - 1};
     }
 
-    [[nodiscard]] bool constexpr startsWith(std::string_view str) const noexcept requires(N > 0 && !ForceOutsideDefinition) {
+    [[nodiscard]] bool constexpr startsWith(std::string_view str) const noexcept requires(N > 0 && !RequiresExternalValue) {
         if (str.size() > N - 1) {
             return false;
         }
@@ -84,7 +88,7 @@ OptionalFixedString() -> OptionalFixedString<0>;
 
 namespace FixedStringState {
 static auto constexpr noFixedStringProvided = OptionalFixedString();
-static auto constexpr forceOutsideDefinition = OptionalFixedString<0, true>();
+static auto constexpr externalValueRequired = OptionalFixedString<0, true>();
 } // namespace FixedStringState
 
 } // namespace Nebulite::Data
