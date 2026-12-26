@@ -33,15 +33,15 @@ struct OptionalFixedString {
         static_assert(N == 0, "Default constructor can only be used for empty strings");
     }
 
-    static constexpr std::size_t length() requires(N > 0 && !ForceOutsideDefinition) {
+    static std::size_t constexpr length() requires(N > 0 && !ForceOutsideDefinition) {
         return N-1;
     }
 
-    static constexpr bool hasValue() {
+    static bool constexpr hasValue() {
         return N > 0 && !ForceOutsideDefinition;
     }
 
-    [[nodiscard]] static constexpr bool hasOutsideDefinition() {
+    [[nodiscard]] static bool constexpr hasOutsideDefinition() {
         return ForceOutsideDefinition;
     }
 
@@ -58,7 +58,7 @@ struct OptionalFixedString {
         return {value.data(), N - 1};
     }
 
-    [[nodiscard]] constexpr bool startsWith(std::string_view str) const noexcept requires(N > 0 && !ForceOutsideDefinition) {
+    [[nodiscard]] bool constexpr startsWith(std::string_view str) const noexcept requires(N > 0 && !ForceOutsideDefinition) {
         if (str.size() > N - 1) {
             return false;
         }

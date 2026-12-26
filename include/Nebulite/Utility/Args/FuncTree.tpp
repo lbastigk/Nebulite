@@ -292,7 +292,7 @@ FuncTree<ReturnValue, AdditionalArgs...>::makeFunctionPtr(Func functionPtr) {
 
     // If raw function pointer (free/static)
     if constexpr (std::is_pointer_v<DecayF> && std::is_function_v<std::remove_pointer_t<DecayF>>) {
-        if constexpr (constexpr ShapeClassifier::FunctionShape shape = ShapeClassifier::classifyFunction<DecayF, ReturnValue, AdditionalArgs...>(); shape == ShapeClassifier::FunctionShape::freeLegacyIntChar) {
+        if constexpr (ShapeClassifier::FunctionShape constexpr shape = ShapeClassifier::classifyFunction<DecayF, ReturnValue, AdditionalArgs...>(); shape == ShapeClassifier::FunctionShape::freeLegacyIntChar) {
             return FunctionPtrT(std::in_place_type<typename SupportedFunctions::Legacy::IntChar>,
                                 std::function<ReturnValue(int, char**)>(functionPtr));
         }
@@ -354,7 +354,7 @@ FuncTree<ReturnValue, AdditionalArgs...>::makeFunctionPtr(Obj* objectPtr, MemFun
     using MemDecay = std::decay_t<MemFunc>;
 
     // Choose appropriate variant and wrap with a lambda that invokes member on objectPtr
-    if constexpr (constexpr ShapeClassifier::FunctionShape shape = ShapeClassifier::classifyFunction<MemDecay, ReturnValue, AdditionalArgs...>(); shape == ShapeClassifier::FunctionShape::memberLegacyIntConstChar) {
+    if constexpr (ShapeClassifier::FunctionShape constexpr shape = ShapeClassifier::classifyFunction<MemDecay, ReturnValue, AdditionalArgs...>(); shape == ShapeClassifier::FunctionShape::memberLegacyIntConstChar) {
         return FunctionPtrT(
             std::in_place_type<typename SupportedFunctions::Legacy::IntConstChar>,
             [objectPtr, memberFunctionPtr](int argc, char const** argv) {

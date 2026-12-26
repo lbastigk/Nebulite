@@ -88,7 +88,7 @@ protected:
      * @param str The string_view to check
      * @return true if str is a valid topic name, false otherwise
      */
-    static consteval bool isValidTopic(std::string_view const str) {
+    static bool consteval isValidTopic(std::string_view const str) {
         return str.starts_with("::") && !str.contains(' ');
     }
 

@@ -101,7 +101,7 @@ public:
     /**
      * @brief Standard maximum recursion depth for nested expression evaluations.
      */
-    static constexpr std::size_t standardRecursionDepth = 8;
+    static std::size_t constexpr standardRecursionDepth = 8;
 
     //------------------------------------------
     // Returnable checks

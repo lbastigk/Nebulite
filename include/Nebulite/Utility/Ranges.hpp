@@ -176,7 +176,7 @@ static struct Repeat {
         }
     };
 
-    constexpr auto operator()(std::size_t const n) const {
+    auto constexpr operator()(std::size_t const n) const {
         return Closure{n};
     }
 } constexpr repeat{};

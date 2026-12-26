@@ -46,7 +46,7 @@ C constexpr fromSequence(std::index_sequence<Is...> /*is*/, F&& generator) {
  * @return The generated array
  */
 template<typename T, std::size_t N, typename F>
-constexpr std::array<T, N> array(F&& generator) {
+std::array<T, N> constexpr array(F&& generator) {
     return fromSequence<std::array<T, N>,T>(
         std::make_index_sequence<N>{},
         std::forward<F>(generator)
@@ -61,7 +61,7 @@ constexpr std::array<T, N> array(F&& generator) {
  * @return The generated string
  */
 template<std::size_t N, typename F>
-constexpr std::string string(F&& generator) {
+std::string constexpr string(F&& generator) {
     return fromSequence<std::string, char>(
         std::make_index_sequence<N>{},
         std::forward<F>(generator)
@@ -76,7 +76,7 @@ constexpr std::string string(F&& generator) {
  * @return A 2D array representing the pairing table, where each row contains pairs of indices representing the paired elements for that round.
  */
 template <std::size_t N>
-consteval auto pairingTable() {
+auto consteval pairingTable() {
     static_assert(N % 4 == 0 && N >= 4 && CompileTimeEvaluate::isPowerOfTwo(N/4), "N must be of type 4*n^k for some n >= 1 and k >= 0 to ensure proper pairing and round generation.");
 
     static auto constexpr roundCount = 2*N;

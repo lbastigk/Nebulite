@@ -187,7 +187,7 @@ void Physics::applyCorrection(Interaction::Context const& context, double** slf,
 
 void Physics::drag(Interaction::Context const& context, double** slf, double** /*otr*/, Interaction::GlobalValueCopy const& /*global*/) {
     // Drag coefficient (tunable parameter)
-    static constexpr double dragCoefficient = 0.1;
+    static double constexpr dragCoefficient = 0.1;
 
     // Pre-calculate drag forces before locking
     double const vX = baseVal(slf, Key::physicsVelocityX);

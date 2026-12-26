@@ -33,20 +33,20 @@ class KeyGroup {
     static auto constexpr prefix = Prefix;
 
 public:
-    static consteval auto makeScoped(char const* keyStr) {
+    static auto consteval makeScoped(char const* keyStr) {
         static_assert(!Prefix.hasOutsideDefinition(), "Cannot create scoped keys if the root scope isn't defined at compile time!");
         return ScopedKeyView::createFromOptionalFixedString<Prefix>(keyStr);
     }
 
-    static constexpr auto root() requires (!Prefix.hasOutsideDefinition()) {
+    static auto constexpr root() requires (!Prefix.hasOutsideDefinition()) {
         return ScopedKeyView::createFromOptionalFixedString<Prefix>("");
     }
 
-    static constexpr auto getPrefix() {
+    static auto constexpr getPrefix() {
         return prefix;
     }
 
-    static constexpr auto getScope() {
+    static auto constexpr getScope() {
         if constexpr (Prefix.hasValue()) {
             return Prefix.view();
         } else {

@@ -56,13 +56,13 @@ public:
     explicit constexpr ScopedKeyGenerator(std::string_view const base)
         : base_(base), ops_() {}
 
-    constexpr ScopedKeyGenerator(std::string_view const base, const std::array<OpData, MaxOps>& ops, std::size_t const count)
+    constexpr ScopedKeyGenerator(std::string_view const base, std::array<OpData, MaxOps> const& ops, std::size_t const count)
         : base_(base), ops_(ops), count_(count) {}
 
     // TODO: Use template parameter for index and member (OptionalFixedString), could make it possible to determine final length
 
     // Chain operations at compile-time
-    constexpr ScopedKeyGenerator addMember(std::string_view const member) const {
+    ScopedKeyGenerator constexpr addMember(std::string_view const member) const {
         auto result = *this;
         if (result.count_ < MaxOps) {
             result.ops_[result.count_] = OpData(member);
@@ -74,7 +74,7 @@ public:
         return result;
     }
 
-    constexpr ScopedKeyGenerator addIndex(std::size_t const index) const {
+    ScopedKeyGenerator constexpr addIndex(std::size_t const index) const {
         auto result = *this;
         if (result.count_ < MaxOps) {
             result.ops_[result.count_] = OpData(index);

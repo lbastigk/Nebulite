@@ -60,7 +60,7 @@ using SimpleValue = std::variant<
 >;
 
 template<typename T>
-consteval bool isSimpleValue() {
+bool consteval isSimpleValue() {
     return IsVariantAlternative<T, SimpleValue>::value;
 }
 

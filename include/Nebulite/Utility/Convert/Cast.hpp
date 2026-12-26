@@ -33,7 +33,7 @@ public:
          * @tparam BooleanPolicy Whether to accept exact "true" and "false" inputs. Defaults to allow.
          */
         template<typename NewType, BooleanString BooleanPolicy = BooleanString::allow>
-        static constexpr std::optional<NewType> to(std::string_view const value) {
+        static std::optional<NewType> constexpr to(std::string_view const value) {
             if constexpr (BooleanPolicy == BooleanString::reject) {
                 if (value == "true" || value == "false") return std::nullopt;
             }

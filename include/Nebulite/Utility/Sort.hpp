@@ -37,7 +37,7 @@ public:
             std::string_view{r};
         }
 
-        constexpr bool operator()(L const& lhs, R const& rhs) const {
+        bool constexpr operator()(L const& lhs, R const& rhs) const {
             std::string_view const a{lhs};
             std::string_view const b{rhs};
 
@@ -55,7 +55,7 @@ public:
             std::string_view{r};
         }
 
-        constexpr bool operator()(L const& lhs, R const& rhs) const {
+        bool constexpr operator()(L const& lhs, R const& rhs) const {
             std::string_view const a{lhs};
             std::string_view const b{rhs};
 

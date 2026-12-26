@@ -23,10 +23,10 @@ public:
      * @brief Contains constants for time unit conversions.
      */
     struct Conversion{
-        static constexpr std::uint64_t millisecondsPerSecond = 1000U;
-        static constexpr std::uint64_t millisecondsPerMinute = 60U * millisecondsPerSecond;
-        static constexpr std::uint64_t millisecondsPerHour   = 60U * millisecondsPerMinute;
-        static constexpr std::uint64_t millisecondsPerDay    = 24U * millisecondsPerHour;
+        static std::uint64_t constexpr millisecondsPerSecond = 1000U;
+        static std::uint64_t constexpr millisecondsPerMinute = 60U * millisecondsPerSecond;
+        static std::uint64_t constexpr millisecondsPerHour   = 60U * millisecondsPerMinute;
+        static std::uint64_t constexpr millisecondsPerDay    = 24U * millisecondsPerHour;
     };
 
     /**

@@ -90,13 +90,13 @@ public:
      * @return A ScopedKeyView instance with the appropriate scope and key string.
      */
     template <OptionalFixedString RequiredScope, typename T>
-    static consteval ScopedKeyView createFromOptionalFixedString(T const& keyInScope) noexcept {
+    static ScopedKeyView consteval createFromOptionalFixedString(T const& keyInScope) noexcept {
         if constexpr (!RequiredScope.hasValue()) {
             // no scope provided
             return {std::nullopt, std::string_view(keyInScope)};
         } else {
             // compute length at compile time
-            constexpr std::size_t len = RequiredScope.length();
+            std::size_t constexpr len = RequiredScope.length();
 
             // static assert to ensure scope is valid
             static_assert(len == 0 || RequiredScope.back() == '.', "ScopedKey: The provided scope must be empty or end with a dot ('.')");

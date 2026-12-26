@@ -80,8 +80,8 @@ struct InplaceApplyStages {
     }
 };
 
-inline constexpr InplaceApplyStages inplaceApplyStagesForward{ -2.0 * std::numbers::pi };
-inline constexpr InplaceApplyStages inplaceApplyStagesInverse{ 2.0 * std::numbers::pi };
+inline InplaceApplyStages constexpr inplaceApplyStagesForward{ -2.0 * std::numbers::pi };
+inline InplaceApplyStages constexpr inplaceApplyStagesInverse{ 2.0 * std::numbers::pi };
 
 } // namespace
 

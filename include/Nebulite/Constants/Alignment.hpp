@@ -20,9 +20,9 @@ namespace Nebulite::Constants {
 class Alignment {
 public:
 #ifndef __cpp_lib_hardware_interference_size
-    static constexpr std::size_t simdAlign = 64; // fallback: 64 bytes covers AVX-512/AVX2
+    static std::size_t constexpr simdAlign = 64; // fallback: 64 bytes covers AVX-512/AVX2
 #else // __cpp_lib_hardware_interference_size
-    static constexpr std::size_t simdAlign = std::hardware_destructive_interference_size;
+    static std::size_t constexpr simdAlign = std::hardware_destructive_interference_size;
 #endif // __cpp_lib_hardware_interference_size
 
     static_assert(Utility::CompileTimeEvaluate::isPowerOfTwo(simdAlign), "simdAlign must be a power of two.");

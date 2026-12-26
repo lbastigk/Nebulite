@@ -46,7 +46,7 @@ struct MemberFunctionPointerTraits<R(C::*)(Ps...)> {
     using ReturnType = R;
     using ClassType = C;
     using Params  = std::tuple<Ps...>;
-    static constexpr bool isConst = false;
+    static bool constexpr isConst = false;
 };
 
 template <typename R, typename C, typename... Ps>
@@ -54,7 +54,7 @@ struct MemberFunctionPointerTraits<R(C::*)(Ps...) const> {
     using ReturnType = R;
     using ClassType = C;
     using Params  = std::tuple<Ps...>;
-    static constexpr bool isConst = true;
+    static bool constexpr isConst = true;
 };
 
 // Helper to shorten the if-constexpr chain if both C& and C const& are checked
@@ -67,7 +67,7 @@ static bool constexpr isInvocableWithoutArgs = std::is_invocable_r_v<ReturnValue
 
 // Classify function pointers
 template <typename FunctionPointer, typename ReturnValue, typename... AdditionalArgs>
-static consteval FunctionShape classifyFunctionPtr() {
+static FunctionShape consteval classifyFunctionPtr() {
     using M = std::decay_t<FunctionPointer>;
     using Traits = MemberFunctionPointerTraits<M>;
     using C = Traits::ClassType;
@@ -96,7 +96,7 @@ static consteval FunctionShape classifyFunctionPtr() {
 
 // Classify free/static function pointers
 template <typename FunctionPointer, typename ReturnValue, typename... AdditionalArgs>
-static consteval FunctionShape classifyFreeFunction() {
+static FunctionShape consteval classifyFreeFunction() {
     using F = std::decay_t<FunctionPointer>;
     using ModernArgs = SegmentedStringView;
 
@@ -126,7 +126,7 @@ static consteval FunctionShape classifyFreeFunction() {
 
 // Unified classifier that dispatches based on pointer category
 template <typename FunctionPointer, typename ReturnValue, typename... AdditionalArgs>
-consteval FunctionShape classifyFunction() {
+FunctionShape consteval classifyFunction() {
     if constexpr (std::is_member_function_pointer_v<FunctionPointer>) {
         return classifyFunctionPtr<FunctionPointer, ReturnValue, AdditionalArgs...>();
     } else if constexpr (std::is_pointer_v<FunctionPointer> &&

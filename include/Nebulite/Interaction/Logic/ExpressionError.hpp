@@ -24,7 +24,7 @@ enum class ExpressionError : std::uint8_t {
  * @param error The error to describe.
  * @return A null-terminated static marker.
  */
-[[nodiscard]] constexpr char const* expressionErrorMarker(ExpressionError const error) noexcept {
+[[nodiscard]] char constexpr const* expressionErrorMarker(ExpressionError const error) noexcept {
     switch (error) {
     case ExpressionError::badFormatter: return "[BAD_FORMATTER]";
     case ExpressionError::badExpression: return "[BAD_EXPRESSION]";

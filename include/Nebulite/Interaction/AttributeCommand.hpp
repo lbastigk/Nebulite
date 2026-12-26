@@ -121,7 +121,7 @@ struct FullCommand {
 
 template <Data::OptionalFixedString Trigger>
 class AttributeCommand {
-    static consteval FullCommand<Trigger> addCommand(std::string_view specialization) {
+    static FullCommand<Trigger> consteval addCommand(std::string_view specialization) {
         return {specialization};
     }
 public:

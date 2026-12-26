@@ -42,29 +42,29 @@ public:
             // NOLINTBEGIN
 
             // Fundamental constants
-            static constexpr auto G        = makeScoped("G");        // Gravitational constant (m^3 kg^-1 s^-2)
-            static constexpr auto c        = makeScoped("c");        // Speed of light in vacuum (m/s)
-            static constexpr auto h        = makeScoped("h");        // Planck constant (J·s)
-            static constexpr auto hbar     = makeScoped("hbar");     // Reduced Planck constant (J·s)
-            static constexpr auto kB       = makeScoped("kB");       // Boltzmann constant (J/K)
+            static auto constexpr G        = makeScoped("G");        // Gravitational constant (m^3 kg^-1 s^-2)
+            static auto constexpr c        = makeScoped("c");        // Speed of light in vacuum (m/s)
+            static auto constexpr h        = makeScoped("h");        // Planck constant (J·s)
+            static auto constexpr hbar     = makeScoped("hbar");     // Reduced Planck constant (J·s)
+            static auto constexpr kB       = makeScoped("kB");       // Boltzmann constant (J/K)
 
             // Electromagnetic constants
-            static constexpr auto e        = makeScoped("e");        // Elementary charge (C)
-            static constexpr auto epsilon0 = makeScoped("epsilon0"); // Vacuum permittivity (F/m)
-            static constexpr auto mu0      = makeScoped("mu0");      // Vacuum permeability (N/A^2)
-            static constexpr auto ke       = makeScoped("ke");       // Coulomb constant (N·m^2/C^2)
+            static auto constexpr e        = makeScoped("e");        // Elementary charge (C)
+            static auto constexpr epsilon0 = makeScoped("epsilon0"); // Vacuum permittivity (F/m)
+            static auto constexpr mu0      = makeScoped("mu0");      // Vacuum permeability (N/A^2)
+            static auto constexpr ke       = makeScoped("ke");       // Coulomb constant (N·m^2/C^2)
 
             // Particle masses
-            static constexpr auto me       = makeScoped("me");       // Electron mass (kg)
-            static constexpr auto mp       = makeScoped("mp");       // Proton mass (kg)
-            static constexpr auto mn       = makeScoped("mn");       // Neutron mass (kg)
+            static auto constexpr me       = makeScoped("me");       // Electron mass (kg)
+            static auto constexpr mp       = makeScoped("mp");       // Proton mass (kg)
+            static auto constexpr mn       = makeScoped("mn");       // Neutron mass (kg)
 
             // Thermodynamics / chemistry
-            static constexpr auto NA       = makeScoped("NA");       // Avogadro constant (1/mol)
-            static constexpr auto R        = makeScoped("R");        // Gas constant (J/mol·K)
+            static auto constexpr NA       = makeScoped("NA");       // Avogadro constant (1/mol)
+            static auto constexpr R        = makeScoped("R");        // Gas constant (J/mol·K)
 
             // Earth-related
-            static constexpr auto g        = makeScoped("g");        // Standard gravity (m/s^2)
+            static auto constexpr g        = makeScoped("g");        // Standard gravity (m/s^2)
 
             // NOLINTEND
         };
