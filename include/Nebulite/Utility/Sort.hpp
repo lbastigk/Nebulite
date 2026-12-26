@@ -41,7 +41,7 @@ public:
             std::string_view const a{lhs};
             std::string_view const b{rhs};
 
-            return std::ranges::lexicographical_compare(a, b, [](unsigned char const& x, unsigned char const& y) {
+            return std::ranges::lexicographical_compare(a, b, [](unsigned char const x, unsigned char const y) {
                     return x < y;
                 }
             );

@@ -102,35 +102,35 @@ bool isNumber(std::string_view str);
  * @param str The string to modify
  * @param specialChar The special character to look for.
  */
-void untilSpecialChar(std::string_view& str, char const& specialChar);
+void untilSpecialChar(std::string_view& str, char specialChar);
 
 /**
  * @brief Extracts the substring from the input after a special character is found.
  * @param str The string to modify
  * @param specialChar The special character to look for.
  */
-void afterSpecialChar(std::string_view& str, char const& specialChar);
+void afterSpecialChar(std::string_view& str, char specialChar);
 
 /**
  * @brief Left strips a string of a special character.
  * @param str The string to modify
  * @param specialChar The special character to remove.
  */
-void lStrip(std::string_view& str, char const& specialChar = ' ');
+void lStrip(std::string_view& str, char specialChar = ' ');
 
 /**
  * @brief Right strips a string of a special character.
  * @param str The string to modify
  * @param specialChar The special character to remove.
  */
-void rStrip(std::string_view& str, char const& specialChar = ' ');
+void rStrip(std::string_view& str, char specialChar = ' ');
 
 /**
  * @brief Left and right strips a string of a special character.
  * @param str The string to modify
  * @param specialChar The special character to remove.
  */
-void strip(std::string_view& str, char const& specialChar = ' ');
+void strip(std::string_view& str, char specialChar = ' ');
 
 // [ARGS]
 

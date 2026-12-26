@@ -29,7 +29,7 @@
 namespace Nebulite::Graphics::DearImGui::Console {
 
 size_t findFileSeparatorPositionOrFallback(std::string_view const str) {
-    auto const result = std::ranges::find_last_if(str, [](char const& c) {
+    auto const result = std::ranges::find_last_if(str, [](char const c) {
         return c == Utility::Io::FileManagement::preferredSeparator();
     });
 
@@ -215,7 +215,7 @@ void completionCallback(ImGuiInputTextCallbackData* data, ConsoleState const* st
             Data::Json::SpecialCharacter::dot, // JSON indexing
             Data::Json::SpecialCharacter::arrayClose, // JSON array indexing
         };
-        if (!commonPrefixFound && !toInsert.empty() && !std::ranges::any_of(endCharsToIgnore, [&](char const& c) { return toInsert.back() == c; })) {
+        if (!commonPrefixFound && !toInsert.empty() && !std::ranges::any_of(endCharsToIgnore, [&](char const c) { return toInsert.back() == c; })) {
             data->InsertChars(data->CursorPos, " ");
         }
     }

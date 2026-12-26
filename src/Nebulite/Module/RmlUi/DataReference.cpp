@@ -2,6 +2,7 @@
 // Includes
 
 // Standard library
+#include <cstdint> // NOLINT
 #include <memory>
 #include <optional>
 #include <ranges>
@@ -212,11 +213,16 @@ void DataReference::synchronizeEntry(std::unique_ptr<RegisteredEntry> const& ent
 
 std::string DataReference::normalize(std::string const& key) {
     auto view = key
-        | std::views::transform([](char const& c) -> std::string {
+        | std::views::transform([](char const c) -> std::string {
             // NOLINTNEXTLINE
-            if (std::isalnum(c)) return std::string(1, c);
-            if (c == '_')  return "_";
-            return "__" + std::to_string(c) + "__"; // Replace non-alphanumeric characters with their ASCII value
+            if (std::isalnum(static_cast<unsigned char>(c))) {
+                return std::string{c};
+            }
+            if (c == '_') {
+                return "_";
+            }
+            // Replace non-alphanumeric characters with their ASCII value
+            return "__" + std::to_string(static_cast<std::uint8_t>(c)) + "__";
         })
         | std::views::join;
 

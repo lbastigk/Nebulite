@@ -66,19 +66,19 @@ bool isNumber(std::string_view const str) {
 
 // [STRIP]
 
-void untilSpecialChar(std::string_view& str, char const& specialChar) {
+void untilSpecialChar(std::string_view& str, char const specialChar) {
     if (std::size_t const pos = str.find(specialChar); pos != std::string::npos && pos < str.size()) {
         str.remove_suffix(str.size() - pos);
     }
 }
 
-void afterSpecialChar(std::string_view& str, char const& specialChar) {
+void afterSpecialChar(std::string_view& str, char const specialChar) {
     if (std::size_t const pos = str.find(specialChar); pos != std::string::npos && pos + 1 < str.size()) {
         str.remove_prefix(pos + 1);
     }
 }
 
-void lStrip(std::string_view& str, char const& specialChar) {
+void lStrip(std::string_view& str, char const specialChar) {
     std::size_t const start = str.find_first_not_of(specialChar);
     if (start == std::string::npos && !str.empty() && str.front() == specialChar) {
         str = str.substr(0,0); // Edge case: all characters are specialChar, set to empty string
@@ -86,7 +86,7 @@ void lStrip(std::string_view& str, char const& specialChar) {
     str.remove_prefix(start == std::string::npos ? 0 : start);
 }
 
-void rStrip(std::string_view& str, char const& specialChar) {
+void rStrip(std::string_view& str, char const specialChar) {
     std::size_t const end = str.find_last_not_of(specialChar);
     if (end == std::string::npos && !str.empty() && str.back() == specialChar) {
         str = str.substr(0,0); // Edge case: all characters are specialChar, set to empty string
@@ -94,7 +94,7 @@ void rStrip(std::string_view& str, char const& specialChar) {
     str.remove_suffix(end == std::string::npos ? 0 : str.size() - end - 1);
 }
 
-void strip(std::string_view& str, char const& specialChar) {
+void strip(std::string_view& str, char const specialChar) {
     lStrip(str, specialChar);
     rStrip(str, specialChar);
 }
@@ -263,7 +263,7 @@ int depth(std::string_view const input) {
     return count;
 }
 
-int depthOf(std::string_view const input, char const& delimiter) {
+int depthOf(std::string_view const input, char const delimiter) {
     int count = 0;
     for (auto const& c : input) {
         for (auto const& [opening, closing] : pairs) {
