@@ -36,6 +36,11 @@ jobs:
         run: |
           python Scripts/Validation/segmented_string_view_argument_validator.py -v
 
+      - name: Validate east-const style
+        run: |
+          python -m unittest discover -s Scripts/Validation -p test_const_correctness.py
+          python Scripts/Validation/const_correctness.py
+
       - name: Install Resources
         run: |
           make resources
