@@ -33,28 +33,25 @@
 //------------------------------------------
 namespace Nebulite::Module::Domain::GlobalSpace::FeatureTest {
 
-Constants::Event Json::jsonStructArray() {
-    struct Row {
-        int x;
-        std::string name;
-        std::string_view label;
-        bool active;
-        double weight;
-        std::uint64_t count;
-    };
-    struct Unsupported {
-        std::vector<int> values;
-    };
-    using Data::RjDirectAccess::ArrayMemberMapping;
-    static_assert(ArrayMemberMapping<Row, decltype(std::pair{"x", &Row::x})>);
-    static_assert(!ArrayMemberMapping<Row, decltype(std::pair{"x", 1})>);
-    static_assert(!ArrayMemberMapping<Row, decltype(std::pair{"values", &Unsupported::values})>);
-    static_assert(!ArrayMemberMapping<Unsupported, decltype(std::pair{"values", &Unsupported::values})>);
+namespace {
+struct Row {
+    int x;
+    std::string name;
+    std::string_view label;
+    bool active;
+    double weight;
+    std::uint64_t count;
+};
+struct Unsupported {
+    std::vector<int> values;
+};
+using Data::RjDirectAccess::ArrayMemberMapping;
+static_assert(ArrayMemberMapping<Row, decltype(std::pair{"x", &Row::x})>);
+static_assert(!ArrayMemberMapping<Row, decltype(std::pair{"x", 1})>);
+static_assert(!ArrayMemberMapping<Row, decltype(std::pair{"values", &Unsupported::values})>);
+static_assert(!ArrayMemberMapping<Unsupported, decltype(std::pair{"values", &Unsupported::values})>);
 
-    std::array rows{
-        Row{.x = -4, .name = std::string("a\0b", 3), .label = "first", .active = true, .weight = 1.5, .count = std::numeric_limits<std::uint64_t>::max()},
-        Row{.x = 9, .name = "second", .label = "last", .active = false, .weight = -2.5, .count = 0},
-    };
+void testDirectMappedArray(std::array<Row, 2>& rows) {
     rapidjson::Document raw(rapidjson::kNumberType);
     {
         std::string const memberName = "position.x";
@@ -78,7 +75,9 @@ Constants::Event Json::jsonStructArray() {
         || raw[0]["count"].GetUint64() != std::numeric_limits<std::uint64_t>::max()) {
         throw std::logic_error("Mapped array insertion did not preserve fields, types, or string ownership");
     }
+}
 
+void testScopedMappedArray(std::array<Row, 2>& rows) {
     Data::Json json;
     json.set("nested.items[0].x", 100);
     json.set("nested.items[1].x", 200);
@@ -102,6 +101,16 @@ Constants::Event Json::jsonStructArray() {
     if (json.memberType("nested.items") != Data::KeyType::array || json.memberSize("nested.items") != 0 || !Math::isZero(*first)) {
         throw std::logic_error("Empty mapped array insertion did not clear the array and cached children");
     }
+}
+} // namespace
+
+Constants::Event Json::jsonStructArray() {
+    std::array rows{
+        Row{.x = -4, .name = std::string("a\0b", 3), .label = "first", .active = true, .weight = 1.5, .count = std::numeric_limits<std::uint64_t>::max()},
+        Row{.x = 9, .name = "second", .label = "last", .active = false, .weight = -2.5, .count = 0},
+    };
+    testDirectMappedArray(rows);
+    testScopedMappedArray(rows);
     return Constants::Event::success;
 }
 
