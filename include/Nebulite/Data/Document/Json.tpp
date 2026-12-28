@@ -61,10 +61,11 @@ void Json::set(std::string_view const key, T const& val){
     }
 }
 
-template <std::ranges::viewable_range R>
-void Json::insertArray(std::string_view const key, R const& values) {
+template <std::ranges::viewable_range R, typename... Members>
+requires std::ranges::input_range<R const> && (RjDirectAccess::ArrayMemberMapping<std::ranges::range_reference_t<R const>, Members> && ...)
+void Json::insertArray(std::string_view const key, R const& values, Members const&... members) {
     // Stage documents before modifying the destination, which may also be a source.
-    if constexpr (std::same_as<std::remove_cvref_t<std::ranges::range_reference_t<R const>>, Json>) {
+    if constexpr (sizeof...(Members) == 0 && std::same_as<std::remove_cvref_t<std::ranges::range_reference_t<R const>>, Json>) {
         rapidjson::Document staged(rapidjson::kArrayType);
         for (auto const& source : values) {
             std::scoped_lock const sourceLock(source.mtx); // NOLINT
@@ -91,7 +92,7 @@ void Json::insertArray(std::string_view const key, R const& values) {
         if (value == nullptr) {
             throw std::runtime_error("Failed to create or access path: " + std::string(key));
         }
-        RjDirectAccess::insertArray(value, values, doc.GetAllocator());
+        RjDirectAccess::insertArray(value, values, doc.GetAllocator(), members...);
         cache.deleteEntry(key);
         synchronizeChildren(key);
     }
