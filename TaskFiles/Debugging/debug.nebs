@@ -22,7 +22,7 @@
 echo "Starting debug.nebs"
 # -----------------------------------------------------------------------------
 
-task TaskFiles/VerticalSlice/levelDescription.nebs
+task TaskFiles/Tests/Renderer/tilingInfo.nebs
 
 #grid on
 #view lowest

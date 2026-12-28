@@ -1,0 +1,29 @@
+# Verify periodic tile information and array replacement across view changes.
+set-res 640 480 2
+set-fps 60
+tile-info on
+wait 180
+
+eval nop {global:renderer.debug.tiling.size.w|assert equals int 128}
+eval nop {global:renderer.debug.tiling.size.h|assert equals int 128}
+assert $(gt({global:renderer.debug.tiling.visible|length},9))
+eval nop {global:renderer.debug.tiling.visible[0]|listMembers|length|assert equals int 2}
+eval nop {global:renderer.debug.tiling.visible[0].x|typeAsString|assert equals string value:int:64}
+eval nop {global:renderer.debug.tiling.visible[0].y|typeAsString|assert equals string value:int:64}
+
+# Read cached values before shrinking the array on the next update.
+view lowest
+wait 180
+eval nop {global:renderer.debug.tiling.visible|length|assert equals int 9}
+eval nop {global:renderer.debug.tiling.visible[8]|listMembers|length|assert equals int 2}
+assert $(eq({global:renderer.debug.tiling.visible[0].x},{global:renderer.debug.tiling.visible[1].x}))
+assert $(eq({global:renderer.debug.tiling.visible[0].y}+1,{global:renderer.debug.tiling.visible[1].y}))
+assert $(eq({global:renderer.debug.tiling.visible[0].x}+1,{global:renderer.debug.tiling.visible[3].x}))
+assert $(eq({global:renderer.debug.tiling.visible[0].y},{global:renderer.debug.tiling.visible[3].y}))
+assert $(eq({global:renderer.debug.tiling.visible[0].x}+2,{global:renderer.debug.tiling.visible[8].x}))
+assert $(eq({global:renderer.debug.tiling.visible[0].y}+2,{global:renderer.debug.tiling.visible[8].y}))
+
+view high
+wait 180
+assert $(gt({global:renderer.debug.tiling.visible|length},9))
+exit

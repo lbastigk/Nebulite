@@ -6,8 +6,8 @@
 #include <cstddef>
 #include <memory>
 #include <numeric>
-#include <ranges>
 #include <string>
+#include <utility>
 
 // External
 #include <SDL3/SDL_rect.h>
@@ -20,11 +20,12 @@
 #include "Nebulite/Constants/StandardCapture.hpp"
 #include "Nebulite/Core/Environment.hpp"
 #include "Nebulite/Core/Renderer.hpp"
+#include "Nebulite/Data/Document/JsonScope.hpp"
+#include "Nebulite/Data/Tiling.hpp"
 #include "Nebulite/Module/Base/DomainModule.hpp"
 #include "Nebulite/Module/Domain/Renderer/Tiling.hpp"
 #include "Nebulite/Utility/Args/SegmentedStringView.hpp"
 #include "Nebulite/Utility/Coordination/TimedRoutine.hpp"
-#include "Nebulite/Utility/Ranges.hpp"
 
 //------------------------------------------
 namespace Nebulite::Module::Domain::Renderer {
@@ -35,22 +36,16 @@ namespace Nebulite::Module::Domain::Renderer {
         if (!tileInfoRoutine) {
             tileInfoRoutine = std::make_unique<Utility::Coordination::TimedRoutine>(
                 [&] {
-                    // NOLINTNEXTLINE
-                    auto const [wTile, hTile] = domain.tilingInformation();
-                    moduleScope.set<uint16_t>(Key::tileSizeW, wTile);
-                    moduleScope.set<uint16_t>(Key::tileSizeH, hTile);
+                    auto const tiling = Core::Renderer::tilingInformation();
+                    moduleScope.set<uint16_t>(Key::tileSizeW, tiling.w);
+                    moduleScope.set<uint16_t>(Key::tileSizeH, tiling.h);
                     auto const visibleTiles = domain.visibleTiles();
-                    if (visibleTiles.size() < moduleScope.memberSize(Key::visibleTiles)) {
-                        // Not all entries will be overwritten, remove entire array
-                        moduleScope.removeMember(Key::visibleTiles);
-                    }
-                    for (auto [idx, tile] : visibleTiles | Utility::Ranges::enumerate) {
-                        auto const key = Key::visibleTiles.addIndex(idx);
-                        auto const keyX = key.addMember("x");
-                        auto const keyY = key.addMember("y");
-                        moduleScope.set<int>(keyX, tile.x);
-                        moduleScope.set<int>(keyY, tile.y);
-                    }
+                    moduleScope.insertArray(
+                        Key::visibleTiles,
+                        visibleTiles,
+                        std::pair{"x", &Data::TileCoordinate::x},
+                        std::pair{"y", &Data::TileCoordinate::y}
+                    );
                 },
                 2000,
                 Utility::Coordination::TimedRoutine::ConstructionMode::startImmediately
