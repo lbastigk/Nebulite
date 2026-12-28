@@ -22,6 +22,8 @@ Checks:
   - '-portability-template-virtual-member-function'
   - '-google-build-using-namespace'
   #---
+  - '-altera-id-dependent-backward-branch'
+  - '-bugprone-easily-swappable-parameters'
   - '-cert-env33-c'                         # Calling system is not necessarily a security risk, and this check is too strict
   - '-clang-analyzer-security.ArrayBound'   # false positives with Rml::Variant::Get
   - '-cppcoreguidelines-avoid-const-or-ref-data-members'
@@ -35,6 +37,7 @@ Checks:
   - '-cppcoreguidelines-pro-type-reinterpret-cast'    # Required for tinyexpr
   - '-cppcoreguidelines-pro-type-union-access'        # Issues with SDL, RmlUi and ImgUi types
   - '-cppcoreguidelines-pro-type-vararg'              # Issues with SDL, RmlUi and ImgUi types
+  - '-hicpp-braces-around-statements'
   - '-llvm-header-guard'                    # For some reason, this triggers on header guards that are perfectly fine
   - '-llvm-prefer-static-over-anonymous-namespace'
   - '-misc-no-recursion'
@@ -44,5 +47,4 @@ Checks:
   - '-readability-identifier-length'        # Short names like "idx" are totally fine
   - '-readability-implicit-bool-conversion' # Checking pointers for null using if(ptr) is perfectly readable and common
   - '-readability-magic-numbers'            # Triggers for trivial constants way too often
-  - '-bugprone-easily-swappable-parameters'
   - '-readability-math-missing-parentheses'
