@@ -29,7 +29,7 @@
 // GlobalSpace
 #include "Nebulite/Module/Domain/GlobalSpace/Clock.hpp"
 #include "Nebulite/Module/Domain/GlobalSpace/Debug.hpp"
-#include "Nebulite/Module/Domain/GlobalSpace/FeatureTest.hpp"         // Feature testing module
+#include "Nebulite/Module/Domain/GlobalSpace/FeatureTest/Initializer.hpp"
 #include "Nebulite/Module/Domain/GlobalSpace/FunctionCollision.hpp"   // Special debugging utilities for domain collision detection
 #include "Nebulite/Module/Domain/GlobalSpace/General.hpp"
 #include "Nebulite/Module/Domain/GlobalSpace/InputMapping.hpp"
@@ -150,7 +150,7 @@ void Initializer::initGlobalSpace(Core::GlobalSpace* target) {
         Global::settings(),
         *target
     );
-    target->initModule<Core::GlobalSpace, FeatureTest>(
+    target->initModule<Core::GlobalSpace, FeatureTest::Initializer>(
         "Global Feature Test Functions",
         Global::settings(),
         *target

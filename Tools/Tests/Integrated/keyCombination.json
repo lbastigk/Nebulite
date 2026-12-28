@@ -1,130 +1,130 @@
 [
     {
-        "command": "feature-test key-combination foo bar",
+        "command": "feature-test json key-combination foo bar",
         "expected": { "cout": ["foo.bar"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination foo. bar",
+        "command": "feature-test json key-combination foo. bar",
         "expected": { "cout": ["foo.bar"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination foo. .bar",
+        "command": "feature-test json key-combination foo. .bar",
         "expected": { "cout": ["foo.bar"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination foo .bar",
+        "command": "feature-test json key-combination foo .bar",
         "expected": { "cout": ["foo.bar"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination foo [1]",
+        "command": "feature-test json key-combination foo [1]",
         "expected": { "cout": ["foo[1]"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination foo. [1]",
+        "command": "feature-test json key-combination foo. [1]",
         "expected": { "cout": ["foo[1]"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination foo .[1]",
+        "command": "feature-test json key-combination foo .[1]",
         "expected": { "cout": ["foo[1]"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination foo. .[1]",
+        "command": "feature-test json key-combination foo. .[1]",
         "expected": { "cout": ["foo[1]"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination [0] [1]",
+        "command": "feature-test json key-combination [0] [1]",
         "expected": { "cout": ["[0][1]"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination [0]. [1]",
+        "command": "feature-test json key-combination [0]. [1]",
         "expected": { "cout": ["[0][1]"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination [0]. .[1]",
+        "command": "feature-test json key-combination [0]. .[1]",
         "expected": { "cout": ["[0][1]"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination [0] .[1]",
+        "command": "feature-test json key-combination [0] .[1]",
         "expected": { "cout": ["[0][1]"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination [0] bar",
+        "command": "feature-test json key-combination [0] bar",
         "expected": { "cout": ["[0].bar"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination [0]. bar",
+        "command": "feature-test json key-combination [0]. bar",
         "expected": { "cout": ["[0].bar"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination [0]. .bar",
+        "command": "feature-test json key-combination [0]. .bar",
         "expected": { "cout": ["[0].bar"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination [0] .bar",
+        "command": "feature-test json key-combination [0] .bar",
         "expected": { "cout": ["[0].bar"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination <empty> bar",
+        "command": "feature-test json key-combination <empty> bar",
         "expected": { "cout": ["bar"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination . bar",
+        "command": "feature-test json key-combination . bar",
         "expected": { "cout": ["bar"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination . .bar",
+        "command": "feature-test json key-combination . .bar",
         "expected": { "cout": ["bar"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination <empty> .bar",
+        "command": "feature-test json key-combination <empty> .bar",
         "expected": { "cout": ["bar"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination foo <empty>",
+        "command": "feature-test json key-combination foo <empty>",
         "expected": { "cout": ["foo"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination foo. <empty>",
+        "command": "feature-test json key-combination foo. <empty>",
         "expected": { "cout": ["foo"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination foo. .",
+        "command": "feature-test json key-combination foo. .",
         "expected": { "cout": ["foo"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination foo .",
+        "command": "feature-test json key-combination foo .",
         "expected": { "cout": ["foo"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination <empty> [1]",
+        "command": "feature-test json key-combination <empty> [1]",
         "expected": { "cout": ["[1]"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination . [1]",
+        "command": "feature-test json key-combination . [1]",
         "expected": { "cout": ["[1]"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination . .[1]",
+        "command": "feature-test json key-combination . .[1]",
         "expected": { "cout": ["[1]"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination <empty> .[1]",
+        "command": "feature-test json key-combination <empty> .[1]",
         "expected": { "cout": ["[1]"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination [0] <empty>",
+        "command": "feature-test json key-combination [0] <empty>",
         "expected": { "cout": ["[0]"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination [0]. <empty>",
+        "command": "feature-test json key-combination [0]. <empty>",
         "expected": { "cout": ["[0]"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination [0]. .",
+        "command": "feature-test json key-combination [0]. .",
         "expected": { "cout": ["[0]"], "cerr": [] }
     },
     {
-        "command": "feature-test key-combination [0] .",
+        "command": "feature-test json key-combination [0] .",
         "expected": { "cout": ["[0]"], "cerr": [] }
     }
 ]
