@@ -2,7 +2,7 @@
 
 This documentation is automatically generated.
 
-Generated on: Sun Dec 20 13:53:53 CET 2026
+Generated on: Mon Dec 28 22:46:12 CET 2026
 
 ## Table of Contents
 
@@ -486,58 +486,109 @@ Available Functions
 
 | Function | Description |
 |----------|-------------|
-| `context-evaluation` | Tests evaluation of self and other global variable access in one expression |
-| `expression-nested-errors` | Tests nested numeric expression error propagation. |
-| `find-parent-key` | Finds the parent key of a given key using the Json::findParentKey method. |
-| `functree` | Builds a funcTree with extra arguments and tests it |
+| `benchmark` | Feature-test benchmarks. |
+| `general` | General feature-test functions. |
 | `help` | Show available commands and their descriptions |
-| `key-combination` | Tests key-combinations for the ScopedKey class. |
-| `large-fft` | Tests the FFT implementation with a large dataset. |
+| `json` | Functions for testing JSON and scoped keys. |
 | `segmented-string-view` | Functions for testing segmented string view functionality. |
-| `string-transformation-arguments` | Tests string transformations with explicitly empty argument segments. |
 
-##### `feature-test context-evaluation`
+##### `feature-test benchmark`
 
-```
-Tests evaluation of self and other global variable access in one expression
-Usage: feature-test context-evaluation
-```
+Available Functions
 
-##### `feature-test expression-nested-errors`
+| Function | Description |
+|----------|-------------|
+| `help` | Show available commands and their descriptions |
+| `large-fft` | Tests the FFT implementation with a large dataset. |
+| `segmented-string-view` | Tests benchmark for segmented string-view, using compare and contains methods. |
 
-```
-Tests nested numeric expression error propagation.
-Usage: feature-test expression-nested-errors
-```
-
-##### `feature-test find-parent-key`
-
-```
-Finds the parent key of a given key using the Json::findParentKey method.
-Usage: feature-test find-parent-key <key>
-Using no argument will treated as an empty key.
-```
-
-##### `feature-test functree`
-
-```
-Builds a funcTree with extra arguments and tests it
-Usage: feature-test functree
-```
-
-##### `feature-test key-combination`
-
-```
-Tests key-combinations for the ScopedKey class.
-Usage: feature-test key-combination <key1> <key2>
-Using <empty> as argument will treated as an empty key.
-```
-
-##### `feature-test large-fft`
+###### `feature-test benchmark large-fft`
 
 ```
 Tests the FFT implementation with a large dataset.
-Usage: feature-test large-fft <size>
+Usage: feature-test benchmark large-fft <size>
+```
+
+###### `feature-test benchmark segmented-string-view`
+
+```
+Tests benchmark for segmented string-view, using compare and contains methods.
+Prints the amount of milliseconds the test took.
+Usage: feature-test benchmark segmented-string-view <size>
+```
+
+##### `feature-test general`
+
+Available Functions
+
+| Function | Description |
+|----------|-------------|
+| `context-evaluation` | Tests evaluation of self and other global variable access in one expression |
+| `expression-nested-errors` | Tests nested numeric expression error propagation. |
+| `functree` | Builds a funcTree with extra arguments and tests it |
+| `help` | Show available commands and their descriptions |
+| `string-transformation-arguments` | Tests string transformations with explicitly empty argument segments. |
+
+###### `feature-test general context-evaluation`
+
+```
+Tests evaluation of self and other global variable access in one expression
+Usage: feature-test general context-evaluation
+```
+
+###### `feature-test general expression-nested-errors`
+
+```
+Tests nested numeric expression error propagation.
+Usage: feature-test general expression-nested-errors
+```
+
+###### `feature-test general functree`
+
+```
+Builds a funcTree with extra arguments and tests it
+Usage: feature-test general functree
+```
+
+###### `feature-test general string-transformation-arguments`
+
+```
+Tests string transformations with explicitly empty argument segments.
+Usage: feature-test general string-transformation-arguments
+```
+
+##### `feature-test json`
+
+Available Functions
+
+| Function | Description |
+|----------|-------------|
+| `find-parent-key` | Finds the parent key of a given key using the Json::findParentKey method. |
+| `help` | Show available commands and their descriptions |
+| `json-struct-array` | Tests mapped struct array insertion and cache synchronization. |
+| `key-combination` | Tests key-combinations for the ScopedKey class. |
+
+###### `feature-test json find-parent-key`
+
+```
+Finds the parent key of a given key using the Json::findParentKey method.
+Usage: feature-test json find-parent-key <key>
+Using no argument will treated as an empty key.
+```
+
+###### `feature-test json json-struct-array`
+
+```
+Tests mapped struct array insertion and cache synchronization.
+Usage: feature-test json json-struct-array
+```
+
+###### `feature-test json key-combination`
+
+```
+Tests key-combinations for the ScopedKey class.
+Usage: feature-test json key-combination <key1> <key2>
+Using <empty> as argument will treated as an empty key.
 ```
 
 ##### `feature-test segmented-string-view`
@@ -546,17 +597,9 @@ Available Functions
 
 | Function | Description |
 |----------|-------------|
-| `benchmark` | Tests benchmark for segmented string-view, using compare and contains methods. |
 | `compare` | Segmented string view comparison tests. |
 | `contains` | Tests the contains method of the SegmentedStringView class. |
 | `help` | Show available commands and their descriptions |
-
-###### `feature-test segmented-string-view benchmark`
-
-```
-Tests benchmark for segmented string-view, using compare and contains methods.
-Prints the amount of milliseconds the test took.Usage: feature-test segmented-string-view <size>
-```
 
 ###### `feature-test segmented-string-view compare`
 
@@ -570,13 +613,6 @@ Prints the message 'SegmentedStringView test passed.' or 'SegmentedStringView te
 ```
 Tests the contains method of the SegmentedStringView class.
 Prints the message 'SegmentedStringView test passed.' or 'SegmentedStringView test failed: <reason>'Usage: feature-test segmented-string-view contains
-```
-
-##### `feature-test string-transformation-arguments`
-
-```
-Tests string transformations with explicitly empty argument segments.
-Usage: feature-test string-transformation-arguments
 ```
 
 #### `fetch-container`
