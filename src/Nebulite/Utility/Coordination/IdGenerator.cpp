@@ -20,9 +20,9 @@
 #include "Nebulite/Utility/Coordination/IdGenerator.hpp"
 
 //------------------------------------------
-namespace Nebulite::Utility::Coordination {
+namespace Nebulite::Utility::Coordination::IdGenerator {
 
-std::function<size_t()> IdGenerator::atomicRollingIdGenerator(std::size_t const distributionSize) {
+std::function<size_t()> atomicRollingIdGenerator(std::size_t const distributionSize) {
     // Each call gets its own shared counter
     // Using a shared pointer is required so the lambda is copyable
     auto const counter = std::make_shared<std::atomic<size_t>>(0);
@@ -32,7 +32,7 @@ std::function<size_t()> IdGenerator::atomicRollingIdGenerator(std::size_t const 
     };
 }
 
-std::function<size_t()> IdGenerator::atomicIncrementIdGenerator() {
+std::function<size_t()> atomicIncrementIdGenerator() {
     // Each call gets its own shared counter
     // Using a shared pointer is required so the lambda is copyable
     auto const counter = std::make_shared<std::atomic<size_t>>(0);
@@ -42,7 +42,7 @@ std::function<size_t()> IdGenerator::atomicIncrementIdGenerator() {
     };
 }
 
-std::function<std::size_t(std::string_view)> IdGenerator::stringToRollingIdGenerator() {
+std::function<std::size_t(std::string_view)> stringToRollingIdGenerator() {
     // Each call gets its own shared map and counter
     // Using a shared pointer is required so the lambda is copyable
     auto const mutex = std::make_shared<std::mutex>();
@@ -64,7 +64,7 @@ std::function<std::size_t(std::string_view)> IdGenerator::stringToRollingIdGener
     };
 }
 
-std::function<std::size_t(std::string_view, std::string_view)> IdGenerator::twoStringsToRollingIdGenerator() {
+std::function<std::size_t(std::string_view, std::string_view)> twoStringsToRollingIdGenerator() {
     // Each call gets its own shared map and counter
     // Using a shared pointer is required so the lambda is copyable
     auto const mutex = std::make_shared<std::mutex>();
@@ -91,4 +91,4 @@ std::function<std::size_t(std::string_view, std::string_view)> IdGenerator::twoS
     };
 }
 
-} // namespace Nebulite::Utility::Coordination
+} // namespace Nebulite::Utility::Coordination::IdGenerator

@@ -15,9 +15,9 @@
 #include "Nebulite/Utility/Time.hpp"
 
 //------------------------------------------
-namespace Nebulite::Utility {
+namespace Nebulite::Utility::Time {
 
-std::string Time::timeIso8601(Iso8601Format const format, bool const local) {
+std::string timeIso8601(Iso8601Format const format, bool const local) {
     // Get current time
     std::time_t const time = std::time(nullptr);
 
@@ -58,7 +58,7 @@ std::string Time::timeIso8601(Iso8601Format const format, bool const local) {
     return {buffer.data(), retLen};
 }
 
-uint64_t Time::getTime() noexcept {
+uint64_t getTime() noexcept {
     return static_cast<uint64_t>(
         std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::system_clock::now().time_since_epoch()
@@ -66,16 +66,16 @@ uint64_t Time::getTime() noexcept {
     );
 }
 
-void Time::wait(std::uint64_t const milliseconds) {
+void wait(std::uint64_t const milliseconds) {
     std::this_thread::sleep_for(std::chrono::milliseconds(milliseconds));
 }
 
-void Time::waitMicroseconds(std::uint64_t const microseconds) {
+void waitMicroseconds(std::uint64_t const microseconds) {
     std::this_thread::sleep_for(std::chrono::microseconds(microseconds));
 }
 
-void Time::waitNanoseconds(std::uint64_t const nanoseconds) {
+void waitNanoseconds(std::uint64_t const nanoseconds) {
     std::this_thread::sleep_for(std::chrono::nanoseconds(nanoseconds));
 }
 
-} // namespace Nebulite::Utility
+} // namespace Nebulite::Utility::Time

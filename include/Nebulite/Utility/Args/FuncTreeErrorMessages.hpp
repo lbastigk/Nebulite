@@ -17,43 +17,41 @@ class Capture;
 //------------------------------------------
 // Collection of error messages for FuncTree binding issues
 
-namespace Nebulite::Utility::Args {
+namespace Nebulite::Utility::Args::BindErrorMessage {
 
-class BindErrorMessage {
-public:
-    [[noreturn]] static void invalidFunctionName(Io::Capture& c, std::string_view name);
+[[noreturn]] void invalidFunctionName(Io::Capture& c, std::string_view name);
 
-    [[noreturn]] static void missingCategory(Io::Capture& c, std::string_view tree, std::string_view category, std::string_view function);
+[[noreturn]] void missingCategory(Io::Capture& c, std::string_view tree, std::string_view category, std::string_view function);
 
-    [[noreturn]] static void functionShadowsCategory(Io::Capture& c, std::string_view function);
+[[noreturn]] void functionShadowsCategory(Io::Capture& c, std::string_view function);
 
-    [[noreturn]] static void functionShadowsVariable(Io::Capture& c, std::string_view function);
+[[noreturn]] void functionShadowsVariable(Io::Capture& c, std::string_view function);
 
-    [[noreturn]] static void functionExistsInInheritedTree(Io::Capture& c, std::string_view tree, std::string_view inheritedTree, std::string_view function);
+[[noreturn]] void functionExistsInInheritedTree(Io::Capture& c, std::string_view tree, std::string_view inheritedTree, std::string_view function);
 
-    [[noreturn]] static void parentCategoryDoesNotExist(Io::Capture& c, std::string_view name, std::string_view currentCategoryName);
+[[noreturn]] void parentCategoryDoesNotExist(Io::Capture& c, std::string_view name, std::string_view currentCategoryName);
 
-    [[noreturn]] static void categoryExists(Io::Capture& c, std::string_view name);
+[[noreturn]] void categoryExists(Io::Capture& c, std::string_view name);
 
-    [[noreturn]] static void functionExists(Io::Capture& c, std::string_view tree, std::string_view function);
+[[noreturn]] void functionExists(Io::Capture& c, std::string_view tree, std::string_view function);
 
-    [[noreturn]] static void variableHasWhitespace(Io::Capture& c, std::string_view tree, std::string_view variable);
+[[noreturn]] void variableHasWhitespace(Io::Capture& c, std::string_view tree, std::string_view variable);
 
-    [[noreturn]] static void variableExists(Io::Capture& c, std::string_view tree, std::string_view variable);
+[[noreturn]] void variableExists(Io::Capture& c, std::string_view tree, std::string_view variable);
 
-    [[noreturn]] static void commonFunctionHasWhitespace(Io::Capture& c, std::string_view function);
+[[noreturn]] void commonFunctionHasWhitespace(Io::Capture& c, std::string_view function);
 
-    [[noreturn]] static void categoryShadowsFunction(Io::Capture& c, std::string_view category);
+[[noreturn]] void categoryShadowsFunction(Io::Capture& c, std::string_view category);
 
-    [[noreturn]] static void categoryShadowsVariable(Io::Capture& c, std::string_view category);
-};
+[[noreturn]] void categoryShadowsVariable(Io::Capture& c, std::string_view category);
 
-class ExecutionErrorMessage {
-public:
-    static void unknownVariable(Io::Capture& c, std::string_view tree, std::string_view variable);
+} // namespace Nebulite::Utility::Args::BindErrorMessage
 
-    static void functionNotFound(Io::Capture& c, std::string_view tree, std::string_view function, std::string_view arguments);
-};
+namespace Nebulite::Utility::Args::ExecutionErrorMessage {
 
-} // namespace Nebulite::Utility::Args
+void unknownVariable(Io::Capture& c, std::string_view tree, std::string_view variable);
+
+void functionNotFound(Io::Capture& c, std::string_view tree, std::string_view function, std::string_view arguments);
+
+} // namespace Nebulite::Utility::Args::ExecutionErrorMessage
 #endif // NEBULITE_UTILITY_ARGS_FUNCTREEERRORMESSAGES_HPP

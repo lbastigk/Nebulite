@@ -26,16 +26,16 @@ void errorPrintln(Args&&... args) {
 } // namespace
 
 //------------------------------------------
-namespace Nebulite::Utility::Io {
+namespace Nebulite::Utility::Io::FileManagement {
 
-std::string FileManagement::combinePaths(std::string_view const baseDir, std::string_view const innerDir) {
+std::string combinePaths(std::string_view const baseDir, std::string_view const innerDir) {
     std::filesystem::path const basePath(baseDir);
     std::filesystem::path const innerPath(innerDir);
     std::filesystem::path const fullPath = basePath / innerPath;
     return fullPath.string();
 }
 
-std::string FileManagement::loadFile(std::string_view const link) {
+std::string loadFile(std::string_view const link) {
     std::filesystem::path const filepath(link);
 
     if (!exists(filepath)) {
@@ -70,7 +70,7 @@ std::string FileManagement::loadFile(std::string_view const link) {
     return content;
 }
 
-bool FileManagement::writeFile(std::string_view const filename, std::string_view const text) {
+bool writeFile(std::string_view const filename, std::string_view const text) {
     std::filesystem::path const filepath(filename); // Modern: handles encoding and platform separators
     std::ofstream file(filepath, std::ios::out);
     if (!file.is_open()) {
@@ -80,7 +80,7 @@ bool FileManagement::writeFile(std::string_view const filename, std::string_view
     return true;
 }
 
-std::string FileManagement::currentDir() {
+std::string currentDir() {
     try {
         return std::filesystem::current_path().string();
     } catch (std::exception const& e) {
@@ -89,15 +89,15 @@ std::string FileManagement::currentDir() {
     }
 }
 
-bool FileManagement::fileExists(std::string_view const path) {
+bool fileExists(std::string_view const path) {
     return std::filesystem::exists(path);
 }
 
-bool FileManagement::isDirectory(std::string_view const path) {
+bool isDirectory(std::string_view const path) {
     return std::filesystem::is_directory(path);
 }
 
-std::vector<std::string> FileManagement::listFilesInDirectory(std::string_view const dir){
+std::vector<std::string> listFilesInDirectory(std::string_view const dir){
     std::vector<std::string> files;
     try {
         for (auto const& entry : std::filesystem::directory_iterator(dir)) {
@@ -111,7 +111,7 @@ std::vector<std::string> FileManagement::listFilesInDirectory(std::string_view c
     return files;
 }
 
-std::vector<std::string> FileManagement::listContentInDirectory(std::string_view const dir) {
+std::vector<std::string> listContentInDirectory(std::string_view const dir) {
     std::vector<std::string> entries;
     try {
         for (auto const& entry : std::filesystem::directory_iterator(dir)) {
@@ -123,4 +123,4 @@ std::vector<std::string> FileManagement::listContentInDirectory(std::string_view
     return entries;
 }
 
-} // namespace Nebulite::Utility::Io
+} // namespace Nebulite::Utility::Io::FileManagement
