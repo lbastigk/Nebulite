@@ -353,6 +353,9 @@ bindFunction(/**/,"MyCategory foo","<Description of foo>"); //<-- This would fai
 `Nebulite::Module::Domain::<DomainName>::<ModuleName>`, where `<DomainName>` is `Common` if the module is for any Domain.
 - Same for any other module type, just replace `Domain` with the module type name, such as `Ruleset` or `RmlUi`
 - Add self-validating test scripts to `TaskFiles/Tests/...`, add a test file in `Tools/.../myTests.json` and reference them in `Tools/tests.jsonc`
+- C++ feature-test commands are grouped under `Module/Domain/GlobalSpace/FeatureTest/`.
+  Register additional feature-test modules in `FeatureTest::Initializer` and bind
+  their commands under a category owned by that module.
 
 <!-- TOC --><a name="preview-editing-work-in-progress"></a>
 ## Preview Editing (Work in Progress)

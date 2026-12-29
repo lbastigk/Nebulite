@@ -1,0 +1,10 @@
+[
+    {
+        "command": "task TaskFiles/Tests/Renderer/tilingInfo.nebs",
+        "expected": {"cout": [], "cerr": []}
+    },
+    {
+        "command": "task TaskFiles/Tests/Renderer/tilingInfoValues.nebs",
+        "expected": {"cout": [], "cerr": []}
+    }
+]

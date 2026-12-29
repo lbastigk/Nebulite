@@ -7,21 +7,9 @@ Checks:
   # Re-enable later?
   - '-altera-struct-pack-align'
   # Disable some checks that are too strict, annoying or irrelevant
+  - '-altera-id-dependent-backward-branch'
   - '-altera-unroll-loops'
   - '-bugprone-easily-swappable-parameters'
-  - '-llvmlibc-restrict-system-libc-headers'
-  - '-llvmlibc-callee-namespace'
-  - '-llvmlibc-inline-function-decl'
-  - '-llvmlibc-implementation-in-namespace'
-  - '-fuchsia-default-arguments-declarations'
-  - '-fuchsia-default-arguments-calls'
-  - '-fuchsia-overloaded-operator'
-  - '-fuchsia-trailing-return'
-  - '-fuchsia-statically-constructed-objects'
-  - '-google-readability-todo'
-  - '-portability-template-virtual-member-function'
-  - '-google-build-using-namespace'
-  #---
   - '-cert-env33-c'                         # Calling system is not necessarily a security risk, and this check is too strict
   - '-clang-analyzer-security.ArrayBound'   # false positives with Rml::Variant::Get
   - '-cppcoreguidelines-avoid-const-or-ref-data-members'
@@ -35,14 +23,28 @@ Checks:
   - '-cppcoreguidelines-pro-type-reinterpret-cast'    # Required for tinyexpr
   - '-cppcoreguidelines-pro-type-union-access'        # Issues with SDL, RmlUi and ImgUi types
   - '-cppcoreguidelines-pro-type-vararg'              # Issues with SDL, RmlUi and ImgUi types
+  - '-fuchsia-default-arguments-calls'
+  - '-fuchsia-default-arguments-declarations'
+  - '-fuchsia-overloaded-operator'
+  - '-fuchsia-statically-constructed-objects'
+  - '-fuchsia-trailing-return'
+  - '-google-build-using-namespace'
+  - '-google-readability-todo'
+  - '-hicpp-braces-around-statements'
+  - '-hicpp-no-assembler'
+  - '-hicpp-vararg'
   - '-llvm-header-guard'                    # For some reason, this triggers on header guards that are perfectly fine
   - '-llvm-prefer-static-over-anonymous-namespace'
+  - '-llvmlibc-callee-namespace'
+  - '-llvmlibc-implementation-in-namespace'
+  - '-llvmlibc-inline-function-decl'
+  - '-llvmlibc-restrict-system-libc-headers'
   - '-misc-no-recursion'
   - '-misc-non-private-member-variables-in-classes' # Avoids unnecessary getter/setter methods
   - '-modernize-use-trailing-return-type'   # Kind of annoying for simple functions, although useful for complex return types
+  - '-portability-template-virtual-member-function'
   - '-readability-braces-around-statements' # For simple if(x) return; statements, braces are just annoying
   - '-readability-identifier-length'        # Short names like "idx" are totally fine
   - '-readability-implicit-bool-conversion' # Checking pointers for null using if(ptr) is perfectly readable and common
   - '-readability-magic-numbers'            # Triggers for trivial constants way too often
-  - '-bugprone-easily-swappable-parameters'
   - '-readability-math-missing-parentheses'

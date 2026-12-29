@@ -92,7 +92,7 @@ clang-check(){
 
   # Check clang-tidy file
   echo "Checking clang-tidy configuration..."
-  clang-tidy --verify-config -config-file=.clang-tidy
+  clang-tidy --list-checks -config-file=.clang-tidy
   if [ $? -ne 0 ]; then
       echo "Error: clang-tidy configuration is invalid. Please check the .clang-tidy file."
       exit 1

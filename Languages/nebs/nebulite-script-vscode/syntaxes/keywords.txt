@@ -101,6 +101,7 @@ forward
 framebuffer-scale
 function
 functree
+general
 geq
 get
 global
@@ -122,6 +123,7 @@ iota
 iotaMod
 iotaStep
 json
+json-struct-array
 key
 key-combination
 keyDelete

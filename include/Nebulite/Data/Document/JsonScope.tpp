@@ -92,9 +92,10 @@ void JsonScope::set(ScopedKeyView const& key, T const& value) {
     baseDocument->set<T>(key.full(*this), value);
 }
 
-template <std::ranges::viewable_range R>
-void JsonScope::insertArray(ScopedKeyView const& key, R const& values) {
-    baseDocument->insertArray(key.full(*this), values);
+template <std::ranges::viewable_range R, typename... Members>
+requires std::ranges::input_range<R const> && (RjDirectAccess::ArrayMemberMapping<std::ranges::range_reference_t<R const>, Members> && ...)
+void JsonScope::insertArray(ScopedKeyView const& key, R const& values, Members const&... members) {
+    baseDocument->insertArray(key.full(*this), values, members...);
 }
 
 template <std::ranges::viewable_range R>

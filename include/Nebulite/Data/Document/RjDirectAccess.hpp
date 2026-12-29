@@ -7,6 +7,7 @@
 // Standard library
 #include <cstdint> // NOLINT
 #include <complex>
+#include <concepts>
 #include <optional>
 #include <ranges>
 #include <string>
@@ -22,6 +23,11 @@
 //------------------------------------------
 // Concepts
 
+namespace Nebulite::Data::RjDirectAccess {
+
+/**
+ * @brief Checks whether a type is an alternative of a variant, ignoring cv-ref qualifiers.
+ */
 template<typename T, typename Variant>
 struct IsVariantAlternative;
 
@@ -30,6 +36,33 @@ struct IsVariantAlternative<T, std::variant<Alternatives...>>
     : std::bool_constant<
         (std::is_same_v<std::remove_cvref_t<T>, Alternatives> || ...)
     > {};
+
+/**
+ * @brief Identifies field types supported by mapped array insertion.
+ */
+template<typename T>
+concept ArrayMemberValue = std::is_arithmetic_v<std::remove_cvref_t<T>>
+    || std::same_as<std::remove_cvref_t<T>, std::string>
+    || std::same_as<std::remove_cvref_t<T>, std::string_view>
+    || std::same_as<std::remove_cvref_t<T>, std::complex<double>>
+    || std::same_as<std::remove_cvref_t<T>, rapidjson::Value>;
+
+/**
+ * @brief Checks for a member name and a compatible, supported data-member pointer.
+ */
+template<typename Element, typename Mapping>
+concept ArrayMemberMapping = requires(Element const& element, Mapping const& mapping) {
+    // {"key", referenceToValue}
+
+    // Key must be a string view
+    std::string_view(mapping.first);
+
+    // referenceToValue must be a member of Element
+    requires std::is_member_object_pointer_v<std::remove_cvref_t<decltype(mapping.second)>>;
+    requires ArrayMemberValue<decltype(element.*mapping.second)>;
+};
+
+} // namespace Nebulite::Data::RjDirectAccess
 
 //------------------------------------------
 /**
@@ -208,17 +241,23 @@ void appendArrayValue(rapidjson::Value* val, T const& value, rapidjson::Document
  * @brief Replaces a value with an array containing the supplied range.
  * @details Any existing value is discarded, including an existing array.
  *          The input range must not refer to values within the destination.
+ *          Optional mappings such as std::pair{"x", &T::x} insert objects with
+ *          literal member names and the corresponding data-member values.
+ * @note Member mappings are the manual approach until C++26 static reflection
+ *       is used in this codebase.
  * @tparam R The type of the range to insert.
  * @param val The rapidjson value to replace.
  * @param values The values to insert into the new array.
  * @param allocator The allocator to use when adding values to the array.
+ * @param members Optional name/data-member-pointer pairs selecting object fields.
  * @throws std::length_error if the range exceeds RapidJSON's maximum array size.
  * @throws std::bad_alloc if RapidJSON lazily creates its base allocator and allocation fails.
  * @throws Any exception propagated by range operations or value conversion.
  * @note If an exception occurs during iteration, the destination may be partially modified.
  */
-template<std::ranges::viewable_range R>
-void insertArray(rapidjson::Value* val, R const& values, rapidjson::Document::AllocatorType& allocator);
+template<std::ranges::viewable_range R, typename... Members>
+requires std::ranges::input_range<R const> && (ArrayMemberMapping<std::ranges::range_reference_t<R const>, Members> && ...)
+void insertArray(rapidjson::Value* val, R const& values, rapidjson::Document::AllocatorType& allocator, Members const&... members);
 
 /**
  * @brief Appends a range of values to a rapidjson array.

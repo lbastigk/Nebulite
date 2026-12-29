@@ -356,12 +356,18 @@ public:
 
     /**
      * @brief Replaces the value at a key with an array containing the supplied range.
+     * @details Optional std::pair{"name", &T::member} mappings select fields of
+     *          struct elements using literal JSON member names.
+     * @note Member mappings are the manual approach until C++26 static reflection
+     *       is used in this codebase.
      * @tparam R The type of the range to insert.
      * @param key The key of the array to replace.
      * @param values The values to insert into the new array.
+     * @param members Optional name/data-member-pointer pairs selecting object fields.
      */
-    template <std::ranges::viewable_range R>
-    void insertArray(std::string_view key, R const& values);
+    template <std::ranges::viewable_range R, typename... Members>
+    requires std::ranges::input_range<R const> && (RjDirectAccess::ArrayMemberMapping<std::ranges::range_reference_t<R const>, Members> && ...)
+    void insertArray(std::string_view key, R const& values, Members const&... members);
 
     void insertArray(std::string_view key, Json const& values, std::string_view valuesKey);
 

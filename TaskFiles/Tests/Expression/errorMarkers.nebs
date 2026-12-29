@@ -1,5 +1,5 @@
 # Check that nested numeric evaluation reports the underlying error.
-feature-test expression-nested-errors
+feature-test general expression-nested-errors
 
 # String and JSON evaluations preserve the error markers from failed components.
 eval set workspace.badFormatter before-$.2i(1)-after

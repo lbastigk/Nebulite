@@ -1,5 +1,9 @@
 [
     {
+        "command": "feature-test benchmark large-fft 8",
+        "expected": { "cout": null, "cerr": [] }
+    },
+    {
         "command": "task TaskFiles/Tests/Math/fft.nebs",
         "expected": { "cout": [], "cerr": [] }
     },

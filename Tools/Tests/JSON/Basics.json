@@ -1,5 +1,9 @@
 [
     {
+        "command": "feature-test json json-struct-array",
+        "expected": { "cout": [], "cerr": [] }
+    },
+    {
         "command": "task TaskFiles/Tests/JSON/push_pop.nebs",
         "expected": {
             "cout": [],
