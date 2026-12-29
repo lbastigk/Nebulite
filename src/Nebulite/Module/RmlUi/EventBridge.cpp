@@ -1,6 +1,11 @@
 //------------------------------------------
 // Includes
 
+// Standard library
+#include <algorithm>
+#include <array>
+#include <memory>
+
 // External
 #include <RmlUi/Core/Element.h>
 #include <SDL3/SDL_events.h>
@@ -10,6 +15,7 @@
 #include "Nebulite/Interaction/RmlUi/Attribute/OnClick.hpp"
 #include "Nebulite/Interaction/RmlUi/Attribute/OnDestroy.hpp"
 #include "Nebulite/Interaction/RmlUi/Attribute/OnEnter.hpp"
+#include "Nebulite/Interaction/RmlUi/AttributeCommand.hpp"
 #include "Nebulite/Module/Base/RmlUiModule.hpp"
 #include "Nebulite/Module/RmlUi/EventBridge.hpp"
 
@@ -23,18 +29,47 @@ class Capture;
 //------------------------------------------
 namespace Nebulite::Module::RmlUi {
 
+namespace {
+
+auto const& registeredAttributes() {
+    static std::array<std::unique_ptr<Interaction::RmlUi::AttributeCommand const>, 3> const attributes{
+        std::make_unique<Interaction::RmlUi::Attribute::OnDestroy>(),
+        std::make_unique<Interaction::RmlUi::Attribute::OnEnter>(),
+        std::make_unique<Interaction::RmlUi::Attribute::OnClick>(),
+    };
+    // TODO: Add onHover, onHoverEnter, onHoverLeave, onDoubleClick,
+    //       onPress, onRelease, onFocus, onFocusEnter, and onFocusLeave.
+    return attributes;
+}
+
+} // namespace
+
 EventBridge::EventBridge(Utility::Io::Capture& c, Graphics::RmlUi::Interface& i) : RmlUiModule(c,i) {}
 
-void EventBridge::update() {}
+void EventBridge::update() {
+    for (auto const& attribute : registeredAttributes()) {
+        attribute->onUpdate(interface, capture);
+    }
+}
 
 void EventBridge::processRmlUiEvent(SDL_Event const& event, int const keyModifiers, Rml::Element* focusElement){
     // TODO: use RmlUi event listeners instead!
-    Interaction::RmlUi::Attribute::OnEnter::processTrigger(interface, capture, event, keyModifiers, focusElement);
-    Interaction::RmlUi::Attribute::OnClick::processTrigger(interface, capture, event, keyModifiers, focusElement);
+    for (auto const& attribute : registeredAttributes()) {
+        attribute->onInput(interface, capture, event, keyModifiers, focusElement);
+    }
 }
 
 void EventBridge::OnElementDestroy(Rml::Element* element){
-    Interaction::RmlUi::Attribute::OnDestroy::processTrigger(interface, capture, element);
+    for (auto const& attribute : registeredAttributes()) {
+        attribute->onElementDestroy(interface, capture, element);
+    }
+}
+
+bool EventBridge::hasSupportedAttribute(Rml::Element* element) {
+    auto const& attributes = registeredAttributes();
+    return std::ranges::any_of(attributes, [element](auto const& attribute) {
+        return attribute->hasSupportedAttribute(element);
+    });
 }
 
 } // namespace Nebulite::Module::RmlUi

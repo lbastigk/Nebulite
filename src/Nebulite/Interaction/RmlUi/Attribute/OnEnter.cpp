@@ -13,11 +13,11 @@
 //------------------------------------------
 namespace Nebulite::Interaction::RmlUi::Attribute {
 
-void OnEnter::processTrigger(Graphics::RmlUi::Interface& manager, Utility::Io::Capture& capture, SDL_Event const& event, int /*keyModifiers*/, Rml::Element* focusElement) {
+void OnEnter::onInput(Graphics::RmlUi::Interface& manager, Utility::Io::Capture& capture, SDL_Event const& event, int /*keyModifiers*/, Rml::Element* focusElement) const {
     if (!focusElement) return;
     if (event.type != SDL_EVENT_KEY_DOWN) return;
     if (event.key.scancode != SDL_SCANCODE_RETURN && event.key.scancode != SDL_SCANCODE_KP_ENTER) return;
-    BridgeEntry<OnEnter> const entry(focusElement);
+    BridgeEntry const entry(focusElement, *this);
     entry.apply(manager, capture, focusElement);
 }
 

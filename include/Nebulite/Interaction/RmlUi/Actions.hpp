@@ -28,26 +28,37 @@ class Capture;
 //------------------------------------------
 namespace Nebulite::Interaction::RmlUi {
 
-static_assert(AttributeCommand<"">::specializationCount == 3, "If you added a new Rml attribute command specialization, make sure to add it to the Actions struct as well!");
-
 /**
- * @brief Available Actions performable on a Trigger
+ * @class Actions
+ * @brief Stores the actions specified on an element for a trigger.
  */
-template<typename TriggerType>
 class Actions {
 public:
-    explicit Actions(Rml::Element* element) {
-        if (auto const* var = element->GetAttribute(TriggerType::Specialization::ruleset.toString()); var) {
-            invokeRuleset.emplace(var->template Get<Rml::String>());
+    /**
+     * @brief Reads the trigger's action attributes from an element.
+     * @param element Non-null element whose attributes provide the actions.
+     * @param trigger Attribute command identifying the trigger.
+     */
+    Actions(Rml::Element* element, AttributeCommand const& trigger) {
+        if (auto const* var = element->GetAttribute(trigger.rulesetAttribute()); var) {
+            invokeRuleset.emplace(var->Get<Rml::String>());
         }
-        if (auto const* val = element->GetAttribute(TriggerType::Specialization::parse.toString()); val) {
-            parseString.emplace(val->template Get<Rml::String>());
+        if (auto const* val = element->GetAttribute(trigger.parseAttribute()); val) {
+            parseString.emplace(val->Get<Rml::String>());
         }
-        if (auto const* val = element->GetAttribute(TriggerType::Specialization::special.toString()); val) {
-            specialAction = Action::Special::fromString(val->template Get<Rml::String>());
+        if (auto const* val = element->GetAttribute(trigger.specialAttribute()); val) {
+            specialAction = Action::Special::fromString(val->Get<Rml::String>());
         }
     }
 
+    /**
+     * @brief Applies the ruleset, parse, and special actions in that order, if present.
+     * @param manager RmlUi interface used by special actions.
+     * @param cap Capture used for warnings and errors.
+     * @param ctxAndScope Context and scope used to execute rulesets and commands.
+     * @param element Active element, or nullptr if unavailable.
+     * @param document Owner document, or nullptr if unavailable.
+     */
     void apply(Graphics::RmlUi::Interface& manager, Utility::Io::Capture& cap, Graphics::RmlUi::Interface::ContextAndScope& ctxAndScope, Rml::Element* element, Rml::ElementDocument* document) const {
         if (invokeRuleset) invokeRuleset->apply(cap, ctxAndScope);
         if (parseString) parseString->apply(cap, ctxAndScope);

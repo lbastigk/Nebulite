@@ -12,10 +12,10 @@
 //------------------------------------------
 namespace Nebulite::Interaction::RmlUi::Attribute {
 
-void OnClick::processTrigger(Graphics::RmlUi::Interface& manager, Utility::Io::Capture& capture, SDL_Event const& event, int /*keyModifiers*/, Rml::Element* focusElement) {
+void OnClick::onInput(Graphics::RmlUi::Interface& manager, Utility::Io::Capture& capture, SDL_Event const& event, int /*keyModifiers*/, Rml::Element* focusElement) const {
     if (!focusElement) return;
     if (event.type != SDL_EVENT_MOUSE_BUTTON_DOWN) return;
-    BridgeEntry<OnClick> const entry(focusElement);
+    BridgeEntry const entry(focusElement, *this);
     entry.apply(manager, capture, focusElement);
 }
 

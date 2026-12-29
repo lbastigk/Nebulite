@@ -36,6 +36,13 @@ public:
     void processRmlUiEvent(SDL_Event const& event, int keyModifiers, Rml::Element* focusElement) override ;
 
     void OnElementDestroy(Rml::Element* element) override ;
+
+    /**
+     * @brief Checks whether an element has an action attribute for a registered trigger.
+     * @param element Non-null element to inspect.
+     * @return True if any registered trigger has a supported attribute on the element.
+     */
+    [[nodiscard]] static bool hasSupportedAttribute(Rml::Element* element);
 };
 
 } // namespace Nebulite::Module::RmlUi

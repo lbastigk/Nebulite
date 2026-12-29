@@ -24,10 +24,26 @@ class Capture;
 
 //------------------------------------------
 namespace Nebulite::Interaction::RmlUi::Attribute {
+/**
+ * @class OnEnter
+ * @brief Handles Enter key events for an element's onEnter attributes.
+ */
+class OnEnter final : public AttributeCommand {
+public:
+    /**
+     * @brief Creates the onEnter trigger.
+     */
+    OnEnter() : AttributeCommand("onEnter") {}
 
-struct OnEnter : AttributeCommand<"onEnter"> {
-    static void processTrigger(Graphics::RmlUi::Interface& manager, Utility::Io::Capture& capture, SDL_Event const& event, int keyModifiers, Rml::Element* focusElement);
+    /**
+     * @brief Applies onEnter actions to the focused element on Return or keypad Enter key-down.
+     * @param manager RmlUi interface used to resolve context and execute actions.
+     * @param capture Capture used for warnings and errors.
+     * @param event SDL event to inspect.
+     * @param keyModifiers Keyboard modifiers; currently unused.
+     * @param focusElement Focused element, or nullptr to skip the trigger.
+     */
+    void onInput(Graphics::RmlUi::Interface& manager, Utility::Io::Capture& capture, SDL_Event const& event, int keyModifiers, Rml::Element* focusElement) const override;
 };
-
 } // namespace Nebulite::Interaction::RmlUi::Attribute
 #endif // NEBULITE_INTERACTION_RMLUI_ATTRIBUTE_ONENTER_HPP

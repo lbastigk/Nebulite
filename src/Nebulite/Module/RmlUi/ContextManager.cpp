@@ -7,10 +7,10 @@
 // Nebulite
 #include "Nebulite/Graphics/RmlUi/ElementIdentifier.hpp"
 #include "Nebulite/Graphics/RmlUi/Interface.hpp"
-#include "Nebulite/Interaction/RmlUi/Attribute.hpp"
 #include "Nebulite/Module/Base/RmlUiModule.hpp"
 #include "Nebulite/Module/RmlUi/Conditional.hpp"
 #include "Nebulite/Module/RmlUi/ContextManager.hpp"
+#include "Nebulite/Module/RmlUi/EventBridge.hpp"
 #include "Nebulite/Module/RmlUi/ExpressionManager.hpp"
 #include "Nebulite/Module/RmlUi/Reflection.hpp"
 
@@ -40,7 +40,7 @@ void ContextManager::update() {
 
         // Check for supported attributes
         return ExpressionManager::Attribute::hasSupportedAttribute(element) // Any expression requires context
-            || Interaction::RmlUi::Attribute::hasSupportedAttribute(element)  // Any interactive event requires context
+            || EventBridge::hasSupportedAttribute(element)  // Any interactive event requires context
             || Conditional::Attribute::hasSupportedAttribute(element)  // Conditionals use Expressions -> requires context
             // ^ Add any new attributes here ^
         ;

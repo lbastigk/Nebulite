@@ -24,10 +24,26 @@ class Capture;
 
 //------------------------------------------
 namespace Nebulite::Interaction::RmlUi::Attribute {
+/**
+ * @class OnClick
+ * @brief Handles mouse-button-down events for an element's onClick attributes.
+ */
+class OnClick final : public AttributeCommand {
+public:
+    /**
+     * @brief Creates the onClick trigger.
+     */
+    OnClick() : AttributeCommand("onClick") {}
 
-struct OnClick : AttributeCommand<"onClick"> {
-    static void processTrigger(Graphics::RmlUi::Interface& manager, Utility::Io::Capture& capture, SDL_Event const& event, int keyModifiers, Rml::Element* focusElement);
+    /**
+     * @brief Applies onClick actions to the focused element on a mouse-button-down event.
+     * @param manager RmlUi interface used to resolve context and execute actions.
+     * @param capture Capture used for warnings and errors.
+     * @param event SDL event to inspect.
+     * @param keyModifiers Keyboard modifiers; currently unused.
+     * @param focusElement Focused element, or nullptr to skip the trigger.
+     */
+    void onInput(Graphics::RmlUi::Interface& manager, Utility::Io::Capture& capture, SDL_Event const& event, int keyModifiers, Rml::Element* focusElement) const override;
 };
-
 } // namespace Nebulite::Interaction::RmlUi::Attribute
 #endif // NEBULITE_INTERACTION_RMLUI_ATTRIBUTE_ONCLICK_HPP

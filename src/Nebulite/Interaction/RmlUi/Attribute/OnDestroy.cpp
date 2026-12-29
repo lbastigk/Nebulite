@@ -15,7 +15,7 @@
 //------------------------------------------
 namespace Nebulite::Interaction::RmlUi::Attribute {
 
-void OnDestroy::processTrigger(Graphics::RmlUi::Interface& manager, Utility::Io::Capture& capture, Rml::Element* element) {
+void OnDestroy::onElementDestroy(Graphics::RmlUi::Interface& manager, Utility::Io::Capture& capture, Rml::Element* element) const {
     if (!element) return;
     if (!hasSupportedAttribute(element)) return;
     if (std::string const tag = element->GetTagName(); tag == "rml" || tag == "head" || tag == "body") {
@@ -23,7 +23,7 @@ void OnDestroy::processTrigger(Graphics::RmlUi::Interface& manager, Utility::Io:
         capture.warning.println("Please place the tag in a separate div inside the body tag.");
         return;
     }
-    BridgeEntry<OnDestroy> const entry(element);
+    BridgeEntry const entry(element, *this);
     entry.apply(manager, capture, element);
 }
 

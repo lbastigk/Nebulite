@@ -23,12 +23,26 @@ class Capture;
 
 //------------------------------------------
 namespace Nebulite::Interaction::RmlUi::Attribute {
+/**
+ * @class OnDestroy
+ * @brief Handles an element's onDestroy attributes during its destruction.
+ */
+class OnDestroy final : public AttributeCommand {
+public:
+    /**
+     * @brief Creates the onDestroy trigger.
+     */
+    OnDestroy() : AttributeCommand("onDestroy") {}
 
-struct OnDestroy : AttributeCommand<"onDestroy"> {
     // Processing trigger during element deletion used to be buggy.
     // If we ever notice an issue, store the DeletedElement and apply on next cycle
-    static void processTrigger(Graphics::RmlUi::Interface& manager, Utility::Io::Capture& capture, Rml::Element* element);
+    /**
+     * @brief Applies onDestroy actions, except on unsupported rml, head, or body tags.
+     * @param manager RmlUi interface used to resolve context and execute actions.
+     * @param capture Capture used for warnings and errors.
+     * @param element Element being destroyed, or nullptr to skip the trigger.
+     */
+    void onElementDestroy(Graphics::RmlUi::Interface& manager, Utility::Io::Capture& capture, Rml::Element* element) const override;
 };
-
 } // namespace Nebulite::Interaction::RmlUi::Attribute
 #endif // NEBULITE_INTERACTION_RMLUI_ATTRIBUTE_ONDESTROY_HPP

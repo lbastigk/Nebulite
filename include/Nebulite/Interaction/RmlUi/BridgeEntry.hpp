@@ -15,27 +15,38 @@
 #include "Nebulite/Graphics/RmlUi/ElementIdentifier.hpp"
 #include "Nebulite/Graphics/RmlUi/Interface.hpp"
 #include "Nebulite/Interaction/RmlUi/Actions.hpp"
+#include "Nebulite/Interaction/RmlUi/AttributeCommand.hpp"
 
 //------------------------------------------
 namespace Nebulite::Interaction::RmlUi {
-
 /**
- * @brief Stores the context and actions for a triggered Rml event.
+ * @struct BridgeEntry
+ * @brief Stores the element or document identity and actions for a triggered Rml event.
  */
-template<typename TriggerType>
 struct BridgeEntry {
-    explicit BridgeEntry(Rml::Element* element) : actions(element) {
+    /**
+     * @brief Captures the element identity, owner document, and trigger actions.
+     * @param element Non-null element associated with the trigger.
+     * @param trigger Attribute command identifying the trigger.
+     */
+    BridgeEntry(Rml::Element* element, AttributeCommand const& trigger) : actions(element, trigger) {
         assert(element);
         if (Graphics::RmlUi::ElementIdentifier::hasElementIdentifier(element)) {
             elementIdentifier = Graphics::RmlUi::ElementIdentifier(element);
         }
-        owner = element ? element->GetOwnerDocument() : nullptr;
+        owner = element->GetOwnerDocument();
     }
 
     std::optional<Graphics::RmlUi::ElementIdentifier> elementIdentifier = std::nullopt;
     Rml::ElementDocument* owner = nullptr;
-    Actions<TriggerType> actions;
+    Actions actions;
 
+    /**
+     * @brief Resolves the stored context and applies the actions if a context is available.
+     * @param manager RmlUi interface used to resolve context and execute special actions.
+     * @param capture Capture used for warnings and errors.
+     * @param element Active element, or nullptr if unavailable.
+     */
     void apply(Graphics::RmlUi::Interface& manager, Utility::Io::Capture& capture, Rml::Element* element) const {
         auto ctxAndScope = [&] -> std::optional<Graphics::RmlUi::Interface::ContextAndScope> {
             if (elementIdentifier.has_value()) {
@@ -54,6 +65,5 @@ struct BridgeEntry {
         actions.apply(manager, capture, ctxAndScope.value(), element, owner);
     }
 };
-
 } // namespace Nebulite::Interaction::RmlUi
 #endif // NEBULITE_INTERACTION_RMLUI_BRIDGEENTRY_HPP
