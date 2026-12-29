@@ -7,6 +7,9 @@
 
 // Nebulite
 #include "Nebulite/Graphics/RmlUi/Interface.hpp"
+#include "Nebulite/Interaction/RmlUi/Attribute/OnClick.hpp"
+#include "Nebulite/Interaction/RmlUi/Attribute/OnDestroy.hpp"
+#include "Nebulite/Interaction/RmlUi/Attribute/OnEnter.hpp"
 #include "Nebulite/Module/Base/RmlUiModule.hpp"
 #include "Nebulite/Module/RmlUi/EventBridge.hpp"
 
@@ -26,12 +29,12 @@ void EventBridge::update() {}
 
 void EventBridge::processRmlUiEvent(SDL_Event const& event, int const keyModifiers, Rml::Element* focusElement){
     // TODO: use RmlUi event listeners instead!
-    Attribute::OnEnter::processTrigger(interface, capture, event, keyModifiers, focusElement);
-    Attribute::OnClick::processTrigger(interface, capture, event, keyModifiers, focusElement);
+    Interaction::RmlUi::Attribute::OnEnter::processTrigger(interface, capture, event, keyModifiers, focusElement);
+    Interaction::RmlUi::Attribute::OnClick::processTrigger(interface, capture, event, keyModifiers, focusElement);
 }
 
 void EventBridge::OnElementDestroy(Rml::Element* element){
-    Attribute::OnDestroy::processTrigger(interface, capture, element);
+    Interaction::RmlUi::Attribute::OnDestroy::processTrigger(interface, capture, element);
 }
 
 } // namespace Nebulite::Module::RmlUi
