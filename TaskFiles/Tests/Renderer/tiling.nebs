@@ -1,10 +1,17 @@
 ###############################################
 # Tests the tiling system by
-# - loading a level
+# - creating background and tree objects across tiles
 # - fetching container information
 # - verifying tile count + layering
 
-task TaskFiles/VerticalSlice/levelDescription.nebs
+set-res 640 480 2
+set-fps 6000
+
+# Place objects away from tile boundaries, in both positive and negative tiles.
+for i -2 2 for j -2 2 eval spawn ./Resources/Renderobjects/Plants/Grass/grass.jsonc|posX=$({i}*128+16)|posY=$({j}*128+16)
+for i -2 2 for j -2 2 eval spawn ./Resources/Renderobjects/Plants/Trees/pinetree.jsonc|posX=$({i}*128+32)|posY=$({j}*128+32)
+spawn ./Resources/Renderobjects/Plants/Grass/grass.jsonc|posX=32|posY=32
+
 wait 1
 grid on
 fetch-container
@@ -12,11 +19,18 @@ fetch-container
 # Verify layer count
 eval nop {global:renderer.environment.debug.container.objectCount.layer|length|assert equals int 4}
 
-# Layer 0: Background: Grass
-assert $(gt({global:renderer.environment.debug.container.objectCount.layer[0].tile|listMembers|length},10))
+# Layer 0: Background grass, including two objects in the same tile.
+eval nop {global:renderer.environment.debug.container.objectCount.layer[0].total|assert equals int 26}
+eval nop {global:renderer.environment.debug.container.objectCount.layer[0].tile|listMembers|length|assert equals int 25}
+eval nop {global:renderer.environment.debug.container.objectCount.layer[0].tile.x-2y-2|assert equals int 1}
+eval nop {global:renderer.environment.debug.container.objectCount.layer[0].tile.x0y0|assert equals int 2}
+eval nop {global:renderer.environment.debug.container.objectCount.layer[0].tile.x2y2|assert equals int 1}
 
-# Layer 1: General: Player + Trees.
-assert $(gt({global:renderer.environment.debug.container.objectCount.layer[1].tile|listMembers|length},10))
+# Layer 1: Trees.
+eval nop {global:renderer.environment.debug.container.objectCount.layer[1].total|assert equals int 25}
+eval nop {global:renderer.environment.debug.container.objectCount.layer[1].tile|listMembers|length|assert equals int 25}
+eval nop {global:renderer.environment.debug.container.objectCount.layer[1].tile.x-2y-2|assert equals int 1}
+eval nop {global:renderer.environment.debug.container.objectCount.layer[1].tile.x2y2|assert equals int 1}
 
 # Layer 2: Foreground: none so far
 assert $(eq({global:renderer.environment.debug.container.objectCount.layer[2].tile|listMembers|length},0))

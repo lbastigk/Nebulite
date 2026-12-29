@@ -1,0 +1,7 @@
+# The tile-info routine first runs two seconds after it is enabled.
+set-fps 60
+tile-info on
+wait 180
+eval nop {global:renderer.debug.tiling.size.w|assert equals int 128}
+eval nop {global:renderer.debug.tiling.size.h|assert equals int 128}
+exit

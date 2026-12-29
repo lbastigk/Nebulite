@@ -1,5 +1,9 @@
 [
     {
+        "command": "feature-test benchmark segmented-string-view 1",
+        "expected": { "cout": null, "cerr": [] }
+    },
+    {
         "command": "task TaskFiles/Tests/Args/segmentedStringViewCompare.nebs",
         "expected": { "cout": ["SegmentedStringView test passed."], "cerr": [] }
     },

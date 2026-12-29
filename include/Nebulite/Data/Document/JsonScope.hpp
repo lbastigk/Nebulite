@@ -234,10 +234,18 @@ public:
     void setEmptyArray(ScopedKeyView const& key);
     void setEmptyArray(ScopedKey const& key);
 
-    template <std::ranges::viewable_range R>
-    void insertArray(ScopedKeyView const& key, R const& values);
-    template <std::ranges::viewable_range R>
-    void insertArray(ScopedKey const& key, R const& values){insertArray(key.view(), values);}
+    /**
+     * @brief Replaces an array, optionally mapping struct fields to literal JSON member names.
+     * @details Pass std::pair{"name", &T::member} for each selected field.
+     * @note Member mappings are the manual approach until C++26 static reflection
+     *       is used in this codebase.
+     */
+    template <std::ranges::viewable_range R, typename... Members>
+    requires std::ranges::input_range<R const> && (RjDirectAccess::ArrayMemberMapping<std::ranges::range_reference_t<R const>, Members> && ...)
+    void insertArray(ScopedKeyView const& key, R const& values, Members const&... members);
+    template <std::ranges::viewable_range R, typename... Members>
+    requires std::ranges::input_range<R const> && (RjDirectAccess::ArrayMemberMapping<std::ranges::range_reference_t<R const>, Members> && ...)
+    void insertArray(ScopedKey const& key, R const& values, Members const&... members){insertArray(key.view(), values, members...);}
     void insertArray(ScopedKeyView const& key, Json const& values, std::string_view valuesKey);
     void insertArray(ScopedKey const& key, Json const& values, std::string_view valuesKey);
 

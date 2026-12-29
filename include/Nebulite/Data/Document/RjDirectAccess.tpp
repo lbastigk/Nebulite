@@ -205,8 +205,9 @@ void appendArrayValue(rapidjson::Value* val, T const& value, rapidjson::Document
     val->PushBack(jsonValue, allocator);
 }
 
-template<std::ranges::viewable_range R>
-void insertArray(rapidjson::Value* val, R const& values, rapidjson::Document::AllocatorType& allocator) {
+template<std::ranges::viewable_range R, typename... Members>
+requires std::ranges::input_range<R const> && (ArrayMemberMapping<std::ranges::range_reference_t<R const>, Members> && ...)
+void insertArray(rapidjson::Value* val, R const& values, rapidjson::Document::AllocatorType& allocator, Members const&... members) {
     if constexpr (std::ranges::sized_range<R const>) {
         auto const size = std::ranges::size(values);
         if (size > std::numeric_limits<rapidjson::SizeType>::max()) {
@@ -225,7 +226,22 @@ void insertArray(rapidjson::Value* val, R const& values, rapidjson::Document::Al
         if (index == std::numeric_limits<rapidjson::SizeType>::max()) {
             throw std::length_error("Array exceeds RapidJSON's maximum size");
         }
-        auto jsonValue = makeArrayValue(v, allocator);
+        rapidjson::Value jsonValue;
+        if constexpr (sizeof...(Members) == 0) {
+            jsonValue = makeArrayValue(v, allocator);
+        } else {
+            jsonValue.SetObject();
+            auto const addMember = [&](auto const& mapping) {
+                std::string_view const name(mapping.first);
+                if (name.size() > std::numeric_limits<rapidjson::SizeType>::max()) {
+                    throw std::length_error("Member name exceeds RapidJSON's maximum string size");
+                }
+                rapidjson::Value memberName;
+                memberName.SetString(name.data(), static_cast<rapidjson::SizeType>(name.size()), allocator);
+                jsonValue.AddMember(memberName, makeArrayValue(v.*mapping.second, allocator), allocator);
+            };
+            (addMember(members), ...);
+        }
         if (index < val->Size()) {
             (*val)[index].Swap(jsonValue);
         }

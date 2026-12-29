@@ -10,7 +10,7 @@ assign self:benchmark.size = $(2^24)
 echo ""
 echo ""
 echo "------------------------------------"
-eval feature-test large-fft {self:benchmark.size}
+eval feature-test benchmark large-fft {self:benchmark.size}
 
 # FFT benchmark using the transformation pipeline. The input is generated with
 # iota and transformed element-by-element before running the FFT transformation.
