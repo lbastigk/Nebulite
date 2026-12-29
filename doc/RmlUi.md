@@ -26,7 +26,7 @@ The syntax for the value is any Nebulite expression. But as the expected output 
 Nebulites RmlUi integration allows you to easily create interactive UI elements 
 without having to write a lot of code. Attribute-commands are a powerful way to add interactivity to your UI elements.
 
-Each attribute command is split into a trigger and a specialization: `<trigger>#<specialization>`.
+Each attribute command is split into a trigger and a specialization: `<trigger>.<specialization>`.
 The trigger specifies when the command should be executed, and the specialization specifies what should be executed.
 The context of the action is determined by the element first, then the document if no element context is available.
 
@@ -65,16 +65,16 @@ Supported special commands are:
     <!-- Set actions to do on destruction -->
     <!-- Any onDestroy is activated when the element is removed from the document -->
     <!-- Or, if the document itself is removed. -->
-    <div onDestroy#invokeRuleset="::debug::message"></div>
-    <div onDestroy#parse="set nameSet 1 ; assert $(eq({self:nameSet},1))"></div>
+    <div onDestroy.invokeRuleset="::debug::message"></div>
+    <div onDestroy.parse="set nameSet 1 ; assert $(eq({self:nameSet},1))"></div>
 
     <!-- Text input with onEnter actions -->
     <p>
         <input
                 type="text"
                 data-value="self:name"
-                onEnter#parse="assign self:name = {self:name|capitalize} ; eval echo Hello {self:name}!"
-                onEnter#special="deleteDocument"
+                onEnter.parse="assign self:name = {self:name|capitalize} ; eval echo Hello {self:name}!"
+                onEnter.special="deleteDocument"
         />
     </p>
     </body>

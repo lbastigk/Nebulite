@@ -16,9 +16,9 @@
 namespace Nebulite::Interaction::RmlUi {
 
 AttributeCommand::AttributeCommand(std::string_view const trigger)
-    : rulesetName(std::string(trigger) + "#invokeRuleset"),
-      parseName(std::string(trigger) + "#parse"),
-      specialName(std::string(trigger) + "#special") {}
+    : rulesetName(std::string(trigger) + ".invokeRuleset"),
+      parseName(std::string(trigger) + ".parse"),
+      specialName(std::string(trigger) + ".special") {}
 
 bool AttributeCommand::hasSupportedAttribute(Rml::Element* element) const {
     return element->GetAttribute(rulesetName)

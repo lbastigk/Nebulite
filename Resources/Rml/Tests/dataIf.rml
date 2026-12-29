@@ -1,13 +1,13 @@
 <rml>
     <body data-model="nebuliteDataSync">
         <div data-if="global:showDataIf" style="display: flex;">
-            <div onDestroy#parse="assign global:dataIfChildDestroyed = 1"></div>
+            <div onDestroy.parse="assign global:dataIfChildDestroyed = 1"></div>
         </div>
         <div data-if="global:initiallyHidden">
-            <div onDestroy#parse="assign global:initiallyHiddenChildDestroyed = 1"></div>
+            <div onDestroy.parse="assign global:initiallyHiddenChildDestroyed = 1"></div>
         </div>
         <div if="$({global:showIf})" style="display: flex;">
-            <div onDestroy#parse="assign global:ifChildDestroyed = 1"></div>
+            <div onDestroy.parse="assign global:ifChildDestroyed = 1"></div>
         </div>
     </body>
 </rml>

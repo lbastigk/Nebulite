@@ -14,7 +14,7 @@
                 <!-- TODO: rml focus element is still buggy ... -->
                 <div
                         class="click-surface"
-                        onClick#parse="eval rmlui document load content{self:index} ./Resources/Rml/scopeContent.rml"
+                        onClick.parse="eval rmlui document load content{self:index} ./Resources/Rml/scopeContent.rml"
                 ></div>
 
                 <!-- Content -->
