@@ -5,10 +5,10 @@
 // Includes
 
 // External
-#include <RmlUi/Core/StyleTypes.h>
 #include <absl/container/flat_hash_map.h>
 
 // Nebulite
+#include "Nebulite/Graphics/RmlUi/ElementVisibility.hpp"
 #include "Nebulite/Interaction/Logic/Expression.hpp"
 
 //------------------------------------------
@@ -60,28 +60,18 @@ private:
 
     /**
      * @struct RegisteredEntry
-     * @brief Stores a conditional expression and the element's original display.
+     * @brief Stores a conditional expression and the element's visibility state.
      */
     struct RegisteredEntry {
         Rml::Element* element;
-        Rml::Style::Display originalDisplay;
         Logic::Expression condition;
+        Graphics::RmlUi::ElementVisibilityState visibility;
 
         /**
          * @brief Evaluates the condition and updates the element's display.
          * @param interface RmlUi interface used to resolve the element context.
          */
-        void resolve(Graphics::RmlUi::Interface& interface) const;
-
-        /**
-         * @brief Hides the element.
-         */
-        void hideElement() const;
-
-        /**
-         * @brief Restores the element's original display.
-         */
-        void showElement() const;
+        void resolve(Graphics::RmlUi::Interface& interface);
     };
 
     absl::flat_hash_map<Rml::Element*, RegisteredEntry> registeredEntries;

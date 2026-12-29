@@ -4,7 +4,6 @@
 // Standard library
 #include <cstdint> // NOLINT
 #include <memory>
-#include <optional>
 #include <ranges>
 #include <string>
 #include <utility>
@@ -17,9 +16,11 @@
 // Nebulite
 #include "Nebulite/Data/Document/JsonScope.hpp"
 #include "Nebulite/Graphics/RmlUi/ElementIdentifier.hpp"
+#include "Nebulite/Graphics/RmlUi/ElementVisibility.hpp"
 #include "Nebulite/Graphics/RmlUi/Interface.hpp"
 #include "Nebulite/Interaction/Context.hpp"
 #include "Nebulite/Interaction/Logic/Expression.hpp"
+#include "Nebulite/Interaction/RmlUi/Directive/Conditional.hpp"
 #include "Nebulite/Interaction/RmlUi/Directive/DataReference.hpp"
 #include "Nebulite/Utility/Coordination/TimedRoutine.hpp"
 #include "Nebulite/Utility/Io/Capture.hpp"
@@ -65,6 +66,11 @@ void DataReference::registerDataValue(Rml::Element* element) {
         auto const* rmlValue = element->GetAttribute(attribute);
         auto const* rmlBackupValue = element->GetAttribute(backupAttribute);
         if (!rmlValue) continue;
+        if (std::string(attribute) == dataIf && Conditional::hasSupportedAttribute(element)) {
+            capture.error.println("Cannot combine 'if' and 'data-if' on the same element. Remove one of the attributes.");
+            element->RemoveAttribute(dataIf);
+            continue;
+        }
         if (rmlValue->GetType() == Rml::Variant::STRING) {
             // Get either from backup or directly
             auto attributeValue = std::string(rmlValue->Get<Rml::String>());
@@ -78,7 +84,6 @@ void DataReference::registerDataValue(Rml::Element* element) {
             // Normalize value + unique element id
             auto id = Graphics::RmlUi::ElementIdentifier(element);
             std::string const normalized = "ID__" + std::string(id) + "__VALUE__" + normalize(attributeValue);
-            element->SetAttribute(attribute, normalized);
 
             // Create entry + value
             auto entry = std::make_unique<RegisteredEntry>();
@@ -90,21 +95,18 @@ void DataReference::registerDataValue(Rml::Element* element) {
             entry->previousRmlValue = "";
             entry->previousDocumentValue = "";
             entry->isNewEntry = true;
-            entry->innerRml = attribute == dataIf ? std::optional<std::string>("") : std::nullopt;
-            auto value = std::make_unique<Rml::String>();
-            *value = "";
-
-            // Remove data-if attribute
             if (std::string(attribute) == dataIf) {
-                entry->innerRml = "";
                 element->RemoveAttribute(attribute);
+            }
+            else {
+                element->SetAttribute(attribute, normalized);
             }
 
             // Add Entry
             registeredEntries.emplace(id, std::move(entry));
-            if (registeredStrings.find(normalized) == registeredStrings.end()) {
-                interface.bindVariable(normalized, value.get());
-                registeredStrings.emplace(normalized, std::move(value));
+            if (std::string(attribute) != dataIf && registeredStrings.find(normalized) == registeredStrings.end()) {
+                auto const result = registeredStrings.emplace(normalized, std::make_unique<Rml::String>());
+                interface.bindVariable(normalized, result.first->second.get());
             }
         }
     }
@@ -155,6 +157,12 @@ void DataReference::updateRegisteredValues(Graphics::RmlUi::ElementIdentifier co
         }
         auto& target = targetCheck.value().get();
 
+        if (entry->attribute == dataIf) {
+            bool const show = target.get<bool>(entry->key).value_or(false);
+            Graphics::RmlUi::setElementVisibility(*entry->element, show, entry->visibility);
+            return;
+        }
+
         // Check if entry is new, set necessary attributes from context
         if (entry->isNewEntry) {
             entry->isNewEntry = false;
@@ -164,11 +172,11 @@ void DataReference::updateRegisteredValues(Graphics::RmlUi::ElementIdentifier co
         }
 
         // Now we can actually synchronize the values
-        synchronizeEntry(entry, element, target);
+        synchronizeEntry(entry, target);
     }
 }
 
-void DataReference::synchronizeEntry(std::unique_ptr<RegisteredEntry> const& entry, Rml::Element* element, Data::JsonScope& target){
+void DataReference::synchronizeEntry(std::unique_ptr<RegisteredEntry> const& entry, Data::JsonScope& target){
     // Determine data flow...
     auto const registered = registeredStrings.find(entry->normalizedValue);
     if (registered == registeredStrings.end()) {
@@ -192,25 +200,6 @@ void DataReference::synchronizeEntry(std::unique_ptr<RegisteredEntry> const& ent
         entry->previousRmlValue = currentDocument;
         entry->previousDocumentValue = currentDocument;
         entry->element->GetOwnerDocument()->UpdateDocument();
-    }
-
-    // 3.) data-if attribute
-    // TODO: use show/hidden instead, as is done with the actual if-attribute (see Conditional.hpp)
-    if (entry->innerRml.has_value() && entry->innerRml->empty()) {
-        entry->innerRml = element->GetInnerRML();
-        if (!entry->innerRml->empty()) {
-            element->SetInnerRML("");
-        }
-    }
-    if (entry->innerRml.has_value() && !entry->innerRml->empty()) {
-        if (bool const show = target.get<bool>(entry->key).value_or(false); show && element->GetInnerRML().empty()) {
-            element->SetInnerRML(entry->innerRml.value());
-            element->GetOwnerDocument()->UpdateDocument();
-        }
-        else if (!show && !element->GetInnerRML().empty()) {
-            element->SetInnerRML("");
-            element->GetOwnerDocument()->UpdateDocument();
-        }
     }
 }
 

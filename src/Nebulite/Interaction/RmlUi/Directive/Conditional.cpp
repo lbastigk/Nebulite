@@ -7,14 +7,12 @@
 #include <string>
 
 // External
-#include <Core/ElementStyle.h>
 #include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/Element.h>
-#include <RmlUi/Core/ID.h>
-#include <RmlUi/Core/StyleTypes.h>
 
 // Nebulite
 #include "Nebulite/Graphics/RmlUi/ElementIdentifier.hpp"
+#include "Nebulite/Graphics/RmlUi/ElementVisibility.hpp"
 #include "Nebulite/Graphics/RmlUi/Interface.hpp"
 #include "Nebulite/Interaction/Logic/Expression.hpp"
 #include "Nebulite/Interaction/RmlUi/Directive/Conditional.hpp"
@@ -28,7 +26,7 @@ bool Conditional::hasSupportedAttribute(Rml::Element const* element) {
 }
 
 void Conditional::update(Graphics::RmlUi::Interface& interface) {
-    for (auto const& entry : registeredEntries | std::views::values) {
+    for (auto& entry : registeredEntries | std::views::values) {
         entry.resolve(interface);
     }
 }
@@ -41,8 +39,8 @@ void Conditional::onElementCreate(Rml::Element* element){
         auto const condition = element->GetAttribute(attributeName)->Get<Rml::String>();
         registeredEntries.emplace(element, RegisteredEntry{
             .element = element,
-            .originalDisplay = element->GetDisplay(),
             .condition = Logic::Expression(condition),
+            .visibility = {},
         });
     }
 }
@@ -56,7 +54,7 @@ void Conditional::onElementDestroy(Rml::Element* element){
     }
 }
 
-void Conditional::RegisteredEntry::resolve(Graphics::RmlUi::Interface& interface) const {
+void Conditional::RegisteredEntry::resolve(Graphics::RmlUi::Interface& interface) {
     // Get context/scope for evaluation
     auto const ctxAndScope = [&] -> std::optional<Graphics::RmlUi::Interface::ContextAndScope> {
         if (!Graphics::RmlUi::ElementIdentifier::hasElementIdentifier(element)) {
@@ -66,25 +64,8 @@ void Conditional::RegisteredEntry::resolve(Graphics::RmlUi::Interface& interface
         return interface.getRmlElementContextAndScope(id);
     }();
 
-    // Show/Hide content
-    if (!ctxAndScope) {
-        hideElement();
-        return;
-    }
-    if (!Math::isZero(std::stod(condition.eval(ctxAndScope->ctxScope)))) {
-        showElement();
-    }
-    else {
-        hideElement();
-    }
-}
-
-void Conditional::RegisteredEntry::showElement() const {
-    element->GetStyle()->SetProperty(Rml::PropertyId::Display, originalDisplay);
-}
-
-void Conditional::RegisteredEntry::hideElement() const {
-    element->GetStyle()->SetProperty(Rml::PropertyId::Display, Rml::Style::Display::None);
+    bool const visible = ctxAndScope && !Math::isZero(std::stod(condition.eval(ctxAndScope->ctxScope)));
+    Graphics::RmlUi::setElementVisibility(*element, visible, visibility);
 }
 
 } // namespace Nebulite::Interaction::RmlUi::Directive

@@ -10,8 +10,11 @@ as some of the attributes rely on the data synchronization between Rml and Nebul
 The syntax for the value is: `true/false`
 - `data-value`: Provides Rml with a variable from the context to sync. This is required for text inputs.
 The syntax for the value is: `context:key`.
-- `data-if`: The inner Rml of the element will only be rendered if the value of the attribute is truthy.
+- `data-if`: Shows the element when the value is truthy and hides it otherwise.
+Its contents remain intact while hidden.
 The syntax for the value is: `context:key|optionalTransformations`.
+When combining it with `data-value`, put `data-if` on a parent element.
+Combining `data-if` and `if` on the same element is unsupported; `data-if` is ignored and an error is logged.
 - `if`: A more powerful version of `data-if` that supports Nebulite expressions.
 The syntax for the value is any valid Nebulite expression. Note that the result is converted to a boolean.
 - `data-reflect`: The inner Rml of the element is repeated for each item in the provided list.

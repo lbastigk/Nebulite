@@ -14,5 +14,13 @@
     {
         "command": "task TaskFiles/Tests/RmlUi/attributeRegistry.nebs",
         "expected": { "cout": ["Hello World!"], "cerr": [] }
+    },
+    {
+        "command": "task TaskFiles/Tests/RmlUi/dataIf.nebs",
+        "expected": { "cout": [], "cerr": [] }
+    },
+    {
+        "command": "task TaskFiles/Tests/RmlUi/conflictingConditions.nebs",
+        "expected": { "cout": [], "cerr": ["Cannot combine 'if' and 'data-if' on the same element. Remove one of the attributes."] }
     }
 ]

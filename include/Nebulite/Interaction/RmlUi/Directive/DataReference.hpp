@@ -6,7 +6,6 @@
 
 // Standard library
 #include <memory>
-#include <optional>
 #include <string>
 
 // External
@@ -16,6 +15,7 @@
 // Nebulite
 #include "Nebulite/Data/Document/ScopedKey.hpp"
 #include "Nebulite/Graphics/RmlUi/ElementIdentifier.hpp"
+#include "Nebulite/Graphics/RmlUi/ElementVisibility.hpp"
 #include "Nebulite/Interaction/Context.hpp"
 #include "Nebulite/Utility/Coordination/TimedRoutine.hpp"
 
@@ -117,7 +117,7 @@ private:
         Rml::String previousRmlValue;
         std::string previousDocumentValue;
         bool isNewEntry = true;
-        std::optional<std::string> innerRml; // Only set for data-if bindings.
+        Graphics::RmlUi::ElementVisibilityState visibility;
     };
 
     absl::flat_hash_map<Graphics::RmlUi::ElementIdentifier, std::unique_ptr<RegisteredEntry>> registeredEntries;
@@ -145,10 +145,9 @@ private:
     /**
      * @brief Synchronizes a registered binding with its target scope.
      * @param entry Registered binding.
-     * @param element Associated element.
      * @param target Scope containing the bound value.
      */
-    void synchronizeEntry(std::unique_ptr<RegisteredEntry> const& entry, Rml::Element* element, Data::JsonScope& target);
+    void synchronizeEntry(std::unique_ptr<RegisteredEntry> const& entry, Data::JsonScope& target);
 
     /**
      * @brief Normalizes a scoped key for use as a data model variable name.
