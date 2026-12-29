@@ -24,7 +24,6 @@ class Domain;
 
 //------------------------------------------
 namespace Nebulite::Module::Domain {
-
 /**
  * @class Nebulite::Module::Domain::Initializer
  * @brief Initializes DomainModules for Domains.

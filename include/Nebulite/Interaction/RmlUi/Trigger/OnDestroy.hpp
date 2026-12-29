@@ -1,5 +1,5 @@
-#ifndef NEBULITE_INTERACTION_RMLUI_ATTRIBUTE_ONDESTROY_HPP
-#define NEBULITE_INTERACTION_RMLUI_ATTRIBUTE_ONDESTROY_HPP
+#ifndef NEBULITE_INTERACTION_RMLUI_TRIGGER_ONDESTROY_HPP
+#define NEBULITE_INTERACTION_RMLUI_TRIGGER_ONDESTROY_HPP
 
 //------------------------------------------
 // Includes
@@ -22,7 +22,7 @@ class Capture;
 } // namespace Nebulite::Utility::Io
 
 //------------------------------------------
-namespace Nebulite::Interaction::RmlUi::Attribute {
+namespace Nebulite::Interaction::RmlUi::Trigger {
 /**
  * @class OnDestroy
  * @brief Handles an element's onDestroy attributes during its destruction.
@@ -44,5 +44,5 @@ public:
      */
     void onElementDestroy(Graphics::RmlUi::Interface& manager, Utility::Io::Capture& capture, Rml::Element* element) const override;
 };
-} // namespace Nebulite::Interaction::RmlUi::Attribute
-#endif // NEBULITE_INTERACTION_RMLUI_ATTRIBUTE_ONDESTROY_HPP
+} // namespace Nebulite::Interaction::RmlUi::Trigger
+#endif // NEBULITE_INTERACTION_RMLUI_TRIGGER_ONDESTROY_HPP

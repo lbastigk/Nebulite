@@ -4,12 +4,8 @@
 //------------------------------------------
 // Includes
 
-// External
-#include <RmlUi/Core/StyleTypes.h>
-#include <absl/container/flat_hash_map.h>
-
 // Nebulite
-#include "Nebulite/Interaction/Logic/Expression.hpp"
+#include "Nebulite/Interaction/RmlUi/Directive/Conditional.hpp"
 #include "Nebulite/Module/Base/RmlUiModule.hpp"
 
 //------------------------------------------
@@ -30,6 +26,7 @@ class Capture;
 //------------------------------------------
 namespace Nebulite::Module::RmlUi {
 /**
+ * @class Conditional
  * @brief Adds the conditional "if"-attribute to elements
  * @details Compared to data-if, this offers a more lightweight and direct integration into nebulites data system.
  */
@@ -43,28 +40,8 @@ public:
 
     void OnElementDestroy(Rml::Element* element) override ;
 
-    struct Attribute {
-        static auto constexpr conditional = "if";
-
-        static bool hasSupportedAttribute(Rml::Element const* element) {
-            return element->HasAttribute(conditional);
-        }
-    };
-
 private:
-    struct RegisteredEntry {
-        Rml::Element* element;
-        Rml::Style::Display originalDisplay; // Original display style of the element
-        Interaction::Logic::Expression condition; // Condition to determine if the element should be shown or hidden
-
-        void resolve(Graphics::RmlUi::Interface& interface) const ;
-
-        void hideElement() const ;
-
-        void showElement() const ;
-    };
-
-    absl::flat_hash_map<Rml::Element*, RegisteredEntry> registeredEntries;
+    Interaction::RmlUi::Directive::Conditional directive;
 };
 } // namespace Nebulite::Module::RmlUi
 #endif // NEBULITE_MODULE_RMLUI_CONDITIONAL_HPP

@@ -20,7 +20,6 @@ class Capture;
 
 //------------------------------------------
 namespace Nebulite::Interaction::RmlUi::Action {
-
 /**
  * @class InvokeRuleset
  * @brief Stores and invokes a ruleset specified by an RmlUi attribute.
@@ -43,6 +42,5 @@ public:
 private:
     std::string ruleset;
 };
-
 } // namespace Nebulite::Interaction::RmlUi::Action
 #endif // NEBULITE_INTERACTION_RMLUI_ACTION_INVOKERULESET_HPP

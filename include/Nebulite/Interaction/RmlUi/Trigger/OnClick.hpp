@@ -1,5 +1,5 @@
-#ifndef NEBULITE_INTERACTION_RMLUI_ATTRIBUTE_ONCLICK_HPP
-#define NEBULITE_INTERACTION_RMLUI_ATTRIBUTE_ONCLICK_HPP
+#ifndef NEBULITE_INTERACTION_RMLUI_TRIGGER_ONCLICK_HPP
+#define NEBULITE_INTERACTION_RMLUI_TRIGGER_ONCLICK_HPP
 
 //------------------------------------------
 // Includes
@@ -23,7 +23,7 @@ class Capture;
 } // namespace Nebulite::Utility::Io
 
 //------------------------------------------
-namespace Nebulite::Interaction::RmlUi::Attribute {
+namespace Nebulite::Interaction::RmlUi::Trigger {
 /**
  * @class OnClick
  * @brief Handles mouse-button-down events for an element's onClick attributes.
@@ -45,5 +45,5 @@ public:
      */
     void onInput(Graphics::RmlUi::Interface& manager, Utility::Io::Capture& capture, SDL_Event const& event, int keyModifiers, Rml::Element* focusElement) const override;
 };
-} // namespace Nebulite::Interaction::RmlUi::Attribute
-#endif // NEBULITE_INTERACTION_RMLUI_ATTRIBUTE_ONCLICK_HPP
+} // namespace Nebulite::Interaction::RmlUi::Trigger
+#endif // NEBULITE_INTERACTION_RMLUI_TRIGGER_ONCLICK_HPP

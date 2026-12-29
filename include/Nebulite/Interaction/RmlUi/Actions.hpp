@@ -27,7 +27,6 @@ class Capture;
 
 //------------------------------------------
 namespace Nebulite::Interaction::RmlUi {
-
 /**
  * @class Actions
  * @brief Stores the actions specified on an element for a trigger.
@@ -70,6 +69,5 @@ private:
     std::optional<Action::ParseString> parseString = std::nullopt;
     std::optional<Action::Special> specialAction = std::nullopt; // TODO: support multiple special actions using comma separation
 };
-
 } // namespace Nebulite::Interaction::RmlUi
 #endif // NEBULITE_INTERACTION_RMLUI_ACTIONS_HPP

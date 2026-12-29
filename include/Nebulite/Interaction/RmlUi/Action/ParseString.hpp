@@ -20,7 +20,6 @@ class Capture;
 
 //------------------------------------------
 namespace Nebulite::Interaction::RmlUi::Action {
-
 /**
  * @class ParseString
  * @brief Stores commands to parse and execute for an RmlUi action.
@@ -43,6 +42,5 @@ public:
 private:
     std::string stringToParse;
 };
-
 } // namespace Nebulite::Interaction::RmlUi::Action
 #endif // NEBULITE_INTERACTION_RMLUI_ACTION_PARSESTRING_HPP

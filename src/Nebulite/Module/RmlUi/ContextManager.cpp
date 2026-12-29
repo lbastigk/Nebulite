@@ -7,12 +7,12 @@
 // Nebulite
 #include "Nebulite/Graphics/RmlUi/ElementIdentifier.hpp"
 #include "Nebulite/Graphics/RmlUi/Interface.hpp"
+#include "Nebulite/Interaction/RmlUi/Directive/Conditional.hpp"
+#include "Nebulite/Interaction/RmlUi/Directive/ExpressionEvaluation.hpp"
+#include "Nebulite/Interaction/RmlUi/Directive/Reflection.hpp"
 #include "Nebulite/Module/Base/RmlUiModule.hpp"
-#include "Nebulite/Module/RmlUi/Conditional.hpp"
 #include "Nebulite/Module/RmlUi/ContextManager.hpp"
 #include "Nebulite/Module/RmlUi/EventBridge.hpp"
-#include "Nebulite/Module/RmlUi/ExpressionManager.hpp"
-#include "Nebulite/Module/RmlUi/Reflection.hpp"
 
 //------------------------------------------
 // Forward declarations
@@ -32,16 +32,16 @@ void ContextManager::update() {
         // In fact, skip any elements that are a child/grandchild/... of a reflection
         auto* escalatedParent = parent;
         while (escalatedParent) {
-            if (Reflection::Attribute::hasSupportedAttribute(escalatedParent)) {
+            if (Interaction::RmlUi::Directive::Reflection::hasSupportedAttribute(escalatedParent)) {
                 return false;
             }
             escalatedParent = escalatedParent->GetParentNode();
         }
 
         // Check for supported attributes
-        return ExpressionManager::Attribute::hasSupportedAttribute(element) // Any expression requires context
+        return Interaction::RmlUi::Directive::ExpressionEvaluation::hasSupportedAttribute(element) // Any expression requires context
             || EventBridge::hasSupportedAttribute(element)  // Any interactive event requires context
-            || Conditional::Attribute::hasSupportedAttribute(element)  // Conditionals use Expressions -> requires context
+            || Interaction::RmlUi::Directive::Conditional::hasSupportedAttribute(element)  // Conditionals use Expressions -> requires context
             // ^ Add any new attributes here ^
         ;
     };

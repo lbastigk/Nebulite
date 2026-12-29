@@ -14,7 +14,6 @@
 
 //------------------------------------------
 namespace Nebulite::Interaction::Logic {
-
 /**
  * @class VariableNameGenerator
  * @brief Generates unique variable names based on a base name.

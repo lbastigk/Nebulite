@@ -23,7 +23,6 @@ class Interface;
 
 //------------------------------------------
 namespace Nebulite::Interaction::RmlUi::Action {
-
 /**
  * @class Special
  * @brief Stores a supported RmlUi-specific special action.
@@ -63,6 +62,5 @@ public:
 private:
     Type action;
 };
-
 } // namespace Nebulite::Interaction::RmlUi::Action
 #endif // NEBULITE_INTERACTION_RMLUI_ACTION_SPECIAL_HPP

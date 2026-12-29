@@ -12,10 +12,10 @@
 
 // Nebulite
 #include "Nebulite/Graphics/RmlUi/Interface.hpp"
-#include "Nebulite/Interaction/RmlUi/Attribute/OnClick.hpp"
-#include "Nebulite/Interaction/RmlUi/Attribute/OnDestroy.hpp"
-#include "Nebulite/Interaction/RmlUi/Attribute/OnEnter.hpp"
 #include "Nebulite/Interaction/RmlUi/AttributeCommand.hpp"
+#include "Nebulite/Interaction/RmlUi/Trigger/OnClick.hpp"
+#include "Nebulite/Interaction/RmlUi/Trigger/OnDestroy.hpp"
+#include "Nebulite/Interaction/RmlUi/Trigger/OnEnter.hpp"
 #include "Nebulite/Module/Base/RmlUiModule.hpp"
 #include "Nebulite/Module/RmlUi/EventBridge.hpp"
 
@@ -33,9 +33,9 @@ namespace {
 
 auto const& registeredAttributes() {
     static std::array<std::unique_ptr<Interaction::RmlUi::AttributeCommand const>, 3> const attributes{
-        std::make_unique<Interaction::RmlUi::Attribute::OnDestroy>(),
-        std::make_unique<Interaction::RmlUi::Attribute::OnEnter>(),
-        std::make_unique<Interaction::RmlUi::Attribute::OnClick>(),
+        std::make_unique<Interaction::RmlUi::Trigger::OnDestroy>(),
+        std::make_unique<Interaction::RmlUi::Trigger::OnEnter>(),
+        std::make_unique<Interaction::RmlUi::Trigger::OnClick>(),
     };
     // TODO: Add onHover, onHoverEnter, onHoverLeave, onDoubleClick,
     //       onPress, onRelease, onFocus, onFocusEnter, and onFocusLeave.

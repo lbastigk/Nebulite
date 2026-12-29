@@ -8,12 +8,12 @@
 #include <RmlUi/Core/Element.h>
 
 // Nebulite
-#include "Nebulite/Interaction/RmlUi/Attribute/OnDestroy.hpp"
 #include "Nebulite/Interaction/RmlUi/BridgeEntry.hpp"
+#include "Nebulite/Interaction/RmlUi/Trigger/OnDestroy.hpp"
 #include "Nebulite/Utility/Io/Capture.hpp"
 
 //------------------------------------------
-namespace Nebulite::Interaction::RmlUi::Attribute {
+namespace Nebulite::Interaction::RmlUi::Trigger {
 
 void OnDestroy::onElementDestroy(Graphics::RmlUi::Interface& manager, Utility::Io::Capture& capture, Rml::Element* element) const {
     if (!element) return;
@@ -27,4 +27,4 @@ void OnDestroy::onElementDestroy(Graphics::RmlUi::Interface& manager, Utility::I
     entry.apply(manager, capture, element);
 }
 
-} // namespace Nebulite::Interaction::RmlUi::Attribute
+} // namespace Nebulite::Interaction::RmlUi::Trigger
