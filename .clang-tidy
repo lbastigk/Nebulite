@@ -31,6 +31,8 @@ Checks:
   - '-google-build-using-namespace'
   - '-google-readability-todo'
   - '-hicpp-braces-around-statements'
+  - '-hicpp-no-assembler'
+  - '-hicpp-vararg'
   - '-llvm-header-guard'                    # For some reason, this triggers on header guards that are perfectly fine
   - '-llvm-prefer-static-over-anonymous-namespace'
   - '-llvmlibc-callee-namespace'
