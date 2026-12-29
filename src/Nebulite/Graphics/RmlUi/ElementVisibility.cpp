@@ -2,6 +2,7 @@
 // Includes
 
 // External
+#include <RmlUi/Core/ComputedValues.h>
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/ID.h>
 #include <RmlUi/Core/Property.h>
@@ -32,6 +33,15 @@ void setElementVisibility(Rml::Element& element, bool const visible, ElementVisi
         state.originalDisplay.reset();
         state.hidden = false;
     }
+}
+
+bool isElementDisplayed(Rml::Element const& element) {
+    for (auto const* current = &element; current != nullptr; current = current->GetParentNode()) {
+        if (current->GetComputedValues().display() == Rml::Style::Display::None) {
+            return false;
+        }
+    }
+    return true;
 }
 
 } // namespace Nebulite::Graphics::RmlUi

@@ -1,0 +1,6 @@
+[
+    {
+        "command": "task TaskFiles/Tests/RmlUi/inspectElement.nebs",
+        "expected": { "cout": [], "cerr": [] }
+    }
+]

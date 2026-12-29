@@ -366,6 +366,15 @@ bool Interface::loadDocument(std::string_view const name, std::string_view const
     return true;
 }
 
+Rml::ElementDocument* Interface::getDocument(std::size_t const id, std::string_view const name) const {
+    auto const owner = ownershipManager.ownerToDocument.find(id);
+    if (owner == ownershipManager.ownerToDocument.end()) {
+        return nullptr;
+    }
+    auto const document = owner->second.find(name);
+    return document == owner->second.end() ? nullptr : document->second;
+}
+
 bool Interface::removeDocument(std::size_t const id, std::string_view const name) {
     auto const it = std::ranges::find(ownershipManager.ownerToDocument[id], name, [](auto const& pair) { return pair.first; });
     if (it == ownershipManager.ownerToDocument[id].end()) {

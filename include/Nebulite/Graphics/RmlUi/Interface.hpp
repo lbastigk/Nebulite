@@ -160,6 +160,14 @@ public:
     bool loadDocument(std::string_view name, std::string_view path, Interaction::Context const& ctx, Interaction::ContextScope const& ctxScope);
 
     /**
+     * @brief Gets a document owned by a given owner id
+     * @param id The owner
+     * @param name The name of the document
+     * @return The document, or nullptr if the owner has no document with this name
+     */
+    [[nodiscard]] Rml::ElementDocument* getDocument(std::size_t id, std::string_view name) const ;
+
+    /**
      * @brief Removes a document from a given owner id
      * @param id The owner
      * @param name The name of the document

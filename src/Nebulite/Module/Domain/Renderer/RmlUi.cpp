@@ -3,13 +3,24 @@
 
 // Standard library
 #include <cstddef>
+#include <string>
 #include <string_view>
+
+// External
+#include <RmlUi/Config/Config.h>
+#include <RmlUi/Core/ComputedValues.h>
+#include <RmlUi/Core/Element.h>
+#include <RmlUi/Core/ElementDocument.h>
+#include <RmlUi/Core/ID.h>
+#include <RmlUi/Core/Property.h>
+#include <RmlUi/Core/StyleTypes.h>
 
 // Nebulite
 #include "Nebulite/Constants/Event.hpp"
 #include "Nebulite/Constants/StandardCapture.hpp"
 #include "Nebulite/Core/Renderer.hpp"
 #include "Nebulite/Graphics/RmlUi/ElementIdentifier.hpp"
+#include "Nebulite/Graphics/RmlUi/ElementVisibility.hpp"
 #include "Nebulite/Graphics/RmlUi/Interface.hpp"
 #include "Nebulite/Interaction/Context.hpp"
 #include "Nebulite/Module/Base/DomainModule.hpp"
@@ -62,9 +73,52 @@ Constants::Event RmlUi::removeDocument(Utility::Args::SegmentedStringView const&
     return Constants::Event::success;
 }
 
+Constants::Event RmlUi::inspectElement(Utility::Args::SegmentedStringView const& args, Interaction::Context const& ctx, Interaction::ContextScope& ctxScope) const {
+    if (args.size() < 7) {
+        return Constants::StandardCapture::Warning::Functional::tooFewArgs(domain.capture);
+    }
+    if (args.size() > 7) {
+        return Constants::StandardCapture::Warning::Functional::tooManyArgs(domain.capture);
+    }
+    auto const name = args.getNamedArgument<"--document">();
+    auto const elementId = args.getNamedArgument<"--id">();
+    auto const resultKey = args.getNamedArgument<"--result">();
+    if (name.empty() || elementId.empty() || resultKey.empty()) {
+        domain.capture.warning.println("Failed to inspect element: --document, --id and --result each require a value.");
+        return Constants::Event::warning;
+    }
+    auto* const document = Graphics::RmlUi::Interface::instance().getDocument(ctx.self.getId(), name);
+    if (!document) {
+        domain.capture.warning.println("Failed to inspect element: the context self does not own a document named '", name, "'.");
+        return Constants::Event::warning;
+    }
+
+    auto const key = ctxScope.self.getRootScope().addMember(resultKey);
+    ctxScope.self.removeMember(key); // Drop fields of a previous inspection
+    auto* const element = document->GetElementById(Rml::String(elementId));
+    ctxScope.self.set(key.addMember("exists"), element != nullptr);
+    if (!element) {
+        return Constants::Event::success;
+    }
+
+    ctxScope.self.set(key.addMember("visible"), Graphics::RmlUi::isElementDisplayed(*element));
+    ctxScope.self.set(key.addMember("selfVisible"), element->GetComputedValues().display() != Rml::Style::Display::None);
+    if (auto const* const display = element->GetProperty(Rml::PropertyId::Display)) {
+        ctxScope.self.set(key.addMember("display"), std::string(display->ToString()));
+    }
+    auto const& localProperties = element->GetLocalStyleProperties();
+    if (auto const display = localProperties.find(Rml::PropertyId::Display); display != localProperties.end()) {
+        ctxScope.self.set(key.addMember("inlineDisplay"), std::string(display->second.ToString()));
+    }
+    return Constants::Event::success;
+}
+
 RmlUi::RmlUi(ConstructorParams const& params) : DomainModule(params) {
     bindCategory(uiName, uiDesc);
     bindCategory(uiDocumentName, uiDocumentDesc);
+    bindCategory(uiDebugName, uiDebugDesc);
+    bindCategory(uiDebugElementName, uiDebugElementDesc);
+    bindFunction(&RmlUi::inspectElement, inspectElementName, inspectElementDesc);
     bindFunction(&RmlUi::listDocuments, listDocumentsName, listDocumentsDesc);
     bindFunction(&RmlUi::loadDocument, loadDocumentName, loadDocumentDesc);
     bindFunction(&RmlUi::removeDocument, removeDocumentName, removeDocumentDesc);

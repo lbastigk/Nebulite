@@ -51,6 +51,13 @@ public:
     static auto constexpr removeDocumentDesc = "Removes a loaded RmlUI document from the renderer's context by its name.\n"
         "Usage: rmlui document remove <name>\n";
 
+    [[nodiscard]] Constants::Event inspectElement(Utility::Args::SegmentedStringView const& args, Interaction::Context const& ctx, Interaction::ContextScope& ctxScope) const ;
+    static auto constexpr inspectElementName = "rmlui debug element inspect";
+    static auto constexpr inspectElementDesc = "Writes the display state of an element in an owned document to a key in self.\n"
+        "Fields: exists, visible, selfVisible, display, inlineDisplay (only if set).\n"
+        "Styles are refreshed once per frame, so wait a frame after changing state.\n"
+        "Usage: rmlui debug element inspect --document <name> --id <element-id> --result <key>\n";
+
     //------------------------------------------
     // Categories
 
@@ -59,6 +66,12 @@ public:
 
     static auto constexpr uiDocumentName = "rmlui document";
     static auto constexpr uiDocumentDesc = "Functions for managing RmlUI documents.";
+
+    static auto constexpr uiDebugName = "rmlui debug";
+    static auto constexpr uiDebugDesc = "Functions for debugging RmlUI.";
+
+    static auto constexpr uiDebugElementName = "rmlui debug element";
+    static auto constexpr uiDebugElementDesc = "Functions for debugging RmlUI elements.";
 
     //------------------------------------------
     // Setup

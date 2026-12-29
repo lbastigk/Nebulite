@@ -49,6 +49,20 @@ Supported special commands are:
 - `blurElement`: Blurs the currently focused element. Note that this might not be the element that the command is attached to, but the currently focused element in the document.
 - `deleteDocument`: Deletes the document of the element
 
+## Inspecting elements
+
+`rmlui debug element inspect --document <name> --id <element-id> --result <key>` writes the display state of an element
+into `self:<key>`. The document must be owned by the calling domain. The arguments may be given in any order.
+
+- `exists`: whether the element was found. The fields below are only written if it was.
+- `visible`: neither the element nor any ancestor has `display: none`.
+- `selfVisible`: the element itself does not have `display: none`.
+- `display`: the element's `display` value.
+- `inlineDisplay`: the `display` override in the element's local style, only if set.
+
+Only `display` is considered, not `visibility` or clipping.
+Styles are refreshed once per frame, so `wait` after changing state before inspecting.
+
 ### Examples
 
 ```html

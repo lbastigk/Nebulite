@@ -40,5 +40,14 @@ struct ElementVisibilityState {
  */
 void setElementVisibility(Rml::Element& element, bool visible, ElementVisibilityState& state);
 
+/**
+ * @brief Checks that neither the element nor any of its ancestors has `display: none`.
+ * @details Other ways of hiding, such as `visibility` or clipping, are not considered.
+ *          Computed styles are refreshed by the context update.
+ * @param element Element to check.
+ * @return True if the element takes part in the layout.
+ */
+[[nodiscard]] bool isElementDisplayed(Rml::Element const& element);
+
 } // namespace Nebulite::Graphics::RmlUi
 #endif // NEBULITE_GRAPHICS_RMLUI_ELEMENTVISIBILITY_HPP
