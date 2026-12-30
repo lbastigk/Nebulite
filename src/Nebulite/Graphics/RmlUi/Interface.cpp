@@ -4,7 +4,6 @@
 // External
 #include <algorithm>
 #include <cstddef>
-#include <cstdint> // NOLINT
 #include <functional>
 #include <memory>
 #include <optional>
@@ -25,7 +24,6 @@
 #include <RmlUi_Platform_SDL.h>
 #include <RmlUi_Renderer_SDL.h>
 #include <SDL3/SDL_events.h>
-#include <SDL3/SDL_keycode.h>
 #include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_scancode.h>
 #include <absl/container/flat_hash_map.h>
@@ -125,7 +123,7 @@ void Interface::init(Core::Renderer& renderer, int const width, int const height
 
     // Data Model used for data-value sync
     dataModelConstructor = context->CreateDataModel(dataModelName);
-    update(0,0);
+    update();
 }
 
 void Interface::close() const {
@@ -134,48 +132,6 @@ void Interface::close() const {
 }
 
 namespace {
-
-Rml::Input::KeyIdentifier sdlKeyToRmlKey(SDL_Keycode const& keycode) {
-    switch (keycode) {
-        // Basic text editing keys
-        case SDL_SCANCODE_BACKSPACE: return Rml::Input::KI_BACK;
-        case SDL_SCANCODE_TAB:       return Rml::Input::KI_TAB;
-        case SDL_SCANCODE_RETURN:    return Rml::Input::KI_RETURN;
-        case SDL_SCANCODE_SPACE:     return Rml::Input::KI_SPACE;
-        case SDL_SCANCODE_DELETE:    return Rml::Input::KI_DELETE;
-        // Arrow
-        case SDL_SCANCODE_LEFT:      return Rml::Input::KI_LEFT;
-        case SDL_SCANCODE_RIGHT:     return Rml::Input::KI_RIGHT;
-        case SDL_SCANCODE_UP:        return Rml::Input::KI_UP;
-        case SDL_SCANCODE_DOWN:      return Rml::Input::KI_DOWN;
-        // Other
-        case SDL_SCANCODE_ESCAPE:    return Rml::Input::KI_ESCAPE;
-        default:                     return Rml::Input::KI_UNKNOWN;
-    }
-}
-
-int sdlModifierToRmlModifier(std::uint32_t const modifier) {
-    int result = 0;
-
-    // Flags are seen as unsigned but guaranteed to be >= 0, so we can or them together
-    if (modifier & SDL_KMOD_ALT) {
-        result |= Rml::Input::KM_ALT; // NOLINT
-    }
-    if (modifier & SDL_KMOD_CAPS) {
-        result |= Rml::Input::KM_CAPSLOCK; // NOLINT
-    }
-    if (modifier & SDL_KMOD_CTRL) {
-        result |= Rml::Input::KM_CTRL; // NOLINT
-    }
-    if (modifier & SDL_KMOD_GUI) {
-        result |= Rml::Input::KM_META; // NOLINT
-    }
-    if (modifier & SDL_KMOD_SHIFT) {
-        result |= Rml::Input::KM_SHIFT; // NOLINT
-    }
-
-    return result;
-}
 
 bool isTextSdlScancode(SDL_Scancode const& scancode) {
     // Covers letters, numbers, and common symbols
@@ -206,18 +162,13 @@ void Interface::processMouseButtonEvent(SDL_Event const& event, int const modifi
 }
 
 void Interface::processKeyEvent(SDL_Event const& event, int const modifiers) const {
-    // Skip keys that generate text input
-    if (isTextSdlScancode(event.key.scancode)) {
+    // Skip keys that generate text input, unless Ctrl turns them into shortcuts (e.g. Ctrl + A/C/V/X)
+    if (isTextSdlScancode(event.key.scancode) && !(modifiers & Rml::Input::KM_CTRL)) { // NOLINT
         return;
     }
 
-    auto const rmlKey = sdlKeyToRmlKey(event.key.scancode);
-    if (event.type == SDL_EVENT_KEY_DOWN) {
-        context->ProcessKeyDown(rmlKey, modifiers);
-    }
-    else {
-        context->ProcessKeyUp(rmlKey, modifiers);
-    }
+    auto eventCopy = event;
+    RmlSDL::InputEventHandler(context, window, eventCopy);
 }
 
 void Interface::processRmlUiEvent(SDL_Event const& event) const {
@@ -227,7 +178,7 @@ void Interface::processRmlUiEvent(SDL_Event const& event) const {
     if (!context) return;
 
     // Get common data for event processing
-    auto const modifiers = sdlModifierToRmlModifier(event.key.mod);
+    auto const modifiers = RmlSDL::GetKeyModifierState();
 
     // Core events
     switch (event.type) {
@@ -236,10 +187,8 @@ void Interface::processRmlUiEvent(SDL_Event const& event) const {
         processMouseButtonEvent(event, modifiers);
         break;
     case SDL_EVENT_MOUSE_WHEEL: {
-        context->ProcessMouseWheel(
-            {event.wheel.x, event.wheel.y},
-            sdlModifierToRmlModifier(event.key.mod)
-        );
+        // SDL's vertical axis is positive upwards, RmlUi's is positive downwards
+        context->ProcessMouseWheel({event.wheel.x, -event.wheel.y}, modifiers);
         break;
     }
     case SDL_EVENT_KEY_DOWN:
@@ -256,29 +205,21 @@ void Interface::processRmlUiEvent(SDL_Event const& event) const {
         break;
     }
 
-    // Handle Ctrl + A/C/V/X for text input fields.
-    if (modifiers & Rml::Input::KM_CTRL && event.type == SDL_EVENT_KEY_DOWN && isTextInputFocused()) { // NOLINT
-        auto eventCopy = event;
-        RmlSDL::InputEventHandler(context, window, eventCopy);
-    }
-
     // Pass event to all modules
     for (auto const& module : modules) {
         module->processRmlUiEvent(event, modifiers, context->GetFocusElement());
     }
 }
 
-void Interface::update(int const mousePositionX, int const mousePositionY) const {
-    // Update SystemInterface
-    systemInterface->update(mousePositionX, mousePositionY);
-
-    // Update Documents
-    for (auto const& doc : ownershipManager.documentToContext | std::views::keys) {
-        doc->UpdateDocument();
-    }
-
+void Interface::update() const {
     for (auto const& module : modules) {
         module->update();
+    }
+
+    // Lay out only after the modules have filled in their content: context->Update() picks the hovered element
+    // before doing its own layout, so it must not see the layout of the unevaluated RML templates.
+    for (auto const& doc : ownershipManager.documentToContext | std::views::keys) {
+        doc->UpdateDocument();
     }
     context->Update();
 }
@@ -301,10 +242,11 @@ bool Interface::isTextInputFocused() const {
     if (Rml::Element* el = context->GetFocusElement(); el){
         // Covers <input type="text"> and <textarea>
         if (Rml::String const tag = el->GetTagName(); tag == "input" || tag == "textarea"){
-            // Optional: check type="text"
+            // Only text-like input types accept typed characters
             if (tag == "input"){
-                if (Rml::Variant const* type = el->GetAttribute("type"); type && type->Get<Rml::String>() != "text") {
-                    return false;
+                if (Rml::Variant const* type = el->GetAttribute("type"); type) {
+                    auto const typeName = type->Get<Rml::String>();
+                    return typeName == "text" || typeName == "password";
                 }
             }
             return true;
