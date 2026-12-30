@@ -221,7 +221,13 @@ void Interface::update() const {
     for (auto const& doc : ownershipManager.documentToContext | std::views::keys) {
         doc->UpdateDocument();
     }
+    for (auto const& module : modules) {
+        module->beforeContextUpdate();
+    }
     context->Update();
+    for (auto const& module : modules) {
+        module->afterContextUpdate();
+    }
 }
 
 void Interface::postRenderUpdate() const {
