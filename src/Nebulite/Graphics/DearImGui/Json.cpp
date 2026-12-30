@@ -3,6 +3,7 @@
 
 // Standard Library
 #include <string>
+#include <string_view>
 
 // External
 #include <imgui.h>
@@ -17,28 +18,41 @@
 //------------------------------------------
 namespace Nebulite::Graphics::DearImGui::Json {
 
+namespace {
+/**
+ * @brief Builds a display label from a key path and its container path.
+ * @param containerPath The path of the container currently being rendered.
+ * @param nodePath The path of the node to display.
+ * @return The path with the container prefix removed for descendants and any leading dot omitted.
+ */
+std::string makeNodeLabel(std::string_view const containerPath, std::string_view const nodePath) {
+    auto label = containerPath == nodePath ? nodePath : nodePath.substr(containerPath.size());
+    if (label.starts_with(Data::Json::SpecialCharacter::dot)) {
+        label.remove_prefix(1);
+    }
+    return std::string(label);
+}
+} // namespace
+
 void renderScope(Data::JsonScope const& s, Data::ScopedKeyView const& root) {
+    auto const containerPath = root.toString(); // Path of the container currently being rendered.
     for (auto const& key : s.listAvailableKeys(root)) {
-        std::string const rootPath = root.toString();
-        std::string const fullPath = key.view().toString();
-        std::string keyPath = fullPath;
-        if (rootPath != fullPath) keyPath = fullPath.substr(rootPath.length());
-        if (!keyPath.empty() && keyPath.front() == Data::Json::SpecialCharacter::dot) keyPath.erase(0, 1);
+        auto const nodePath = key.view().toString(); // Node's lookup path, also used as its ImGui node ID.
+        auto const nodeLabel = makeNodeLabel(containerPath, nodePath); // Visible text, relative for child nodes.
         if (auto const type = s.memberType(key); type == Data::JsonMetadata::KeyType::object || type == Data::JsonMetadata::KeyType::array) {
-            // use fullPath as the ID (first arg) and keyPath as the visible text (format)
-            if (ImGui::TreeNode(fullPath.c_str(), "%s", keyPath.c_str())) {
+            // Use nodePath as the ID and nodeLabel as the visible text.
+            if (ImGui::TreeNode(nodePath.c_str(), "%s", nodeLabel.c_str())) {
                 renderScope(s, key.view());
                 ImGui::TreePop();
             }
         } else if (type == Data::JsonMetadata::KeyType::value) {
             if (auto const stringValue = s.get<std::string>(key); stringValue.has_value()) {
-                ImGui::Text("%s : %s", keyPath.c_str(), stringValue.value().c_str());
-            }
-            else {
-                ImGui::TextDisabled("%s : <err: failed to convert value to string>", keyPath.c_str());
+                ImGui::Text("%s : %s", nodeLabel.c_str(), stringValue.value().c_str());
+            } else {
+                ImGui::TextDisabled("%s : <err: failed to convert value to string>", nodeLabel.c_str());
             }
         } else {
-            ImGui::TextDisabled("%s : null", keyPath.c_str());
+            ImGui::TextDisabled("%s : null", nodeLabel.c_str());
         }
     }
 }
