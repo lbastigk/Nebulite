@@ -624,19 +624,10 @@ JsonMetadata::KeyType Json::memberType(std::string_view const key) const {
 
     // If not cached, check rapidjson doc
     auto const* val = RjDirectAccess::traversePath(key, doc);
-    if (val == nullptr || val->IsNull()) {
+    if (val == nullptr) {
         return JsonMetadata::KeyType::null;
     }
-    if (val->IsArray()) {
-        return JsonMetadata::KeyType::array;
-    }
-    if (val->IsObject()) {
-        return JsonMetadata::KeyType::object;
-    }
-    if (val->IsNumber() || val->IsString() || val->IsBool()) {
-        return JsonMetadata::KeyType::value;
-    }
-    std::unreachable(); // If it's any other type, something went wrong...
+    return RjDirectAccess::getKeyType(*val);
 }
 
 namespace {
