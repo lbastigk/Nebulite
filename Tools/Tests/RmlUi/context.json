@@ -1,0 +1,9 @@
+[
+    {
+        "command": "task TaskFiles/Tests/RmlUi/contextCleanup.nebs",
+        "expected": {
+            "cout": null,
+            "cerr": []
+        }
+    }
+]

@@ -99,6 +99,7 @@
         "Tools/Tests/RmlUi/documents.json",     // Loading and unloading of documents
         "Tools/Tests/RmlUi/attributes.json",    // Attribute commands and element identifiers
         "Tools/Tests/RmlUi/conditions.json",    // Conditional attributes `if` and `data-if`
+        "Tools/Tests/RmlUi/context.json",       // Domain context cleanup
         "Tools/Tests/RmlUi/debug.json",         // Debug commands
         //---------------------------------------
         // Documentation examples

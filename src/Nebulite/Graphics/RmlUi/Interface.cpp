@@ -407,15 +407,16 @@ bool Interface::removeDocument(Rml::ElementDocument* doc) {
 void Interface::removeReferencesToId(std::size_t const domainId){
     // This function might be called after the interface is already deleted... So we keep track of the singleton
     if (!statusTracker.rmlInterfaceInitialized) return;
-    if (!ownershipManager.ownerToDocument.contains(domainId)) return;
 
     // 1.) Close and remove all documents owned by the id, and remove them from the context map
-    for (auto const& doc : ownershipManager.ownerToDocument[domainId] | std::views::values) {
-        doc->Close();
-        ownershipManager.documentToContext.erase(doc);
-        context->UnloadDocument(doc);
+    if (auto const owner = ownershipManager.ownerToDocument.find(domainId); owner != ownershipManager.ownerToDocument.end()) {
+        for (auto const& doc : owner->second | std::views::values) {
+            doc->Close();
+            ownershipManager.documentToContext.erase(doc);
+            context->UnloadDocument(doc);
+        }
+        ownershipManager.ownerToDocument.erase(owner);
     }
-    ownershipManager.ownerToDocument.erase(domainId);
 
     // 2.) Erase all references to the domain from the element to context map
     absl::erase_if(ownershipManager.elementToContext, [&](auto const& pair) {
