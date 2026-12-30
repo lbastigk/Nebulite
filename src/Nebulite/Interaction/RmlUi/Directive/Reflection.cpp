@@ -81,7 +81,22 @@ void Reflection::onDocumentLoad(Rml::ElementDocument* document) {
 }
 
 void Reflection::onDocumentUnload(Rml::ElementDocument* document) {
-    reflectionResults.erase(document);
+    if (auto const it = reflectionResults.find(document); it != reflectionResults.end()) {
+        for (auto& [element, result] : it->second) {
+            retiredResults.emplace_back(std::move(result));
+        }
+        reflectionResults.erase(it);
+    }
+}
+
+void Reflection::beforeContextUpdate() {
+    // Documents unloaded during the context update are only destroyed by the next one, so they stay retired.
+    releasableResults = std::move(retiredResults);
+    retiredResults.clear();
+}
+
+void Reflection::afterContextUpdate() {
+    releasableResults.clear();
 }
 
 void Reflection::removeDeletedElements(){
@@ -203,21 +218,26 @@ void Reflection::reflectElement(Rml::Element* element, std::unique_ptr<Reflectio
     }
 
     // Combine inner RMLs and replace the referenceIdentifierAttribute with a unique id
+    // The generated RML only depends on the template and the amount of entries, the values are filled in by other modules.
+    // Rebuilding unchanged elements would reset their scroll position, focus and hover state, and could swallow clicks.
     if (entry->rmlValue.empty()) {
         entry->rmlValue = element->GetInnerRML();
     }
-    std::size_t const size = reflectionList.memberSize("");
-    std::string newRml;
-    for (std::size_t i = 0; i < size; ++i) {
-        // Helps keeping track of the current index. Earlier versions relied on the fact that repeating the inner rml
-        // means we can just increase the index every n elements, where n is the amount of elements per reflection entry.
-        // But this approach limits our reflection abilities.
-        // Later on we might wish to do nested reflections where the amount of elements per entry isn't guaranteed to be the same.
-        // The dummy-element-approach addresses this problem
-        newRml += "<div reflectionIndex=\"" + std::to_string(i) + "\"></div>";
-        newRml += entry->rmlValue;
+    auto const size = reflectionList.memberSize("");
+    if (entry->renderedSize != size) {
+        std::string newRml;
+        for (std::size_t i = 0; i < size; ++i) {
+            // Helps keeping track of the current index. Earlier versions relied on the fact that repeating the inner rml
+            // means we can just increase the index every n elements, where n is the amount of elements per reflection entry.
+            // But this approach limits our reflection abilities.
+            // Later on we might wish to do nested reflections where the amount of elements per entry isn't guaranteed to be the same.
+            // The dummy-element-approach addresses this problem
+            newRml += "<div reflectionIndex=\"" + std::to_string(i) + "\"></div>";
+            newRml += entry->rmlValue;
+        }
+        element->SetInnerRML(newRml);
+        entry->renderedSize = size;
     }
-    element->SetInnerRML(newRml);
     if (size == 0) return;
     setReflectionScopes(reflectionList, entry, element, contextAndScope.value());
 }

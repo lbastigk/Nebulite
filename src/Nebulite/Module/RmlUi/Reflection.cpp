@@ -21,6 +21,14 @@ void Reflection::update() {
     directive.update();
 }
 
+void Reflection::beforeContextUpdate() {
+    directive.beforeContextUpdate();
+}
+
+void Reflection::afterContextUpdate() {
+    directive.afterContextUpdate();
+}
+
 void Reflection::OnElementCreate(Rml::Element* element) {
     directive.onElementCreate(element);
 }

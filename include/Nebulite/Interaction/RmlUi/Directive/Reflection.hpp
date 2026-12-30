@@ -5,7 +5,9 @@
 // Includes
 
 // Standard library
+#include <cstddef>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -106,10 +108,22 @@ public:
     void onDocumentLoad(Rml::ElementDocument* document);
 
     /**
-     * @brief Removes reflection result storage for a document.
+     * @brief Retires reflection result storage for a document.
+     * @details The data is not freed yet: the document's elements are destroyed later,
+     *          and their onDestroy commands may still access it.
      * @param document Document being unloaded.
      */
     void onDocumentUnload(Rml::ElementDocument* document);
+
+    /**
+     * @brief Marks all retired data whose elements the upcoming context update destroys.
+     */
+    void beforeContextUpdate();
+
+    /**
+     * @brief Frees the retired data marked before the context update.
+     */
+    void afterContextUpdate();
 
 private:
     static auto constexpr reflectAttribute = "data-reflect";
@@ -136,6 +150,7 @@ private:
         Rml::String rmlValue;
         bool markedForDeletion = false;
         std::vector<Graphics::RmlUi::ElementIdentifier> allocatedIds; // Reused across reflection updates.
+        std::optional<std::size_t> renderedSize; // Amount of entries the element's RML was last built for.
     };
 
     /**
@@ -154,6 +169,10 @@ private:
         Rml::ElementDocument*,
         absl::flat_hash_map<Rml::Element*, std::unique_ptr<Data::Json>>
     > reflectionResults;
+
+    // Results of unloaded documents, kept until their elements are destroyed.
+    std::vector<std::unique_ptr<Data::Json>> retiredResults;
+    std::vector<std::unique_ptr<Data::Json>> releasableResults;
 
     absl::flat_hash_map<Rml::Element*, std::unique_ptr<ReflectionEntry>> reflections;
     std::vector<std::pair<Rml::Element*, std::unique_ptr<ReflectionEntry>>> reflectOnce;

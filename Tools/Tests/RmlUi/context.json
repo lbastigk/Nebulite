@@ -5,5 +5,9 @@
             "cout": null,
             "cerr": []
         }
+    },
+    {
+        "command": "task TaskFiles/Tests/RmlUi/reflectionRebuild.nebs",
+        "expected": { "cout": [], "cerr": [] }
     }
 ]

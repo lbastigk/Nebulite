@@ -27,6 +27,10 @@ public:
 
     void update() override;
 
+    void beforeContextUpdate() override;
+
+    void afterContextUpdate() override;
+
     void OnElementCreate(Rml::Element* element) override;
 
     void OnElementDestroy(Rml::Element* element) override;
