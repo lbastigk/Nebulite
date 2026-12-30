@@ -397,7 +397,7 @@ bool Interface::removeDocument(Rml::ElementDocument* doc) {
     if (foundInContextMap) {
         ownershipManager.documentToContext.erase(doc);
     }
-    context->UnloadDocument(doc);
+    doc->Close();
     return foundInOwnerMap && foundInContextMap;
 }
 
@@ -410,7 +410,6 @@ void Interface::removeReferencesToId(std::size_t const domainId){
         for (auto const& doc : owner->second | std::views::values) {
             doc->Close();
             ownershipManager.documentToContext.erase(doc);
-            context->UnloadDocument(doc);
         }
         ownershipManager.ownerToDocument.erase(owner);
     }
