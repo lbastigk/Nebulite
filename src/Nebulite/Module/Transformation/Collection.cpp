@@ -7,9 +7,12 @@
 #include <cstdint> // NOLINT
 #include <ranges>
 #include <string>
+#include <tuple>
+#include <utility>
 #include <vector>
 
 // Nebulite
+#include "Nebulite/Data/Document/Json.hpp"
 #include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
 #include "Nebulite/Data/Document/ScopedKey.hpp"
@@ -25,6 +28,7 @@ void Collection::bindTransformations() {
     bindTransformation(&Collection::get, getName, getDesc);
     bindTransformation(&Collection::listMembers, listMembersName, listMembersDesc);
     bindTransformation(&Collection::listMembersAndValues, listMembersAndValuesName, listMembersAndValuesDesc);
+    bindTransformation(&Collection::flattenTree, flattenTreeName, flattenTreeDesc);
     bindTransformation(&Collection::enumerate, enumerateName, enumerateDesc);
     bindTransformation(&Collection::enumerateInline, enumerateInlineName, enumerateInlineDesc);
     bindTransformation(&Collection::bundle, bundleName, bundleDesc);
@@ -100,6 +104,39 @@ bool Collection::listMembersAndValues(Data::JsonScope& jsonDoc){
             jsonDoc.set<std::string>(key1,member);
             jsonDoc.setSubDoc(key2, values[index]);
         }
+    );
+    return true;
+}
+
+bool Collection::flattenTree(Data::JsonScope& jsonDoc) {
+    auto const nodes = jsonDoc.flattenTree(rootKey);
+    using Node = Data::JsonMetadata::FlatTreeNode;
+    /**
+     * @struct MappedNodeFields
+     * @brief Expected layout of the metadata fields mapped below.
+     */
+    struct MappedNodeFields {
+        decltype(Node::path) path;
+        decltype(Node::key) key;
+        decltype(Node::depth) depth;
+        decltype(Node::type) type;
+        decltype(Node::value) value;
+        decltype(Node::childCount) childCount;
+    };
+    // Best-effort guard: new fields that fit into existing padding are not detected.
+    static_assert(
+        sizeof(Node) == sizeof(MappedNodeFields),
+        "FlatTreeNode layout changed; update the flattenTree member mappings and size guard."
+    );
+    jsonDoc.insertArray(
+        rootKey,
+        nodes,
+        std::pair{"path", &Node::path},
+        std::pair{"key", &Node::key},
+        std::pair{"depth", &Node::depth},
+        std::tuple{"type", &Node::type, Data::JsonMetadata::toString},
+        std::pair{"value", &Node::value},
+        std::pair{"childCount", &Node::childCount}
     );
     return true;
 }

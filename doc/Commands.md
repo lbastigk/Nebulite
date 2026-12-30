@@ -2270,6 +2270,7 @@ Available Functions
 | `filterRegexValue` | Filters the current JSON array by full-string regular-expression match against each element converted to string. |
 | `first` | Gets the first element of the array in the current JSON value. |
 | `flatten` | Recursively flattens nested arrays into one array. |
+| `flattenTree` | Flattens the current JSON tree into parent-first, depth-first rows. |
 | `floor` | Rounds the current JSON numeric value down to the nearest integer. |
 | `formatComplexNumberString` | If the current value is a simple value convertible to string, formats it when it has complex-number string form. |
 | `formatNumber` | Formats the current simple value when it converts to numeric text. |
@@ -2857,6 +2858,18 @@ Recursively flattens nested arrays into one array.
 Objects and scalar values are kept as elements.
 If a null value is encountered, the transformation fails and replaces the current value with an empty array.
 Usage: |flatten -> {array}
+```
+
+#### `flattenTree`
+
+```
+Flattens the current JSON tree into parent-first, depth-first rows.
+Each row contains path, key, depth, type, value, and childCount.
+Paths are relative JSON Pointers; the root has an empty path and depth 0.
+Object keys are sorted; arrays retain index order.
+Types are strings: null, value, array, or object.
+Null and container rows have a null value.
+Usage: |flattenTree -> {array of node metadata}
 ```
 
 #### `floor`
