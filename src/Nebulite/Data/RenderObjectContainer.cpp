@@ -16,7 +16,7 @@
 #include "Nebulite/Core/RenderObject.hpp"
 #include "Nebulite/Data/Batch.hpp"
 #include "Nebulite/Data/Document/Json.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/RenderObjectContainer.hpp"
 #include "Nebulite/Data/RendererProcessor.hpp"
 #include "Nebulite/Data/Tiling.hpp"
@@ -60,7 +60,7 @@ void RenderObjectContainer::deserialize(std::string const& serialOrLink, TilingI
     JsonScope doc;
     auto const objectsArrayKey = doc.getRootScope().addMember("objects");
     doc.deserialize(serialOrLink);
-    if (doc.memberType(objectsArrayKey) == KeyType::array) {
+    if (doc.memberType(objectsArrayKey) == JsonMetadata::KeyType::array) {
         for (std::size_t i = 0; i < doc.memberSize(objectsArrayKey); i++) {
             auto const objectKey = objectsArrayKey.addIndex(i);
 

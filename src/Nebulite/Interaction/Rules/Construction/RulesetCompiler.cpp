@@ -14,8 +14,8 @@
 // Nebulite
 #include "Nebulite/Constants/KeyNames.hpp"
 #include "Nebulite/Core/GlobalSpace.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
 #include "Nebulite/Interaction/Context.hpp"
 #include "Nebulite/Interaction/Execution/Domain.hpp"
 #include "Nebulite/Interaction/Logic/Assignment.hpp"
@@ -32,7 +32,7 @@ namespace Nebulite::Interaction::Rules::Construction {
 
 void RulesetCompiler::getFunctionCalls(Data::JsonScope const& entryDoc, JsonRuleset& ruleset) {
     auto const getCalls = [&entryDoc](Data::ScopedKeyView const& key, std::vector<Logic::Expression>& target) {
-        if (entryDoc.memberType(key) == Data::KeyType::array) {
+        if (entryDoc.memberType(key) == Data::JsonMetadata::KeyType::array) {
             for (auto const& indexKey : entryDoc.arrayKeys(key)) {
                 target.emplace_back(entryDoc.get<std::string>(indexKey).value_or(""));
             }
@@ -44,7 +44,7 @@ void RulesetCompiler::getFunctionCalls(Data::JsonScope const& entryDoc, JsonRule
 }
 
 bool RulesetCompiler::getAssignments(std::shared_ptr<JsonRuleset> const& ruleset, Data::JsonScope const& entry) {
-    if (entry.memberType(Constants::KeyNames::Ruleset::assignments) == Data::KeyType::array) {
+    if (entry.memberType(Constants::KeyNames::Ruleset::assignments) == Data::JsonMetadata::KeyType::array) {
         for (auto const& key : entry.arrayKeys(Constants::KeyNames::Ruleset::assignments)) {
             if (Logic::Assignment assignment; assignment.parse(entry.get<std::string>(key).value_or(""))) {
                 ruleset->assignments.emplace_back(std::move(assignment));
@@ -59,7 +59,7 @@ bool RulesetCompiler::getAssignments(std::shared_ptr<JsonRuleset> const& ruleset
 
 std::string RulesetCompiler::getCondition(Data::JsonScope const& entry) {
     std::string logicalArg;
-    if (entry.memberType(Constants::KeyNames::Ruleset::condition) == Data::KeyType::array) {
+    if (entry.memberType(Constants::KeyNames::Ruleset::condition) == Data::JsonMetadata::KeyType::array) {
         logicalArg = "$(";
         for (auto const& key : entry.arrayKeys(Constants::KeyNames::Ruleset::condition)) {
             logicalArg += '(' + entry.get<std::string>(key).value_or("0") + ')';
@@ -81,7 +81,7 @@ std::string RulesetCompiler::getCondition(Data::JsonScope const& entry) {
 }
 
 bool RulesetCompiler::getJsonRuleset(Data::JsonScope const& doc, Data::JsonScope& entry, Data::ScopedKeyView const& key) {
-    if (doc.memberType(key) == Data::KeyType::object) {
+    if (doc.memberType(key) == Data::JsonMetadata::KeyType::object) {
         std::string const& serial = doc.serialize(key);
         entry.deserialize(serial);
     } else {
@@ -111,7 +111,7 @@ void RulesetCompiler::parse(RulesetVector& rulesetsGlobal, RulesetVector& rulese
     rulesetsLocal.clear();
 
     // Check if doc is valid
-    if (rulesetArray.memberType(rulesetArray.getRootScope()) != Data::KeyType::array) {
+    if (rulesetArray.memberType(rulesetArray.getRootScope()) != Data::JsonMetadata::KeyType::array) {
         return;
     }
 

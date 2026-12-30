@@ -12,7 +12,7 @@
 
 // Nebulite
 #include "Nebulite/Data/Document/JsonCache.hpp"
-#include "Nebulite/Data/Document/RjDirectAccess.hpp"
+#include "Nebulite/Data/Document/SimpleValue.hpp"
 
 //------------------------------------------
 namespace Nebulite::Data {
@@ -63,14 +63,14 @@ void CacheEntry::markAsDeleted() {
     *lastDoubleValue = standardNumericValue;
 }
 
-void CacheEntry::setValueClean(RjDirectAccess::SimpleValue const& newValue) {
+void CacheEntry::setValueClean(SimpleValue const& newValue) {
     state = State::clean;
     value = newValue;
     *stableDoublePointer = convertTo<double>().value_or(standardNumericValue);
     *lastDoubleValue = *stableDoublePointer;
 }
 
-void CacheEntry::setValueDirty(RjDirectAccess::SimpleValue const& newValue) {
+void CacheEntry::setValueDirty(SimpleValue const& newValue) {
     state = State::dirty;
     value = newValue;
     *stableDoublePointer = convertTo<double>().value_or(standardNumericValue);

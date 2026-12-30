@@ -5,37 +5,27 @@
 // Includes
 
 // Standard library
-#include <cstdint> // NOLINT
 #include <complex>
 #include <concepts>
+#include <cstdint> // NOLINT
 #include <optional>
 #include <ranges>
 #include <string>
 #include <string_view>
 #include <type_traits>
-#include <variant>
 #include <vector>
 
 // External
 #include <rapidjson/document.h>
 #include <rapidjson/reader.h>
 
+// Nebulite
+#include "Nebulite/Data/Document/SimpleValue.hpp"
+
 //------------------------------------------
 // Concepts
 
 namespace Nebulite::Data::RjDirectAccess {
-
-/**
- * @brief Checks whether a type is an alternative of a variant, ignoring cv-ref qualifiers.
- */
-template<typename T, typename Variant>
-struct IsVariantAlternative;
-
-template<typename T, typename... Alternatives>
-struct IsVariantAlternative<T, std::variant<Alternatives...>>
-    : std::bool_constant<
-        (std::is_same_v<std::remove_cvref_t<T>, Alternatives> || ...)
-    > {};
 
 /**
  * @brief Identifies field types supported by mapped array insertion.
@@ -77,38 +67,6 @@ static auto constexpr complexImaginaryMember = "im";
  * @brief Used flags for rapidjson parsing, allowing comments and trailing commas in JSON.
  */
 static auto constexpr rapidjsonParseFlags = rapidjson::kParseCommentsFlag | rapidjson::kParseTrailingCommasFlag;
-
-/**
- * @brief Definition of a simple value variant type.
- *        All of these types are supported for direct access.
- */
-using SimpleValue = std::variant<
-    std::int32_t,
-    std::int64_t,
-    std::uint32_t,
-    std::uint64_t,
-    double,
-    std::string,
-    bool
->;
-
-template<typename T>
-bool consteval isSimpleValue() {
-    return IsVariantAlternative<T, SimpleValue>::value;
-}
-
-/**
- * @brief Converts a simple value to the requested type.
- * @tparam NewType The type to convert to.
- * @param simpleValue The value to convert.
- * @return The converted value, or std::nullopt if conversion fails.
- * @throws std::bad_variant_access if the variant is valueless.
- * @throws std::bad_alloc if a conversion allocating a string fails.
- * @throws std::length_error if a resulting string exceeds its maximum size.
- * @throws Any exception propagated by a user-defined conversion.
- */
-template <typename NewType>
-std::optional<NewType> convertSimpleValue(SimpleValue const& simpleValue);
 
 /**
  * @brief Getting a simple value from a rapidjson value, using the right type stored in the document.

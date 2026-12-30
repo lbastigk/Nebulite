@@ -10,8 +10,8 @@
 #include <vector>
 
 // Nebulite
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
 #include "Nebulite/Data/Document/ScopedKey.hpp"
 #include "Nebulite/Module/Transformation/Collection.hpp"
 #include "Nebulite/Utility/Args/SegmentedStringView.hpp"
@@ -32,13 +32,13 @@ void Collection::bindTransformations() {
 }
 
 bool Collection::map(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc) {
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         auto const key = rootKey.addIndex(0);
         jsonDoc.moveMember(rootKey, key);
     }
 
     // Now we expect an array
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         return false; // still not an array, something went wrong
     }
 
@@ -106,7 +106,7 @@ bool Collection::listMembersAndValues(Data::JsonScope& jsonDoc){
 
 bool Collection::enumerateInline(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc){
     if (args.size() != 2) return false;
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) return false;
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) return false;
     auto const& indexKey = args.at(1);
     std::ranges::for_each(
         std::views::iota(std::size_t{0}, jsonDoc.memberSize(rootKey)),
@@ -120,7 +120,7 @@ bool Collection::enumerateInline(Utility::Args::SegmentedStringView const& args,
 
 bool Collection::enumerate(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc){
     if (args.size() != 1) return false;
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) return false;
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) return false;
     Data::Json tmp;
     std::ranges::for_each(
         std::views::iota(std::size_t{0}, jsonDoc.memberSize(rootKey)),
@@ -142,7 +142,7 @@ bool Collection::bundle(Utility::Args::SegmentedStringView const& args, Data::Js
     Data::Json tmp;
     for (auto [idx, key] : args.subspan(1) | Utility::Ranges::enumerate) {
         auto element = jsonDoc.getSubDoc(rootKey.addMember(key));
-        if (element.memberType("") == Data::KeyType::null) { // Default to empty object instead of null
+        if (element.memberType("") == Data::JsonMetadata::KeyType::null) { // Default to empty object instead of null
             element.setEmptyObject("");
         }
         tmp.setSubDoc(rootKey.addIndex(idx).toString(), element);
@@ -156,13 +156,13 @@ bool Collection::bind(Utility::Args::SegmentedStringView const& args, Data::Json
     if (args.size() < 2) {
         return false;
     }
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         return false;
     }
     Data::Json tmp;
     for (auto [idx, key] : args.subspan(1) | Utility::Ranges::enumerate) {
         auto element = jsonDoc.getSubDoc(rootKey.addIndex(idx));
-        if (element.memberType("") == Data::KeyType::null) { // Default to empty object instead of null
+        if (element.memberType("") == Data::JsonMetadata::KeyType::null) { // Default to empty object instead of null
             element.setEmptyObject("");
         }
         tmp.setSubDoc(key, element);

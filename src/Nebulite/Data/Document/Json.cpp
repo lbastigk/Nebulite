@@ -28,11 +28,12 @@
 // Nebulite
 #include "Nebulite/Data/Document/Json.hpp"
 #include "Nebulite/Data/Document/JsonCache.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
 #include "Nebulite/Data/Document/JsonTransformer.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
 #include "Nebulite/Data/Document/RjDirectAccess.hpp"
 #include "Nebulite/Data/Document/RjDirectAccess.tpp" // NOLINT TODO: why is this required? Without it, clang-tidy says "no header providing xyz is directly included"
+#include "Nebulite/Data/Document/SimpleValue.hpp"
 #include "Nebulite/Data/Document/SimpleValueError.hpp"
 #include "Nebulite/Math/Equality.hpp"
 #include "Nebulite/Module/Base/TransformationModule.hpp"
@@ -219,7 +220,7 @@ std::string_view Json::findParentKey(std::string_view const key) {
 //------------------------------------------
 // Get methods
 
-std::expected<RjDirectAccess::SimpleValue, SimpleValueRetrievalError> Json::getVariant(std::string_view const key) const {
+std::expected<SimpleValue, SimpleValueRetrievalError> Json::getVariant(std::string_view const key) const {
     std::scoped_lock const lockGuard(mtx);
 
     // Check for transformations
@@ -355,7 +356,7 @@ std::unique_lock<std::recursive_mutex> Json::lock() const {
 //------------------------------------------
 // Set methods
 
-void Json::setVariant(std::string_view const key, RjDirectAccess::SimpleValue const& val) {
+void Json::setVariant(std::string_view const key, SimpleValue const& val) {
     std::scoped_lock const lockGuard(mtx);
     helperNonConstVar++; // Signal non-const operation
 
@@ -551,7 +552,7 @@ void Json::setAdditive(std::string_view const key, std::int64_t const val) {
             set<double>(key, currentVal + static_cast<double>(val));
         }
         else { // Fallback to double for any other type.
-            auto const currentDbl = RjDirectAccess::convertSimpleValue<double>(current).value_or(CacheEntry::standardNumericValue);
+            auto const currentDbl = convertSimpleValue<double>(current).value_or(CacheEntry::standardNumericValue);
             set<double>(key, currentDbl + static_cast<double>(val));
         }
     }, current);
@@ -582,7 +583,7 @@ void Json::setMultiplicative(std::string_view const key, std::int64_t const val)
             set<double>(key, currentVal * static_cast<double>(val));
         }
         else { // Fallback to double for any other type.
-            auto const currentDbl = RjDirectAccess::convertSimpleValue<double>(current).value_or(CacheEntry::standardNumericValue);
+            auto const currentDbl = convertSimpleValue<double>(current).value_or(CacheEntry::standardNumericValue);
             set<double>(key, currentDbl * static_cast<double>(val));
         }
     }, current);
@@ -605,7 +606,7 @@ void Json::setConcatenative(std::string_view const key, std::string_view const v
 //------------------------------------------
 // Key Types, Sizes
 
-KeyType Json::memberType(std::string_view const key) const {
+JsonMetadata::KeyType Json::memberType(std::string_view const key) const {
     std::scoped_lock const lockGuard(mtx);
 
     // See if transformations are present
@@ -614,7 +615,7 @@ KeyType Json::memberType(std::string_view const key) const {
         if (Json tmp; getSubDocWithTransformations(key, tmp)) {
             return tmp.memberType("");
         }
-        return KeyType::null;
+        return JsonMetadata::KeyType::null;
     }
 
     // Checking cache is risky, as inner values may have changed ...
@@ -624,16 +625,16 @@ KeyType Json::memberType(std::string_view const key) const {
     // If not cached, check rapidjson doc
     auto const* val = RjDirectAccess::traversePath(key, doc);
     if (val == nullptr || val->IsNull()) {
-        return KeyType::null;
+        return JsonMetadata::KeyType::null;
     }
     if (val->IsArray()) {
-        return KeyType::array;
+        return JsonMetadata::KeyType::array;
     }
     if (val->IsObject()) {
-        return KeyType::object;
+        return JsonMetadata::KeyType::object;
     }
     if (val->IsNumber() || val->IsString() || val->IsBool()) {
-        return KeyType::value;
+        return JsonMetadata::KeyType::value;
     }
     std::unreachable(); // If it's any other type, something went wrong...
 }
@@ -713,10 +714,10 @@ size_t Json::memberSize(std::string_view const key) const {
     }
 
     auto const kt = memberType(key);
-    if (kt == KeyType::null) {
+    if (kt == JsonMetadata::KeyType::null) {
         return 0;
     }
-    if (kt == KeyType::value || kt == KeyType::object) {
+    if (kt == JsonMetadata::KeyType::value || kt == JsonMetadata::KeyType::object) {
         return 1; // Should we return 0 instead?
     }
     // Is array, get size
@@ -866,7 +867,7 @@ void Json::deserialize(std::string_view const serialOrLink) {
 //------------------------------------------
 // JSON - Rapidjson
 
-std::expected<RjDirectAccess::SimpleValue, SimpleValueRetrievalError> Json::getSimpleValueFromDocument(std::string_view const key) const {
+std::expected<SimpleValue, SimpleValueRetrievalError> Json::getSimpleValueFromDocument(std::string_view const key) const {
     if (rapidjson::Value const* val = RjDirectAccess::traversePath(key, doc); val != nullptr) {
         // Check for simple value
         if (auto v = RjDirectAccess::getSimpleValue(val); v.has_value()) {

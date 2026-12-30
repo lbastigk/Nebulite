@@ -21,8 +21,8 @@
 #include "Nebulite/Constants/StandardCapture.hpp"
 #include "Nebulite/Core/GlobalSpace.hpp"
 #include "Nebulite/Data/Document/Json.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
 #include "Nebulite/Data/Document/RjDirectAccess.hpp"
 #include "Nebulite/Data/Document/ScopedKey.hpp"
 #include "Nebulite/Data/Document/ScopedKeyView.hpp"
@@ -98,7 +98,7 @@ void testScopedMappedArray(std::array<Row, 2>& rows) {
     }
 
     scope.insertArray(Data::ScopedKey("items"), std::span<Row const>{}, std::pair{"x", &Row::x});
-    if (json.memberType("nested.items") != Data::KeyType::array || json.memberSize("nested.items") != 0 || !Math::isZero(*first)) {
+    if (json.memberType("nested.items") != Data::JsonMetadata::KeyType::array || json.memberSize("nested.items") != 0 || !Math::isZero(*first)) {
         throw std::logic_error("Empty mapped array insertion did not clear the array and cached children");
     }
 }

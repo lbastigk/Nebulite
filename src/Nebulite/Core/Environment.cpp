@@ -16,7 +16,7 @@
 #include "Nebulite/Core/Environment.hpp"
 #include "Nebulite/Core/RenderObject.hpp"
 #include "Nebulite/Data/Document/Json.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/RenderObjectContainer.hpp"
 #include "Nebulite/Data/RendererProcessor.hpp"
 #include "Nebulite/Data/Tiling.hpp"
@@ -73,7 +73,7 @@ void Environment::deserialize(std::string const& serialOrLink, Data::TilingInfor
     // Getting all layers
     for (unsigned int i = 0; i < allLayers.size(); i++) {
         // Check if the key exists in the document
-        if (std::string const key = "containerLayer" + std::to_string(i); file.memberType(key) != Data::KeyType::null) {
+        if (std::string const key = "containerLayer" + std::to_string(i); file.memberType(key) != Data::JsonMetadata::KeyType::null) {
             // Extract the value corresponding to the key
             Data::Json const layer = file.getSubDoc(key);
 

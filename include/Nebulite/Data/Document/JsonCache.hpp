@@ -19,7 +19,7 @@
 #include <absl/container/flat_hash_map.h>
 
 // Nebulite
-#include "Nebulite/Data/Document/RjDirectAccess.hpp"
+#include "Nebulite/Data/Document/SimpleValue.hpp"
 #include "Nebulite/Utility/CompileTimeEvaluate.hpp"
 
 //------------------------------------------
@@ -100,9 +100,9 @@ struct CacheEntry {
 
     void markAsDeleted();
 
-    void setValueClean(RjDirectAccess::SimpleValue const& newValue);
+    void setValueClean(SimpleValue const& newValue);
 
-    void setValueDirty(RjDirectAccess::SimpleValue const& newValue);
+    void setValueDirty(SimpleValue const& newValue);
 
     template <typename NewType>
     std::optional<NewType> convertTo();
@@ -129,7 +129,7 @@ struct CacheEntry {
         malformed, // A key that is known to be malformed due to transformations. Used in getStableDoublePointer for integrity.
     };
 
-    RjDirectAccess::SimpleValue value = standardNumericValue;
+    SimpleValue value = standardNumericValue;
     double* lastDoubleValue = nullptr;
     double* stableDoublePointer = nullptr; // Stable pointer to double value
     State state = State::dirty; // Default to dirty: each new entry needs flushing

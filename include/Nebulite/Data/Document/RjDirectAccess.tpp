@@ -25,6 +25,7 @@
 #include <rapidjson/rapidjson.h>
 
 // Nebulite
+#include "Nebulite/Data/Document/SimpleValue.hpp"
 #include "Nebulite/Utility/Convert/Cast.hpp"
 
 //------------------------------------------
@@ -36,63 +37,6 @@
 
 //------------------------------------------
 namespace Nebulite::Data::RjDirectAccess {
-
-template <typename NewType>
-std::optional<NewType> convertSimpleValue(SimpleValue const& simpleValue) {
-    return std::visit([&]<typename T>(T const& visitValue){
-        // Removing all qualifiers (const, volatile, references, etc.)
-        using ValueT = std::decay_t<decltype(visitValue)>;
-
-        //------------------------------------------
-        // To float is seen as special case, as we do not store floats.
-        // If NewType is float, get double first and convert to float
-        if constexpr(std::is_same_v<NewType, float>) {
-            if (auto const val = convertSimpleValue<double>(visitValue); val.has_value()) {
-                return std::optional<NewType>(static_cast<float>(val.value()));
-            }
-            return std::optional<NewType>(std::nullopt);
-        }
-
-        //------------------------------------------
-        // Try some special conversions first
-
-        // [BOOL] -> [STRING]
-        else if constexpr(std::is_same_v<ValueT, bool> && std::is_same_v<NewType, std::string>) {
-            return Utility::Convert::Cast::Bool::to<std::string>(visitValue);
-        }
-
-        // [DOUBLE] -> [BOOL]
-        // First, as the static_cast from a direct conversion doesn't work well here
-        else if constexpr (std::is_same_v<ValueT, double> && std::is_same_v<NewType, bool>){
-            return Utility::Convert::Cast::Double::to<bool>(visitValue);
-        }
-
-        // [STRING] -> [ANY]
-        else if constexpr (std::is_same_v<ValueT, std::string>) {
-            return Utility::Convert::Cast::String::to<NewType>(visitValue);
-        }
-
-        //------------------------------------------
-        // Try basic direct conversions
-
-        // [ANY] -> [ANY] via static_cast
-        else if constexpr (std::is_convertible_v<ValueT, NewType>){
-            return std::optional<NewType>{static_cast<NewType>(visitValue)};
-        }
-
-        // [ARITHMETIC] -> [STRING]
-        else if constexpr (std::is_arithmetic_v<ValueT> && std::is_same_v<NewType, std::string>){
-            return std::optional<NewType>{std::to_string(visitValue)};
-        }
-
-        //------------------------------------------
-        // [ERROR] Unsupported conversion
-        else {
-            std::unreachable();
-        }
-    },
-    simpleValue);
-}
 
 template<typename RjValType>
 std::optional<SimpleValue> getSimpleValue(std::string_view key, RjValType& doc) {

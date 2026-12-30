@@ -23,8 +23,9 @@
 
 // Nebulite
 #include "Nebulite/Data/Document/JsonCache.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/RjDirectAccess.hpp"
+#include "Nebulite/Data/Document/SimpleValue.hpp"
 #include "Nebulite/Data/Document/SimpleValueError.hpp"
 
 //------------------------------------------
@@ -261,7 +262,7 @@ public:
      * @param key The key of the value to retrieve.
      * @return The variant value associated with the key, or an error if the retrieval failed.
      */
-    std::expected<RjDirectAccess::SimpleValue, SimpleValueRetrievalError> getVariant(std::string_view key) const ;
+    std::expected<SimpleValue, SimpleValueRetrievalError> getVariant(std::string_view key) const ;
 
     /**
      * @brief Gets a sub-document from the JSON document.
@@ -316,7 +317,7 @@ public:
      * @param key The key of the value to set.
      * @param val The variant value to set.
      */
-    void setVariant(std::string_view key, RjDirectAccess::SimpleValue const& val);
+    void setVariant(std::string_view key, SimpleValue const& val);
 
     /**
      * @brief Sets a complex value in the JSON document.
@@ -416,7 +417,7 @@ public:
      * @param key The key to check.
      * @return The type of the key.
      */
-    KeyType memberType(std::string_view key) const ;
+    JsonMetadata::KeyType memberType(std::string_view key) const ;
 
     /**
      * @brief Checks the type of the key in the JSON document and returns it as a string.
@@ -523,7 +524,7 @@ public:
      * @param key The key of the value to retrieve
      * @return The value, or a SimpleValueRetrievalError if retrieval failed (e.g. key doesn't exist, type not supported, etc.)
      */
-    std::expected<RjDirectAccess::SimpleValue, SimpleValueRetrievalError> getSimpleValueFromDocument(std::string_view key) const ;
+    std::expected<SimpleValue, SimpleValueRetrievalError> getSimpleValueFromDocument(std::string_view key) const ;
 };
 } // namespace Nebulite::Data
 #include "Nebulite/Data/Document/Json.tpp" // NOLINT(misc-include-cleaner)

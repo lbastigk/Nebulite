@@ -6,8 +6,8 @@
 #include <utility>
 
 // Nebulite
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
 #include "Nebulite/Module/Transformation/Types.hpp"
 #include "Nebulite/Utility/Args/SegmentedStringView.hpp"
 
@@ -25,7 +25,7 @@ void Types::bindTransformations() {
 }
 
 bool Types::defaultToString(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc){
-    if (jsonDoc.memberType(rootKey) == Data::KeyType::null) {
+    if (jsonDoc.memberType(rootKey) == Data::JsonMetadata::KeyType::null) {
         jsonDoc.set<std::string>(rootKey, args.recombineSubspan(1));
     }
     return true;
@@ -38,16 +38,16 @@ bool Types::typeAsNumber(Data::JsonScope& jsonDoc) {
 
 bool Types::typeAsSimpleString(Data::JsonScope& jsonDoc){
     switch (jsonDoc.memberType(rootKey)) {
-        case Data::KeyType::null:
+        case Data::JsonMetadata::KeyType::null:
             jsonDoc.set<std::string>(rootKey, "null");
             break;
-        case Data::KeyType::value:
+        case Data::JsonMetadata::KeyType::value:
             jsonDoc.set<std::string>(rootKey, "value");
             break;
-        case Data::KeyType::array:
+        case Data::JsonMetadata::KeyType::array:
             jsonDoc.set<std::string>(rootKey, "array");
             break;
-        case Data::KeyType::object:
+        case Data::JsonMetadata::KeyType::object:
             jsonDoc.set<std::string>(rootKey, "object");
             break;
         default:
@@ -83,7 +83,7 @@ bool Types::exists(Utility::Args::SegmentedStringView const& args, Data::JsonSco
     if (args.size() > 2) {
         return false;
     }
-    if (jsonDoc.memberType(rootKey.addMember(args.size() == 2 ? args[1] : "")) == Data::KeyType::null) {
+    if (jsonDoc.memberType(rootKey.addMember(args.size() == 2 ? args[1] : "")) == Data::JsonMetadata::KeyType::null) {
         jsonDoc.set<bool>(rootKey, false);
     }
     else {

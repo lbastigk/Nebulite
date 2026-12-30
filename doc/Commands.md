@@ -3938,7 +3938,7 @@ Usage: |toUpper -> {string}
 ```
 Converts the current JSON type value to a number.
 Usage: |typeAsNumber -> {number}
-where the number reflects the enum value KeyType.
+where the number reflects the enum value JsonMetadata::KeyType.
 ```
 
 #### `typeAsSimpleString`

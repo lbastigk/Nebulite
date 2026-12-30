@@ -18,7 +18,7 @@
 
 // Nebulite
 #include "Nebulite/Data/Document/Json.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Graphics/RmlUi/ElementIdentifier.hpp"
 #include "Nebulite/Graphics/RmlUi/Interface.hpp"
 #include "Nebulite/Interaction/Context.hpp"
@@ -210,7 +210,7 @@ void Reflection::reflectElement(Rml::Element* element, std::unique_ptr<Reflectio
 
     // Get reflection result, must be an array to iterate over its members
     auto& reflectionList = evaluateReflectionList(entry, element, contextAndScope.value().ctxScope);
-    if (auto const type = reflectionList.memberType(""); type != Data::KeyType::array) {
+    if (auto const type = reflectionList.memberType(""); type != Data::JsonMetadata::KeyType::array) {
         capture.warning.println("Reflection expression '", entry->reflectionListExpression.getFullExpression() ,"' did not evaluate to an array. Skipping reflection.");
         capture.warning.println("Result: " + reflectionList.serialize());
         capture.warning.println("Self scope provided: ", contextAndScope.value().ctxScope.self.serialize() );

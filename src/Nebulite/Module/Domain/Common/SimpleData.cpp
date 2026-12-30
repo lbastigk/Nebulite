@@ -11,7 +11,7 @@
 // Nebulite
 #include "Nebulite/Constants/Event.hpp"
 #include "Nebulite/Constants/StandardCapture.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Interaction/Context.hpp"
 #include "Nebulite/Interaction/Execution/Domain.hpp"
 #include "Nebulite/Interaction/Logic/Assignment.hpp"
@@ -111,7 +111,7 @@ Constants::Event SimpleData::ensureArray(Utility::Args::SegmentedStringView cons
         return Constants::StandardCapture::Warning::Functional::tooManyArgs(ctx.self.capture);
     }
 
-    if (auto const key = ctxScope.self.getRootScope().addMember(args[1]); ctxScope.self.memberType(key) != Data::KeyType::array) {
+    if (auto const key = ctxScope.self.getRootScope().addMember(args[1]); ctxScope.self.memberType(key) != Data::JsonMetadata::KeyType::array) {
         ctxScope.self.moveMember(key, key.addIndex(0)); // Move existing value to array index 0
     }
     return Constants::Event::success;
@@ -132,7 +132,7 @@ Constants::Event SimpleData::pushBack(Utility::Args::SegmentedStringView const& 
         value = args[2];
     }
 
-    if (ctxScope.self.memberType(key) != Data::KeyType::array) {
+    if (ctxScope.self.memberType(key) != Data::JsonMetadata::KeyType::array) {
         std::string command = __FUNCTION__;
         command += " " + std::string(ensureArrayName);
         command += " " + std::string(args[1]);
@@ -158,7 +158,7 @@ Constants::Event SimpleData::popBack(Utility::Args::SegmentedStringView const& a
     }
     auto const key = ctxScope.self.getRootScope().addMember(args[1]);
 
-    if (ctxScope.self.memberType(key) != Data::KeyType::array) {
+    if (ctxScope.self.memberType(key) != Data::JsonMetadata::KeyType::array) {
         std::vector<std::string_view> const ensureArrayArgsData = {"", args[1]};
         auto const ensureArrayArgs = Utility::Args::SegmentedStringView(ensureArrayArgsData);
         if (Constants::Event const result = ensureArray(ensureArrayArgs, ctx, ctxScope); result != Constants::Event::success) {
@@ -193,7 +193,7 @@ Constants::Event SimpleData::pushFront(Utility::Args::SegmentedStringView const&
         value = args[2];
     }
 
-    if (ctxScope.self.memberType(key) != Data::KeyType::array) {
+    if (ctxScope.self.memberType(key) != Data::JsonMetadata::KeyType::array) {
         std::vector<std::string_view> const ensureArrayArgsData = {"", args[1]};
         auto const ensureArrayArgs = Utility::Args::SegmentedStringView(ensureArrayArgsData);
         if (Constants::Event const result = ensureArray(ensureArrayArgs, ctx, ctxScope); result != Constants::Event::success) {
@@ -209,7 +209,7 @@ Constants::Event SimpleData::pushFront(Utility::Args::SegmentedStringView const&
     // if any array item is a document, throw error
     // This feature is yet to be implemented!
     for (auto const itemKey : key.getArrayKeys(size)) {
-        if (Data::KeyType const itemType = ctxScope.self.memberType(itemKey); itemType == Data::KeyType::object) {
+        if (Data::JsonMetadata::KeyType const itemType = ctxScope.self.memberType(itemKey); itemType == Data::JsonMetadata::KeyType::object) {
             ctx.self.capture.error.println("Error: Cannot pushFront into an array containing documents.");
             return Constants::StandardCapture::Error::Functional::functionNotImplemented(ctx.self.capture);
         }
@@ -238,7 +238,7 @@ Constants::Event SimpleData::popFront(Utility::Args::SegmentedStringView const& 
     }
     auto const key = ctxScope.self.getRootScope().addMember(args[1]);
 
-    if (ctxScope.self.memberType(key) != Data::KeyType::array) {
+    if (ctxScope.self.memberType(key) != Data::JsonMetadata::KeyType::array) {
         std::string command = __FUNCTION__;
         command += " " + std::string(ensureArrayName);
         command += " " + std::string(args[1]);
@@ -255,7 +255,7 @@ Constants::Event SimpleData::popFront(Utility::Args::SegmentedStringView const& 
     // if any array item is a document, throw error
     // This feature is yet to be implemented!
     for (auto const itemKey : key.getArrayKeys(size)) {
-        if (ctxScope.self.memberType(itemKey) == Data::KeyType::object) {
+        if (ctxScope.self.memberType(itemKey) == Data::JsonMetadata::KeyType::object) {
             ctx.self.capture.error.println("Error: Cannot pushFront into an array containing documents.");
             return Constants::StandardCapture::Error::Functional::functionNotImplemented(ctx.self.capture);
         }
