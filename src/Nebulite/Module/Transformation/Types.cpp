@@ -37,22 +37,7 @@ bool Types::typeAsNumber(Data::JsonScope& jsonDoc) {
 }
 
 bool Types::typeAsSimpleString(Data::JsonScope& jsonDoc){
-    switch (jsonDoc.memberType(rootKey)) {
-        case Data::JsonMetadata::KeyType::null:
-            jsonDoc.set<std::string>(rootKey, "null");
-            break;
-        case Data::JsonMetadata::KeyType::value:
-            jsonDoc.set<std::string>(rootKey, "value");
-            break;
-        case Data::JsonMetadata::KeyType::array:
-            jsonDoc.set<std::string>(rootKey, "array");
-            break;
-        case Data::JsonMetadata::KeyType::object:
-            jsonDoc.set<std::string>(rootKey, "object");
-            break;
-        default:
-            std::unreachable();
-    }
+    jsonDoc.set(rootKey, toString(jsonDoc.memberType(rootKey)));
     return true;
 }
 

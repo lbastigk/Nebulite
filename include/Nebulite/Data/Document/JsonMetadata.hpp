@@ -9,6 +9,8 @@
 #include <cstdint> // NOLINT
 #include <optional>
 #include <string>
+#include <string_view>
+#include <utility>
 
 // Nebulite
 #include "Nebulite/Data/Document/SimpleValue.hpp"
@@ -25,6 +27,21 @@ enum class KeyType : std::uint8_t {
     array,
     object,
 };
+
+/**
+ * @brief Returns the simple name of a JSON key type.
+ * @param type The key type to name.
+ * @return "null", "value", "array", or "object".
+ */
+[[nodiscard]] constexpr std::string_view toString(KeyType const type) noexcept {
+    switch (type) {
+        case KeyType::null: return "null";
+        case KeyType::value: return "value";
+        case KeyType::array: return "array";
+        case KeyType::object: return "object";
+        default: std::unreachable();
+    }
+}
 
 /**
  * @struct Nebulite::Data::JsonMetadata::FlatTreeNode
