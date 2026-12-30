@@ -10,9 +10,6 @@
 #include <RmlUi_Platform_SDL.h>
 #include <SDL3/SDL_video.h>
 
-// Nebulite
-#include "Nebulite/Math/Vec2.hpp"
-
 //------------------------------------------
 // Forward declarations
 
@@ -29,8 +26,6 @@ class RmlSystemInterface final : public SystemInterface_SDL {
 public:
     RmlSystemInterface(SDL_Window* w, Utility::Io::Capture& c);
 
-    void update(int mousePositionX, int mousePositionY);
-
     void disableLogging();
 
     void enableLogging();
@@ -43,26 +38,9 @@ public:
      */
     bool LogMessage(Rml::Log::Type type, Rml::String const& message) override ;
 
-    /**
-     * @brief Sets the mouse cursor to the correct type, trying to minimize any rapid cursor changes
-     * @param cursorName The name of the cursor
-     */
-    void SetMouseCursor(Rml::String const& cursorName) override ;
-
 private:
     Utility::Io::Capture& capture;
     bool logEnabled = true;
-
-    using Position = Math::Vec2<int>;
-
-    Position lastMousePosition{
-        .x=0,
-        .y=0,
-    };
-    Position currentMousePosition{
-        .x=0,
-        .y=0,
-    };
 };
 } // namespace Nebulite::Graphics
 #endif // NEBULITE_GRAPHICS_RMLUI_SYSTEMINTERFACE_HPP
