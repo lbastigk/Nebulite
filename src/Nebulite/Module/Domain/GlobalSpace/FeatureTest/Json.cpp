@@ -3,12 +3,14 @@
 
 // Standard library
 #include <array>
-#include <cstdint>
+#include <cstdint> // NOLINT
 #include <limits>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -46,15 +48,33 @@ struct Unsupported {
     std::vector<int> values;
 };
 using Data::RjDirectAccess::ArrayMemberMapping;
+using Data::RjDirectAccess::ArrayMemberValue;
 static_assert(ArrayMemberMapping<Row, decltype(std::pair{"x", &Row::x})>);
 static_assert(!ArrayMemberMapping<Row, decltype(std::pair{"x", 1})>);
 static_assert(!ArrayMemberMapping<Row, decltype(std::pair{"values", &Unsupported::values})>);
 static_assert(!ArrayMemberMapping<Unsupported, decltype(std::pair{"values", &Unsupported::values})>);
+static_assert(ArrayMemberMapping<Unsupported, decltype(std::tuple{
+    "count", &Unsupported::values, [](std::vector<int> const& values) { return values.size(); }
+})>);
+static_assert(!ArrayMemberMapping<Row, decltype(std::tuple{"x"})>);
+static_assert(!ArrayMemberMapping<Row, int>);
+static_assert(!ArrayMemberMapping<Row, decltype(std::tuple{
+    "x", &Row::x, [](std::string const& value) { return value; }
+})>);
+static_assert(!ArrayMemberMapping<Row, decltype(std::tuple{
+    "x", &Row::x, [](int const value) { return std::vector{value}; }
+})>);
+static_assert(!ArrayMemberValue<Data::JsonMetadata::KeyType>);
+static_assert(!ArrayMemberValue<std::optional<Data::JsonMetadata::KeyType>>);
+static_assert(!ArrayMemberMapping<Row, decltype(std::tuple{
+    "x", &Row::x, [](int) { return Data::JsonMetadata::KeyType::value; }
+})>);
 
 void testDirectMappedArray(std::array<Row, 2>& rows) {
     rapidjson::Document raw(rapidjson::kNumberType);
     {
         std::string const memberName = "position.x";
+        std::string const prefix = "x=";
         Data::RjDirectAccess::insertArray(
             &raw, rows, raw.GetAllocator(),
             std::pair{memberName, &Row::x},
@@ -62,14 +82,17 @@ void testDirectMappedArray(std::array<Row, 2>& rows) {
             std::pair{"label", &Row::label},
             std::pair{"active", &Row::active},
             std::pair{"weight", &Row::weight},
-            std::pair{"count", &Row::count}
+            std::pair{"count", &Row::count},
+            std::tuple{"xText", &Row::x, [&prefix](int const x) { return prefix + std::to_string(x); }}
         );
     }
     rows[0].name.assign("changed");
-    if (!raw.IsArray() || raw.Size() != 2 || raw[0].MemberCount() != 6
+    if (!raw.IsArray() || raw.Size() != 2 || raw[0].MemberCount() != 7
         || !raw[0].HasMember("position.x") || raw[0]["position.x"].GetInt64() != -4
         || std::string_view(raw[0]["name"].GetString(), raw[0]["name"].GetStringLength()) != std::string_view("a\0b", 3)
         || std::string_view(raw[0]["label"].GetString()) != "first"
+        || std::string_view(raw[0]["xText"].GetString()) != "x=-4"
+        || std::string_view(raw[1]["xText"].GetString()) != "x=9"
         || !raw[0]["active"].GetBool() || raw[1]["active"].GetBool()
         || !Math::isEqual(raw[0]["weight"].GetDouble(), 1.5)
         || raw[0]["count"].GetUint64() != std::numeric_limits<std::uint64_t>::max()) {
