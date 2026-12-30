@@ -277,6 +277,19 @@ public:
     Json getSubDoc(std::string_view key) const ;
 
     /**
+     * @brief Returns owning metadata for the tree rooted at a JSON key.
+     * @details Flushes cached values before traversing. The selected subtree is
+     *          the depth-zero root, and paths are relative JSON Pointers.
+     * @param key The subtree key, optionally followed by transformations; empty selects the document root.
+     * @return Parent-first, depth-first nodes with sorted object members.
+     * @throws std::out_of_range if the key does not exist.
+     * @throws std::runtime_error if a transformation fails.
+     * @throws std::bad_alloc if allocating the result fails.
+     * @throws std::length_error if a string or container exceeds its maximum size.
+     */
+    [[nodiscard]] std::vector<JsonMetadata::FlatTreeNode> flattenTree(std::string_view key = "") const;
+
+    /**
      * @brief Gets a complex value from the JSON document.
      * @details The value is read from an object with `re` and `im` members.
      * @param key The key of the complex value to retrieve.
@@ -359,12 +372,14 @@ public:
      * @brief Replaces the value at a key with an array containing the supplied range.
      * @details Optional std::pair{"name", &T::member} mappings select fields of
      *          struct elements using literal JSON member names.
+     *          Use std::tuple{"name", &T::member, converter} to transform a field
+     *          into a supported value. Enum fields require a non-enum conversion.
      * @note Member mappings are the manual approach until C++26 static reflection
      *       is used in this codebase.
      * @tparam R The type of the range to insert.
      * @param key The key of the array to replace.
      * @param values The values to insert into the new array.
-     * @param members Optional name/data-member-pointer pairs selecting object fields.
+     * @param members Name/member-pointer pairs or name/member-pointer/converter tuples.
      */
     template <std::ranges::viewable_range R, typename... Members>
     requires std::ranges::input_range<R const> && (RjDirectAccess::ArrayMemberMapping<std::ranges::range_reference_t<R const>, Members> && ...)

@@ -119,6 +119,14 @@ Json JsonScope::getSubDoc(ScopedKey const& key) const {
     return getSubDoc(key.view());
 }
 
+std::vector<JsonMetadata::FlatTreeNode> JsonScope::flattenTree(ScopedKeyView const& key) const {
+    return baseDocument->flattenTree(key.full(*this));
+}
+
+std::vector<JsonMetadata::FlatTreeNode> JsonScope::flattenTree(ScopedKey const& key) const {
+    return flattenTree(key.view());
+}
+
 double* JsonScope::getStableDoublePointer(ScopedKeyView const& key) const {
     return baseDocument->getStableDoublePointer(key.full(*this));
 }

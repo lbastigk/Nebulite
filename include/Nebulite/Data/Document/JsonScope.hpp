@@ -204,6 +204,9 @@ public:
     [[nodiscard]] Json getSubDoc(ScopedKeyView const& key) const ;
     [[nodiscard]] Json getSubDoc(ScopedKey const& key) const ;
 
+    [[nodiscard]] std::vector<JsonMetadata::FlatTreeNode> flattenTree(ScopedKeyView const& key) const;
+    [[nodiscard]] std::vector<JsonMetadata::FlatTreeNode> flattenTree(ScopedKey const& key) const;
+
     [[nodiscard]] double* getStableDoublePointer(ScopedKeyView const& key) const ;
     [[nodiscard]] double* getStableDoublePointer(ScopedKey const& key) const ;
 
@@ -238,6 +241,8 @@ public:
     /**
      * @brief Replaces an array, optionally mapping struct fields to literal JSON member names.
      * @details Pass std::pair{"name", &T::member} for each selected field.
+     *          Use std::tuple{"name", &T::member, converter} to transform a field into a
+     *          supported value. Enum fields require a non-enum conversion.
      * @note Member mappings are the manual approach until C++26 static reflection
      *       is used in this codebase.
      */

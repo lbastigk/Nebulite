@@ -284,6 +284,24 @@ Json Json::getSubDoc(std::string_view const key) const {
     return Json{};
 }
 
+std::vector<JsonMetadata::FlatTreeNode> Json::flattenTree(std::string_view const key) const {
+    std::scoped_lock const lockGuard(mtx);
+    if (key.contains(SpecialCharacter::transformationPipe)) {
+        Json transformed;
+        if (!getSubDocWithTransformations(key, transformed)) {
+            throw std::runtime_error("Failed to apply transformations while flattening JSON key: " + std::string(key));
+        }
+        return transformed.flattenTree();
+    }
+
+    flush(key);
+    auto const* value = RjDirectAccess::traversePath(key, doc);
+    if (!value) {
+        throw std::out_of_range("Cannot flatten missing JSON key: " + std::string(key));
+    }
+    return RjDirectAccess::flattenTree(*value);
+}
+
 std::optional<std::complex<double>> Json::getComplex(std::string_view const key) const {
     auto const memberKey = [key](std::string_view const member) {
         return key.empty()
