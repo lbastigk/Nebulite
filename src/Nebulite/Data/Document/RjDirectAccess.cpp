@@ -7,6 +7,7 @@
 #include <complex>
 #include <cstddef>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -22,11 +23,13 @@
 
 // Nebulite
 #include "Nebulite/Core/GlobalSpace.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/RjDirectAccess.hpp"
 #include "Nebulite/Data/Document/SimpleValue.hpp"
 #include "Nebulite/Nebulite.hpp"
 #include "Nebulite/Utility/Convert/Cast.hpp"
 #include "Nebulite/Utility/Io/Capture.hpp"
+#include "Nebulite/Utility/Sort.hpp"
 #include "Nebulite/Utility/StringHandler.hpp"
 
 //------------------------------------------
@@ -102,6 +105,171 @@ void appendArray(rapidjson::Value* destination, rapidjson::Value* source, rapidj
 //------------------------------------------
 // Document traversal
 
+JsonMetadata::KeyType getKeyType(rapidjson::Value const& val) noexcept {
+    if (val.IsNull()) return JsonMetadata::KeyType::null;
+    if (val.IsArray()) return JsonMetadata::KeyType::array;
+    if (val.IsObject()) return JsonMetadata::KeyType::object;
+    return JsonMetadata::KeyType::value;
+}
+
+namespace {
+
+/*
+ * Flattening terminology:
+ * - Node: one JSON value, represented by an owning FlatTreeNode in the output.
+ * - Container: an object or array whose children are members or elements.
+ * - Frame: traversal state for a non-empty container, tracking its output node
+ *   index and next child. The stack's top frame is the active container.
+ * - Key: an original member name or decimal array index.
+ * - Path: a JSON Pointer relative to the root; tokens are its escaped keys.
+ * - Depth: number of parent-child edges from the root, whose depth is zero.
+ */
+
+/**
+ * @struct TreeTraversalFrame
+ * @brief Tracks the next child of a container without recursive traversal.
+ */
+struct TreeTraversalFrame {
+    rapidjson::Value const* value;
+    std::size_t nodeIndex;
+    std::size_t nextChild = 0;
+    std::vector<rapidjson::Value::Member const*> members;
+};
+
+/**
+ * @brief Creates traversal state with sorted references to object members.
+ * @param value The source container, which must remain alive and unchanged during traversal.
+ * @param nodeIndex The index of the container's node in the flattened output.
+ * @return A frame starting at the first child; arrays are traversed directly by index.
+ * @throws std::bad_alloc if allocating member references fails.
+ * @throws std::length_error if the member list exceeds its maximum size.
+ */
+TreeTraversalFrame makeTreeFrame(rapidjson::Value const& value, std::size_t const nodeIndex) {
+    TreeTraversalFrame frame{.value = &value, .nodeIndex = nodeIndex, .members = {}};
+    if (value.IsObject()) {
+        frame.members = value.GetObject()
+            | std::views::transform([]([[clang::lifetimebound]] auto const& member) { return &member; })
+            | std::ranges::to<std::vector>();
+        std::ranges::sort(frame.members, Utility::Sort::caseSensitiveLess, [](auto const* member) {
+            return std::string_view(member->name.GetString(), member->name.GetStringLength());
+        });
+    }
+    return frame;
+}
+
+/**
+ * @brief Retrieves the next child in traversal order and advances the frame.
+ * @pre The frame has an unvisited child and its source remains alive and unchanged.
+ * @param frame The container traversal state to advance.
+ * @param[out] key The original member name or decimal array index.
+ * @return A borrowed pointer to the child in the source container.
+ * @throws std::bad_alloc if allocating the key fails.
+ * @throws std::length_error if the key exceeds its maximum size.
+ */
+rapidjson::Value const* nextTreeChild(TreeTraversalFrame& frame, std::string& key) {
+    if (frame.value->IsArray()) {
+        auto const index = static_cast<rapidjson::SizeType>(frame.nextChild);
+        ++frame.nextChild;
+        key = std::to_string(index);
+        return &(*frame.value)[index];
+    }
+    auto const* member = frame.members[frame.nextChild];
+    ++frame.nextChild;
+    key.assign(member->name.GetString(), member->name.GetStringLength());
+    return &member->value;
+}
+
+/**
+ * @brief Escapes a single JSON Pointer token according to RFC 6901.
+ * @param token The unescaped member name or array index.
+ * @return An owning string with '~' replaced by "~0" and '/' by "~1".
+ * @throws std::bad_alloc if allocating the escaped string fails.
+ * @throws std::length_error if the escaped string exceeds its maximum size.
+ */
+std::string escapePointerToken(std::string_view const token) {
+    std::string escaped;
+    escaped.reserve(token.size());
+    for (char const character : token) {
+        if (character == '~') {
+            escaped += "~0";
+        }
+        else if (character == '/') {
+            escaped += "~1";
+        }
+        else {
+            escaped += character;
+        }
+    }
+    return escaped;
+}
+
+/**
+ * @brief Creates an owning flattened node from a JSON value and its tree position.
+ * @param value The source value to classify and copy scalar data from.
+ * @param path The escaped JSON Pointer relative to the flattened root.
+ * @param key The original object member name or decimal array index.
+ * @param depth The node's depth, with zero identifying the root.
+ * @return A node with its type, direct child count, and optional scalar payload.
+ *         Null and container nodes have no scalar payload.
+ * @throws std::bad_alloc if copying a scalar string fails.
+ * @throws std::length_error if a copied string exceeds its maximum size.
+ */
+JsonMetadata::FlatTreeNode makeTreeNode(rapidjson::Value const& value, std::string path, std::string key, std::size_t const depth) {
+    std::size_t childCount = 0;
+    if (value.IsObject()) {
+        childCount = value.MemberCount();
+    }
+    else if (value.IsArray()) {
+        childCount = value.Size();
+    }
+    return {
+        .path = std::move(path),
+        .key = std::move(key),
+        .depth = depth,
+        .type = getKeyType(value),
+        .value = getSimpleValue(&value),
+        .childCount = childCount,
+    };
+}
+
+} // namespace
+
+std::vector<JsonMetadata::FlatTreeNode> flattenTree(rapidjson::Value const& root) {
+    // Include the root even when it is scalar, null, or an empty container.
+    std::vector<JsonMetadata::FlatTreeNode> nodes;
+    nodes.emplace_back(makeTreeNode(root, "", "", 0));
+
+    // Frames track unfinished containers, replacing recursive calls with an explicit stack.
+    std::vector<TreeTraversalFrame> frames;
+    if (nodes.back().childCount != 0) {
+        frames.emplace_back(makeTreeFrame(root, 0));
+    }
+
+    while (!frames.empty()) {
+        auto& frame = frames.back();
+
+        // Once all children are visited, resume the parent container.
+        if (frame.nextChild == nodes[frame.nodeIndex].childCount) {
+            frames.pop_back();
+            continue;
+        }
+
+        // Visit arrays by index and objects through the frame's sorted member references.
+        // Derive the child's position from its parent; depth does not depend on path characters.
+        std::string key;
+        auto const* child = nextTreeChild(frame, key);
+        auto const path = nodes[frame.nodeIndex].path + "/" + escapePointerToken(key);
+        auto const depth = nodes[frame.nodeIndex].depth + 1;
+        nodes.emplace_back(makeTreeNode(*child, path, std::move(key), depth));
+
+        // Descend before visiting siblings, producing parent-first, depth-first output.
+        if (nodes.back().childCount != 0) {
+            frames.emplace_back(makeTreeFrame(*child, nodes.size() - 1));
+        }
+    }
+    return nodes;
+}
+
 namespace {
 
 rapidjson::Value* traverseIntoObject(std::string_view const member, [[clang::lifetimebound]] rapidjson::Value* current) {
@@ -175,7 +343,7 @@ std::string_view popMember(std::string_view& keyView) {
 
 } // namespace
 
-rapidjson::Value* traversePath(std::string_view const key, [[clang::lifetimebound]] rapidjson::Value& val) {
+rapidjson::Value* traversePath(std::string_view const key, rapidjson::Value& val) {
     rapidjson::Value* current = &val;
     std::string_view keyView(key);
 
@@ -201,7 +369,7 @@ rapidjson::Value* traversePath(std::string_view const key, [[clang::lifetimeboun
     return current;
 }
 
-TraverseResult traverseToParent(std::string_view const keyStr, [[clang::lifetimebound]] rapidjson::Value& root) {
+TraverseResult traverseToParent(std::string_view const keyStr, rapidjson::Value& root) {
     auto const lastDot = keyStr.find_last_of(SpecialCharacter::dot);
     if (auto const lastBracket = keyStr.find_last_of(SpecialCharacter::arrayOpen); lastBracket != std::string::npos && (lastDot == std::string::npos || lastBracket > lastDot)) {
         // Last access is array index: var.subVar[2] or var[2]
@@ -420,7 +588,13 @@ rapidjson::Value sortRecursive(rapidjson::Value const& value, rapidjson::Documen
         for (auto itr = value.MemberBegin(); itr != value.MemberEnd(); ++itr) {
             members.emplace_back(std::string(itr->name.GetString(), itr->name.GetStringLength()), &itr->value);
         }
-        std::ranges::sort(members, [](auto const& a, auto const& b) { return a.first < b.first; });
+        std::ranges::sort(
+            members,
+            Utility::Sort::caseSensitiveLess,
+            []([[clang::lifetimebound]] auto const& member) -> std::string const& {
+                return member.first;
+            }
+        );
         rapidjson::Value sortedObj(rapidjson::kObjectType);
         for (auto const& [key, unsortedValue] : members) {
             rapidjson::Value name(key.data(), static_cast<rapidjson::SizeType>(key.size()), allocator);
@@ -548,7 +722,7 @@ std::vector<std::string> listAvailableMembers(rapidjson::Value const& val){
         }
 
         // Sort keys alphabetically
-        std::ranges::sort(keys);
+        std::ranges::sort(keys, Utility::Sort::caseSensitiveLess);
     }
 
     // For any other type, we return an empty list

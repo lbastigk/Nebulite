@@ -9,6 +9,7 @@
 #include <cassert>
 #include <complex>
 #include <cstdint> // NOLINT
+#include <functional>
 #include <limits>
 #include <optional>
 #include <ranges>
@@ -16,8 +17,8 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <type_traits>
-#include <utility>
 #include <variant>
 
 // External
@@ -27,6 +28,7 @@
 // Nebulite
 #include "Nebulite/Data/Document/SimpleValue.hpp"
 #include "Nebulite/Utility/Convert/Cast.hpp"
+#include "Nebulite/Utility/TypeCheck.hpp"
 
 //------------------------------------------
 // Conditional includes
@@ -110,8 +112,17 @@ bool set(std::string_view const key, T const& value, rapidjson::Value& val, rapi
 template <typename T>
 rapidjson::Value makeArrayValue(T const& value, rapidjson::Document::AllocatorType& allocator) {
     using ValueT = std::remove_cvref_t<T>;
+    static_assert(!std::is_enum_v<ValueT>, "Enum values require an explicit converter before array insertion.");
     rapidjson::Value jsonValue;
-    if constexpr (std::is_same_v<ValueT, std::string> || std::is_same_v<ValueT, std::string_view>) {
+    if constexpr (Utility::TypeCheck::isOptional<ValueT>) {
+        if (value) {
+            return makeArrayValue(value.value(), allocator);
+        }
+    }
+    else if constexpr (std::is_same_v<ValueT, SimpleValue>) {
+        convertToJsonValue(value, jsonValue, allocator);
+    }
+    else if constexpr (std::is_same_v<ValueT, std::string> || std::is_same_v<ValueT, std::string_view>) {
         jsonValue.SetString(
             value.data(),
             static_cast<rapidjson::SizeType>(value.size()),
@@ -176,13 +187,22 @@ void insertArray(rapidjson::Value* val, R const& values, rapidjson::Document::Al
         } else {
             jsonValue.SetObject();
             auto const addMember = [&](auto const& mapping) {
-                std::string_view const name(mapping.first);
+                std::string_view const name(std::get<0>(mapping));
                 if (name.size() > std::numeric_limits<rapidjson::SizeType>::max()) {
                     throw std::length_error("Member name exceeds RapidJSON's maximum string size");
                 }
                 rapidjson::Value memberName;
                 memberName.SetString(name.data(), static_cast<rapidjson::SizeType>(name.size()), allocator);
-                jsonValue.AddMember(memberName, makeArrayValue(v.*mapping.second, allocator), allocator);
+                if constexpr (std::tuple_size_v<std::remove_cvref_t<decltype(mapping)>> == 3) {
+                    jsonValue.AddMember(
+                        memberName,
+                        makeArrayValue(std::invoke(std::get<2>(mapping), v.*std::get<1>(mapping)), allocator),
+                        allocator
+                    );
+                }
+                else {
+                    jsonValue.AddMember(memberName, makeArrayValue(v.*std::get<1>(mapping), allocator), allocator);
+                }
             };
             (addMember(members), ...);
         }

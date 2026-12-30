@@ -8,10 +8,12 @@
 #include <complex>
 #include <concepts>
 #include <cstdint> // NOLINT
+#include <functional>
 #include <optional>
 #include <ranges>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <type_traits>
 #include <vector>
 
@@ -20,7 +22,9 @@
 #include <rapidjson/reader.h>
 
 // Nebulite
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/SimpleValue.hpp"
+#include "Nebulite/Utility/TypeCheck.hpp"
 
 //------------------------------------------
 // Concepts
@@ -28,28 +32,53 @@
 namespace Nebulite::Data::RjDirectAccess {
 
 /**
+ * @brief Checks whether a field can be converted by mapped array insertion.
+ * @tparam T The field type, optionally wrapped in std::optional.
+ * @return True for supported values and optionals containing supported values.
+ */
+template<typename T>
+bool consteval isArrayMemberValue() {
+    using ValueT = std::remove_cvref_t<T>;
+    if constexpr (Utility::TypeCheck::isOptional<ValueT>) {
+        return isArrayMemberValue<typename ValueT::value_type>();
+    }
+    else {
+        return std::is_arithmetic_v<ValueT>
+            || std::same_as<ValueT, std::string>
+            || std::same_as<ValueT, std::string_view>
+            || std::same_as<ValueT, std::complex<double>>
+            || std::same_as<ValueT, rapidjson::Value>
+            || std::same_as<ValueT, SimpleValue>;
+    }
+}
+
+/**
  * @brief Identifies field types supported by mapped array insertion.
  */
 template<typename T>
-concept ArrayMemberValue = std::is_arithmetic_v<std::remove_cvref_t<T>>
-    || std::same_as<std::remove_cvref_t<T>, std::string>
-    || std::same_as<std::remove_cvref_t<T>, std::string_view>
-    || std::same_as<std::remove_cvref_t<T>, std::complex<double>>
-    || std::same_as<std::remove_cvref_t<T>, rapidjson::Value>;
+concept ArrayMemberValue = isArrayMemberValue<T>();
 
 /**
- * @brief Checks for a member name and a compatible, supported data-member pointer.
+ * @brief Checks for a member mapping with an optional field converter.
+ * @details Two-part mappings require a directly supported field type.
+ * Three-part mappings invoke the converter on the field and require a supported
+ * result type. Enum fields require a converter; enum results are rejected.
  */
 template<typename Element, typename Mapping>
 concept ArrayMemberMapping = requires(Element const& element, Mapping const& mapping) {
-    // {"key", referenceToValue}
-
-    // Key must be a string view
-    std::string_view(mapping.first);
-
-    // referenceToValue must be a member of Element
-    requires std::is_member_object_pointer_v<std::remove_cvref_t<decltype(mapping.second)>>;
-    requires ArrayMemberValue<decltype(element.*mapping.second)>;
+    typename std::tuple_size<std::remove_cvref_t<Mapping>>::type;
+    requires (std::tuple_size_v<std::remove_cvref_t<Mapping>> == 2
+        || std::tuple_size_v<std::remove_cvref_t<Mapping>> == 3);
+    std::string_view(std::get<0>(mapping));
+    requires std::is_member_object_pointer_v<std::remove_cvref_t<decltype(std::get<1>(mapping))>>;
+    element.*std::get<1>(mapping);
+    requires (requires {
+        requires std::tuple_size_v<std::remove_cvref_t<Mapping>> == 2;
+        requires ArrayMemberValue<decltype(element.*std::get<1>(mapping))>;
+    } || requires {
+        requires std::tuple_size_v<std::remove_cvref_t<Mapping>> == 3;
+        requires ArrayMemberValue<decltype(std::invoke(std::get<2>(mapping), element.*std::get<1>(mapping)))>;
+    });
 };
 
 } // namespace Nebulite::Data::RjDirectAccess
@@ -201,13 +230,17 @@ void appendArrayValue(rapidjson::Value* val, T const& value, rapidjson::Document
  *          The input range must not refer to values within the destination.
  *          Optional mappings such as std::pair{"x", &T::x} insert objects with
  *          literal member names and the corresponding data-member values.
+ *          A std::tuple{"x", &T::x, converter} mapping converts the field before
+ *          insertion. Enum fields require a converter returning a supported
+ *          non-enum value. SimpleValue fields preserve their
+ *          scalar types, and empty optional fields store null.
  * @note Member mappings are the manual approach until C++26 static reflection
  *       is used in this codebase.
  * @tparam R The type of the range to insert.
  * @param val The rapidjson value to replace.
  * @param values The values to insert into the new array.
  * @param allocator The allocator to use when adding values to the array.
- * @param members Optional name/data-member-pointer pairs selecting object fields.
+ * @param members Name/member-pointer pairs or name/member-pointer/converter tuples.
  * @throws std::length_error if the range exceeds RapidJSON's maximum array size.
  * @throws std::bad_alloc if RapidJSON lazily creates its base allocator and allocation fails.
  * @throws Any exception propagated by range operations or value conversion.
@@ -303,6 +336,39 @@ void convertToJsonValue(T data, rapidjson::Value& jsonValue, rapidjson::Document
 
 //------------------------------------------
 // Document traversal
+
+/**
+ * @brief Classifies a JSON value as null, scalar, array, or object.
+ * @param val The value to classify.
+ * @return The corresponding JSON key type.
+ */
+[[nodiscard]] JsonMetadata::KeyType getKeyType(rapidjson::Value const& val) noexcept;
+
+/**
+ * @brief Returns owning metadata for every node in a JSON tree.
+ * @details Includes the root at depth zero, followed by depth-first traversal.
+ *          Object members are sorted lexicographically; arrays retain index order.
+ *          Paths are JSON Pointers relative to the root, with an empty root path.
+ *          Null and container nodes have no scalar payload. Empty containers are included.
+ *          Traversal is iterative and does not modify the source.
+ *          Example input and flattened output:
+ * @code
+ * Input: {"items": [42, "hello"]}
+ * Output:
+ *     path,        key,     depth, type,   value,   childCount
+ * [
+ *     {"",         "",      0,     object, nullopt, 1},
+ *     {"/items",   "items", 1,     array,  nullopt, 2},
+ *     {"/items/0", "0",     2,     value,  42,      0},
+ *     {"/items/1", "1",     2,     value,  "hello", 0},
+ * ]
+ * @endcode
+ * @param root The tree to flatten, which must remain unchanged during traversal.
+ * @return Nodes whose strings and scalar values are independent of the source.
+ * @throws std::bad_alloc if allocating the result or traversal state fails.
+ * @throws std::length_error if a string or container exceeds its maximum size.
+ */
+[[nodiscard]] std::vector<JsonMetadata::FlatTreeNode> flattenTree(rapidjson::Value const& root);
 
 /**
  * @brief Traverses rapidjson value to find a value within identified by its key.
