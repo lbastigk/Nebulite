@@ -1,0 +1,7 @@
+set-res 1500 1000
+set-fps 2000
+
+rmlui document load alignment ./Resources/Rml/alignment.rml
+
+wait 1
+imgui-view on
