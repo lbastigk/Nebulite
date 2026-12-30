@@ -4,6 +4,13 @@
         "expected": { "cout": [], "cerr": [] }
     },
     {
+        "command": "task TaskFiles/Tests/RmlUi/duplicateDocument.nebs",
+        "expected": {
+            "cout": [],
+            "cerr": ["Failed to load document: './Resources/Rml/alignment.rml'. Either the owner already has a document with the same name, or the file could not be loaded. Please check the name and path, and try again."]
+        }
+    },
+    {
         "command": "task TaskFiles/Tests/RmlUi/loadFromRenderObject.nebs",
         "expected": { "cout": ["Hello World!"], "cerr": [] }
     }

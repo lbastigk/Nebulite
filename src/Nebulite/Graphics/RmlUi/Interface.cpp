@@ -222,7 +222,7 @@ void Interface::processKeyEvent(SDL_Event const& event, int const modifiers) con
 
 void Interface::processRmlUiEvent(SDL_Event const& event) const {
     // Just forwarding all events to RmlSDL::InputEventHandler has a ton of issues...
-    // Instead, we manually translate the events and cherrypick what to process with RmlSDL::InputEventHandler
+    // Instead, we manually translate the events and cherry-pick what to process with RmlSDL::InputEventHandler
     // Click-activating text input fields is still a nightmare ...
     if (!context) return;
 
@@ -350,17 +350,15 @@ std::vector<std::pair<size_t, std::string>> Interface::listOpenedDocuments() con
 // Context Management
 
 bool Interface::loadDocument(std::string_view const name, std::string_view const path, Interaction::Context const& ctx, Interaction::ContextScope const& ctxScope) {
+    auto const id = ctx.self.getId();
+    if (getDocument(id, name)) return false; // Names are unique per owner
+
     auto const document = Utility::Io::FileManagement::loadFile(path);
     Rml::ElementDocument* doc = context->LoadDocumentFromMemory(document);
     if (!doc) return false;
 
-    auto const& id = ctx.self.getId();
     auto ctxAndScope = ContextAndScope{.ctx=ctx, .ctxScope=ctxScope};
-
-    if (ownershipManager.ownerToDocument[id].contains(name)) {
-        return false; // Document with this name already exists for this owner
-    }
-    ownershipManager.ownerToDocument[id][std::string(name)] = doc;
+    ownershipManager.ownerToDocument[id][name] = doc;
     ownershipManager.documentToContext.emplace(doc, ctxAndScope);
     doc->Show();
     return true;
@@ -376,11 +374,10 @@ Rml::ElementDocument* Interface::getDocument(std::size_t const id, std::string_v
 }
 
 bool Interface::removeDocument(std::size_t const id, std::string_view const name) {
-    auto const it = std::ranges::find(ownershipManager.ownerToDocument[id], name, [](auto const& pair) { return pair.first; });
-    if (it == ownershipManager.ownerToDocument[id].end()) {
+    auto* const doc = getDocument(id, name);
+    if (!doc) {
         return false; // No document with this name for this owner
     }
-    auto* const doc = it->second;
     doc->Close();
     ownershipManager.ownerToDocument[id].erase(name);
     ownershipManager.documentToContext.erase(doc);
