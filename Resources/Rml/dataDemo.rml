@@ -53,7 +53,7 @@
         <h2>Data input</h2>
 
         <!-- Show input -->
-        <p data-eval="true">
+        <p id="animal-description" data-eval="true">
             The quick brown fox jumps over the lazy {self:rml.input.animal}.
         </p>
 
