@@ -31,8 +31,15 @@ public:
         "Prints the message 'SegmentedStringView test passed.' or 'SegmentedStringView test failed: <reason>'"
         "Usage: feature-test segmented-string-view contains\n";
 
+    [[nodiscard]] Constants::Event segmentedStringViewNamedArguments() const;
+    static auto constexpr segmentedStringViewNamedArgumentsName = "feature-test segmented-string-view named-arguments";
+    static auto constexpr segmentedStringViewNamedArgumentsDesc = "Tests the named argument retrieval of the SegmentedStringView class.\n"
+        "Prints the message 'SegmentedStringView test passed.' or 'SegmentedStringView test failed: <reason>'\n"
+        "Usage: feature-test segmented-string-view named-arguments\n";
+
     explicit SegmentedStringView(ConstructorParams const& params) : DomainModule(params) {
         bindCategory("feature-test segmented-string-view", "Functions for testing segmented string view functionality.\n");
+        bindFunction(&SegmentedStringView::segmentedStringViewNamedArguments, segmentedStringViewNamedArgumentsName, segmentedStringViewNamedArgumentsDesc);
         bindFunction(&SegmentedStringView::segmentedStringViewCompare, segmentedStringViewCompareName, segmentedStringViewCompareDesc);
         bindFunction(&SegmentedStringView::segmentedStringViewContains, segmentedStringViewContainsName, segmentedStringViewContainsDesc);
     }

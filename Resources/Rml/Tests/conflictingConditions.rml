@@ -1,0 +1,5 @@
+<rml>
+    <body data-model="nebuliteDataSync">
+        <div if="$(1)" data-if="global:showIf"></div>
+    </body>
+</rml>

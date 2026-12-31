@@ -8,7 +8,7 @@
 #include "Nebulite/Constants/Event.hpp"
 #include "Nebulite/Core/GlobalSpace.hpp"
 #include "Nebulite/Core/RenderObject.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Module/Domain/RenderObject/Mirror.hpp"
 #include "Nebulite/Nebulite.hpp"
 
@@ -65,7 +65,7 @@ Constants::Event Mirror::mirrorDelete() const {
 Constants::Event Mirror::mirrorFetch() const {
     auto const token = getDomainModuleAccessToken(*this);
     auto const baseKey = Global::shareScope(token).getRootScope();
-    if (Global::shareScope(token).memberType(baseKey.addMember(mirrorKey)) != Data::KeyType::object) {
+    if (Global::shareScope(token).memberType(baseKey.addMember(mirrorKey)) != Data::JsonMetadata::KeyType::object) {
         domain.capture.warning.println("Mirror fetch failed: Key '" + mirrorKey + "' not of type document");
         return Constants::Event::warning;
     }

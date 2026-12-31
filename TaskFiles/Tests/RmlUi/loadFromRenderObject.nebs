@@ -8,21 +8,34 @@ selected-object parse eval nop {self:posY|assert equals int 500}
 
 # Spawn a document
 selected-object parse set rml.input.animal dog
-selected-object parse forward global rmlui document load test ./Resources/Rml/example.rml
+selected-object parse forward global rmlui document load test ./Resources/Rml/dataDemo.rml
 
-# TODO: add debug modules to rmlui to check if the document shows the correct text
-
-# Assert that the document is open, then remove it and assert that it is closed
+# Inspect from the owning renderObject context and verify its evaluated text
 wait 1
 assert $(eq({global:renderer.RmlUi.openedDocuments},1))
+selected-object parse forward global rmlui debug element inspect --document test --id animal-description --result inspection
+selected-object parse eval nop {self:inspection.exists|assert true}
+selected-object parse eval nop {self:inspection.tagName|assert equals string p}
+selected-object parse eval nop {self:inspection.innerRml|strCompare contains The quick brown fox jumps over the lazy dog.|assert true}
+
+# Changing the owner's data updates the document using the retained template
+selected-object parse set rml.input.animal cat
+wait 1
+selected-object parse forward global rmlui debug element inspect --document test --id animal-description --result inspection
+selected-object parse eval nop {self:inspection.innerRml|strCompare contains The quick brown fox jumps over the lazy cat.|assert true}
+
+# Remove the document and assert that it is closed
 selected-object parse forward global rmlui document remove test
 wait 1
 assert $(eq({global:renderer.RmlUi.openedDocuments},0))
 
 # Open again and see if it auto-closes when the object is deleted
-selected-object parse forward global rmlui document load test ./Resources/Rml/example.rml
+selected-object parse forward global rmlui document load test ./Resources/Rml/dataDemo.rml
 wait 10
 assert $(eq({global:renderer.RmlUi.openedDocuments},1))
+selected-object parse forward global rmlui debug element inspect --document test --id animal-description --result inspection
+selected-object parse eval nop {self:inspection.exists|assert true}
+selected-object parse eval nop {self:inspection.innerRml|strCompare contains The quick brown fox jumps over the lazy cat.|assert true}
 selected-object parse delete
 wait 10
 assert $(eq({global:renderer.RmlUi.openedDocuments},0))

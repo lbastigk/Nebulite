@@ -43,10 +43,42 @@ Rather, it reflects commonly used names within its documentation and shall be us
 ## C
 
 -----------------
+### Context Forwarding
+Dispatching a [Functioncall](#functioncall) through another [Domain](#domain)'s [FuncTree](#functree) while preserving the original
+[Context and ContextScope](#context--contextscope). This allows a domain to use commands provided elsewhere without
+changing which domains and data scopes the command receives.
+
+- `forward other <functioncall>` dispatches through the current `other` domain.
+- `forward global <functioncall>` dispatches through the current `global` domain.
+
+For example, a [RenderObject](#renderobject) can use `forward global rmlui debug element inspect ...` to reach
+the RmlUi inspection command while remaining `self`. Inspection then uses the RenderObject's
+document ownership and writes its result into the RenderObject's data scope.
+
+See also: [Context / ContextScope](#context--contextscope), [Context Reparsing](#context-reparsing),
+[Domain](#domain), [FuncTree](#functree)
+
+-----------------
+### Context Reparsing
+Dispatching a [Functioncall](#functioncall) through another [Domain](#domain)'s [FuncTree](#functree) with a newly constructed
+[Context and ContextScope](#context--contextscope) whose references are rearranged:
+
+- `reparse other <functioncall>` swaps `self` and `other` in both Context and ContextScope,
+  retaining `global`, and dispatches through the original `other` domain.
+- `reparse global <functioncall>` replaces all three domain references and data scopes with
+  their original `global` counterparts, and dispatches through the global domain.
+
+Unlike [Context Forwarding](#context-forwarding), this changes who the command operates as. Neither operation copies
+the underlying domains or their data, and reparsing does not rewrite the caller's context.
+
+See also: [Context / ContextScope](#context--contextscope), [Context Forwarding](#context-forwarding),
+[Domain](#domain), [FuncTree](#functree)
+
+-----------------
 ### Context / ContextScope
 In Nebulite, any interaction is performed in a specific context. This context is twofold:
-- Context - the domains of the interaction
-- ContextScope - the JSON document scopes of the interaction
+- Context - the [domains](#domain) of the interaction
+- ContextScope - the [JSON](#json) document scopes of the interaction
 
 The following context members are supported:
 - self - domain broadcasting the logic
@@ -54,7 +86,7 @@ The following context members are supported:
 - global - domain acting as a global storage and coordinator for the engine
 
 Furthermore, access to read-only documents is supported inside expressions.
-Examples for access in Expressions:
+Examples for access in [Expressions](#expression):
 - `{self:posX}` would access the posX variable of the context self
 - `{other:posX}` would access the posX variable of the context other
 - `{global:time.dt}` would access the dt variable of the time object in the global context
@@ -73,23 +105,23 @@ See also: [Expression](#expression), [Domain](#domain), [GlobalSpace](#globalspa
 
 -----------------
 ### Document
-A JSON document.
+A [JSON](#json) document.
 
 See also: [JSON](#json)
 
 -----------------
 ### Domain
 A specialized class that is the basis for all interactions in the Nebulite framework.
-Each domain is defined by a JSON document and a set of functions and variables acting on this document/the class itself.
+Each domain is defined by a [JSON](#json) document and a set of functions and variables acting on this document/the class itself.
 Domains are used for all interactions in the engine, such as rendering, texture management, environment control etc.
 The following domains are currently supported:
 - Environment
-- GlobalSpace
+- [GlobalSpace](#globalspace)
 - Renderer
-- RenderObject
-- Texture
+- [RenderObject](#renderobject)
+- [Texture](#texture)
 
-Any domain may have multiple DomainModules attached to it, providing additional functionality,
+Any domain may have multiple [DomainModules](#domainmodule) attached to it, providing additional functionality,
 such as time management inside the GlobalSpace domain, debugging tools or texture modifications.
 All domains support string parsing through `parseStr` from other domains and supported classes.
 
@@ -98,16 +130,16 @@ See also: [DomainModule](#domainmodule), [FuncTree](#functree), [GlobalSpace](#g
 -----------------
 ### Domain-Inheritance
 
-Domains may inherit functions from each other, allowing for shared data, functionality and properties.
+[Domains](#domain) may inherit functions from each other, allowing for shared data, functionality and properties.
 
 -----------------
 ### Domain-Serialization-Piping
 
-A feature that allows for Functioncalls to be piped into a domain directly after deserialization.
-Unlike JSON-Transformations, the calls are for domain functions and not for JSON-Transformation-functions.
+A feature that allows for [Functioncalls](#functioncall) to be piped into a [domain](#domain) directly after deserialization.
+Unlike [JSON-Transformations](#transformation), the calls are for domain functions and not for JSON-Transformation-functions.
 Other than that, the syntax is the same.
 
-Example: `spawn Planets/sun.jsonc|set posX 500|set posY 100` would serialize the file `Planets/sun.jsonc` into a RenderObject, 
+Example: `spawn Planets/sun.jsonc|set posX 500|set posY 100` would serialize the file `Planets/sun.jsonc` into a [RenderObject](#renderobject), 
 then execute the Functioncalls `set posX 500` and `set posY 100` on it.
 
 See also: [FuncTree](#functree), [JSON](#json), [Transformation](#transformation)
@@ -115,7 +147,7 @@ See also: [FuncTree](#functree), [JSON](#json), [Transformation](#transformation
 -----------------
 ### DomainModule
 Special class that contains a list of functions and variables as well as an update-routine that are bound 
-to a specific Domain. DomainModules have a restricted access to the Domain's internal JSON document, 
+to a specific [Domain](#domain). DomainModules have a restricted access to the Domain's internal [JSON](#json) document, 
 allowing for safe and modular functionality extensions.
 DomainModules allow for easy separation of functionality. 
 Example: one class for audio, another for inputs etc. 
@@ -127,7 +159,7 @@ See also: [Domain](#domain), [FuncTree](#functree), [JSON](#json), [JsonScope](#
 
 -----------------
 ### Evaluation-delay
-Allows for expression evaluation to be delayed by a set number of evaluation steps.
+Allows for [expression](#expression) evaluation to be delayed by a set number of evaluation steps.
 Example:
 ```
 set workspace.arr[0] 1
@@ -159,14 +191,14 @@ Examples:
 - `My name is {self:name}` would evaluate to `My name is John` if `{self:name}` = `John`
 - `I have {self:inventory|length} items` would evaluate to `I have 5 items` if `{self:inventory}` is an array of length 5.
 
-See also: [Context](#context), [LinkedNumericValue](#linkednumericvalue), [Multiresolve](#multiresolve)
+See also: [Context](#context--contextscope), [LinkedNumericValue](#linkednumericvalue), [Multiresolve](#multiresolve)
 
 -----------------
 ## F
 
 -----------------
 ### Functioncall
-Execution of a bound function with its arguments through FuncTree string parsing.
+Execution of a bound function with its arguments through [FuncTree](#functree) string parsing.
 
 See also: [FuncTree](#functree)
 
@@ -179,7 +211,7 @@ Central function parsing logic. Allows for Functions of signature
 to be bound to a keyword and executed with this keyword and its arguments. 
 
 Example: `funcTree.parse("<from> myFunction arg1 arg2")`. Where `<from>` is argv[0]; 
-useful for parsing where the Functioncall came from so we can create error messages like: 
+useful for parsing where the [Functioncall](#functioncall) came from so we can create error messages like: 
 `"Error on execution from" + argv[0] + "..."`. 
 
 This allows for executable logic such as `set-fps 60`, `set posX 100` or `spawn Planets/sun.jsonc|set posX 500|set posY 100`
@@ -189,7 +221,7 @@ This allows for executable logic such as `set-fps 60`, `set posX 100` or `spawn 
 
 -----------------
 ### GlobalSpace
-Nebulite Domain. The core engine controller class that serves as the central coordination point 
+Nebulite [Domain](#domain). The core engine controller class that serves as the central coordination point 
 for all engine operations. Singleton access granted via `Global::instance()`.
 Includes modules for:
 - Time management
@@ -206,10 +238,10 @@ Includes modules for:
 
 -----------------
 ### Invoke
-Central object manipulation class using Ruleset objects for global interactions between Domains.
+Central object manipulation class using [Ruleset](#ruleset) objects for global interactions between [Domains](#domain).
 On valid broadcast, listen and logical condition, the Ruleset is executed. 
 
-See also: [Ruleset](#p)
+See also: [Ruleset](#ruleset)
 
 -----------------
 ## J
@@ -217,19 +249,19 @@ See also: [Ruleset](#p)
 -----------------
 ### JSON
 A custom wrapper around rapidjson for faster variable access. 
-Used for arbitrary variable storing and retrieval in Nebulite Domains.
+Used for arbitrary variable storing and retrieval in Nebulite [Domains](#domain).
 Allows users to get a stable pointer to a numeric value (type double) for even faster access and modification.
 
 -----------------
 ### JsonScope
-Part of a JSON document. Any data access is performed with a key prefix.
+Part of a [JSON](#json) document. Any data access is performed with a key prefix.
 It serves as a scoped view over an existing JSON document, used for modular data management.
-If a scoped key is used on a JsonScope without a matching prefix, the program exits with an error.
+If a [scoped key](#scopedkey) is used on a JsonScope without a matching prefix, the program exits with an error.
 This is not an issue for user-defined inputs, as they are always prefixed with the scope they are used in.
-But it is a safety measure for hardcoded keys to enforce encapsulation of DomainModules 
+But it is a safety measure for hardcoded keys to enforce encapsulation of [DomainModules](#domainmodule) 
 and prevent accidental access to the wrong variables.
 
-See also: [DomainModule](#domainmodule) [JSON](#json), [ScopedKey](#scopedkey)
+See also: [DomainModule](#domainmodule), [JSON](#json), [ScopedKey](#scopedkey)
 
 -----------------
 ## K
@@ -241,7 +273,7 @@ See also: [DomainModule](#domainmodule) [JSON](#json), [ScopedKey](#scopedkey)
 ### LinkedNumericValue
 Wrapper class providing consistent access to double values from arbitrary JSON documents.
 The value is copied and stored internally, allowing for a stable pointer access even if the JSON document changes.
-This is used in the Expression system to register variables for tinyexpr.
+This is used in the [Expression](#expression) system to register variables for tinyexpr.
 
 See also: [Expression](#expression), [JSON](#json)
 
@@ -250,23 +282,23 @@ See also: [Expression](#expression), [JSON](#json)
 
 -----------------
 ### Multiresolve
-An expression feature that allows nested variable access: 
+An [expression](#expression) feature that allows nested variable access: 
 `{global:mirror.id{self:id}.posX}` would evaluate to `{global:mirror.id1.posX}` first, 
 if `{self:id}` = `1`. Then, `{global:mirror.id1.posX}` is evaluated. 
-Evaluation may be delayed with the Evaluation-delay feature.
+Evaluation may be delayed with the [Evaluation-delay](#evaluation-delay) feature.
 
-See also: [Evaluation-delay](#evaluation-delay), [Context](#context), [Expression](#expression)
+See also: [Evaluation-delay](#evaluation-delay), [Context](#context--contextscope), [Expression](#expression)
 
 -----------------
 ## N
 
 -----------------
 ### nebs
-Nebulite Script. A custom script file format for executing FuncTree commands.
-All attached functions from DomainModules and inherited Domains may be used. 
-Either through a TaskFile or a Ruleset.
+Nebulite Script. A custom script file format for executing [FuncTree](#functree) commands.
+All attached functions from [DomainModules](#domainmodule) and inherited [Domains](#domain) may be used. 
+Either through a TaskFile or a [Ruleset](#ruleset).
 
-If a TaskFile is called from command line arguments or the Console, it is executed within the GlobalSpace domain.
+If a TaskFile is called from command line arguments or the Console, it is executed within the [GlobalSpace](#globalspace) domain.
 
 See also: [DomainModule](#domainmodule), [FuncTree](#functree), [Invoke](#invoke), [Ruleset](#ruleset)
 
@@ -284,27 +316,27 @@ See also: [DomainModule](#domainmodule), [FuncTree](#functree), [Invoke](#invoke
 
 -----------------
 ### RenderObject
-Nebulite Domain. Represents a renderable entity in the Nebulite engine. 
+Nebulite [Domain](#domain). Represents a renderable entity in the Nebulite engine. 
 Stores all properties in an internal JSON document, supports dynamic property access, 
-manages SDL rendering (sprites/text) and handles ruleset-dispatching through a DomainModule.
+manages SDL rendering (sprites/text) and handles [ruleset](#ruleset)-dispatching through a [DomainModule](#domainmodule).
 Core building block for visual game objects. 
 
 See also: [Domain](#domain), [JSON](#json), [Invoke](#invoke)
 
 -----------------
 ### Ruleset
-A function or JSON-File describing interactions for a given Context.
+A function or [JSON](#json)-File describing interactions for a given [Context](#context--contextscope).
 JSON based rulesets contain assignments and function calls to be executed on valid broadcast/listen conditions.
 Static rulesets are hardcoded C++ functions for performance-critical logic.
 
-See also: [Context](#context), [Invoke](#invoke), [RenderObject](#renderobject)
+See also: [Context](#context--contextscope), [Invoke](#invoke), [RenderObject](#renderobject)
 
 -----------------
 ## S
 
 -----------------
 ### ScopedKey
-A key with an attached scope. If any `JsonScope` attempts to access a variable with a ScopedKey,
+A key with an attached scope. If any [JsonScope](#jsonscope) attempts to access a variable with a ScopedKey,
 it is first checked whether the scope matches the required scope. If not, the access fails and the program exits.
 
 See also: [JsonScope](#jsonscope)
@@ -314,17 +346,17 @@ See also: [JsonScope](#jsonscope)
 
 -----------------
 ### Texture
-Nebulite Domain. Wrapper Domain for an SDL-Texture. 
+Nebulite [Domain](#domain). Wrapper Domain for an SDL-Texture. 
 
 See also: [Domain](#domain)
 
 -----------------
 ### Transformation
-During JSON variable access, Transformations may be applied to the retrieved value.
+During [JSON](#json) variable access, Transformations may be applied to the retrieved value.
 Transformations are supported for any JSON variable access.
 Example: `{self:var|add 5}` would retrieve `{self:var}` and apply the add transformation to it before returning the value.
 
-See also: [Evaluation-delay](#evaluation-delay) [JSON](#json), [Multiresolve](#multiresolve)
+See also: [Evaluation-delay](#evaluation-delay), [JSON](#json), [Multiresolve](#multiresolve)
 
 -----------------
 ## U

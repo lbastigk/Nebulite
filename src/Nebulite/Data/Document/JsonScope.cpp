@@ -16,10 +16,10 @@
 
 // Nebulite
 #include "Nebulite/Data/Document/Json.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
-#include "Nebulite/Data/Document/RjDirectAccess.hpp"
 #include "Nebulite/Data/Document/ScopedKey.hpp"
+#include "Nebulite/Data/Document/SimpleValue.hpp"
 #include "Nebulite/Data/Document/SimpleValueError.hpp"
 #include "Nebulite/Utility/Args/SegmentedStringView.hpp"
 #include "Nebulite/Utility/Coordination/IdGenerator.hpp"
@@ -104,11 +104,11 @@ JsonScope& JsonScope::shareDummyScope() {
 //------------------------------------------
 // Getter
 
-std::expected<RjDirectAccess::SimpleValue, SimpleValueRetrievalError> JsonScope::getVariant(ScopedKeyView const& key) const {
+std::expected<SimpleValue, SimpleValueRetrievalError> JsonScope::getVariant(ScopedKeyView const& key) const {
     return baseDocument->getVariant(key.full(*this));
 }
 
-std::expected<RjDirectAccess::SimpleValue, SimpleValueRetrievalError> JsonScope::getVariant(ScopedKey const& key) const {
+std::expected<SimpleValue, SimpleValueRetrievalError> JsonScope::getVariant(ScopedKey const& key) const {
     return getVariant(key.view());
 }
 
@@ -117,6 +117,14 @@ Json JsonScope::getSubDoc(ScopedKeyView const& key) const {
 }
 Json JsonScope::getSubDoc(ScopedKey const& key) const {
     return getSubDoc(key.view());
+}
+
+std::vector<JsonMetadata::FlatTreeNode> JsonScope::flattenTree(ScopedKeyView const& key) const {
+    return baseDocument->flattenTree(key.full(*this));
+}
+
+std::vector<JsonMetadata::FlatTreeNode> JsonScope::flattenTree(ScopedKey const& key) const {
+    return flattenTree(key.view());
 }
 
 double* JsonScope::getStableDoublePointer(ScopedKeyView const& key) const {
@@ -138,11 +146,11 @@ std::optional<std::complex<double>> JsonScope::getComplex(ScopedKey const& key) 
 //------------------------------------------
 // Setter
 
-void JsonScope::setVariant(ScopedKeyView const& key, RjDirectAccess::SimpleValue const& value){
+void JsonScope::setVariant(ScopedKeyView const& key, SimpleValue const& value){
     doc().setVariant(key.full(*this), value);
 }
 
-void JsonScope::setVariant(ScopedKey const& key, RjDirectAccess::SimpleValue const& value) {
+void JsonScope::setVariant(ScopedKey const& key, SimpleValue const& value) {
     setVariant(key.view(), value);
 }
 
@@ -267,11 +275,11 @@ std::size_t JsonScope::assignCacheLookupIndex() {
 //------------------------------------------
 // Key Types, Sizes
 
-KeyType JsonScope::memberType(ScopedKeyView const& key) const {
+JsonMetadata::KeyType JsonScope::memberType(ScopedKeyView const& key) const {
     return baseDocument->memberType(key.full(*this));
 }
 
-KeyType JsonScope::memberType(ScopedKey const& key) const {
+JsonMetadata::KeyType JsonScope::memberType(ScopedKey const& key) const {
     return memberType(key.view());
 }
 

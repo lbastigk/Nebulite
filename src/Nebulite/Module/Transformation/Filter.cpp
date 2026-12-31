@@ -12,8 +12,8 @@
 #include <vector>
 
 // Nebulite
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
 #include "Nebulite/Interaction/Context.hpp"
 #include "Nebulite/Interaction/Logic/Expression.hpp"
 #include "Nebulite/Module/Transformation/Filter.hpp"
@@ -78,7 +78,7 @@ bool Filter::filterRegexValue(Utility::Args::SegmentedStringView const& args, Da
     if (args.size() != 2) {
         return false;
     }
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         return false; // Not an array, cannot filter values
     }
 
@@ -115,7 +115,7 @@ bool Filter::filterGlobValue(Utility::Args::SegmentedStringView const& args, Dat
     if (args.size() != 2) {
         return false;
     }
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         return false; // Not an array, cannot filter values
     }
     auto const pattern = args.recombineSubspan(1);
@@ -138,13 +138,13 @@ bool Filter::filterGlobValue(Utility::Args::SegmentedStringView const& args, Dat
 bool Filter::filterNulls(Data::JsonScope& jsonDoc) {
     auto const type = jsonDoc.memberType(rootKey);
 
-    if (type == Data::KeyType::null) {
+    if (type == Data::JsonMetadata::KeyType::null) {
         jsonDoc.removeMember(rootKey);
         return true;
     }
 
     // All other types need to be handled recursively
-    if (type == Data::KeyType::value) {
+    if (type == Data::JsonMetadata::KeyType::value) {
         return true; // Single value, nothing to filter
     }
 
@@ -160,13 +160,13 @@ bool Filter::filterNulls(Data::JsonScope& jsonDoc) {
         // If the member has no more members, we also remove it
         // This allows us to remove empty objects/arrays: {} and []
         auto const memberType = jsonDoc.memberType(key);
-        if (memberType != Data::KeyType::value && jsonDoc.listAvailableKeys(key).empty()) {
+        if (memberType != Data::JsonMetadata::KeyType::value && jsonDoc.listAvailableKeys(key).empty()) {
             continue;
         }
 
         auto const memberValue = jsonDoc.getSubDoc(key);
-        if (memberType != Data::KeyType::null) {
-            if (rootType == Data::KeyType::array) {
+        if (memberType != Data::JsonMetadata::KeyType::null) {
+            if (rootType == Data::JsonMetadata::KeyType::array) {
                 // For arrays, we need to reindex the keys
                 filteredObject.setSubDoc(rootKey.addIndex(arrayIndex).toString(), memberValue);
                 arrayIndex++;
@@ -180,7 +180,7 @@ bool Filter::filterNulls(Data::JsonScope& jsonDoc) {
 }
 
 bool Filter::filterCustom(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc){
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) return false; // Not an array, cannot sort
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) return false; // Not an array, cannot sort
     if (args.size() < 2) return false;
     Interaction::Logic::Expression const expression('$' + args.recombineSubspan(1));
     if (!expression.isReturnableAsBool()) return false;

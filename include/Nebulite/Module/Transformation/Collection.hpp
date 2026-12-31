@@ -58,6 +58,16 @@ public:
         "If the current value is an array, it lists the indices as strings.\n"
         "Usage: |listMembersAndValues -> {array of {key, value} objects}\n";
 
+    static bool flattenTree(Data::JsonScope& jsonDoc);
+    static auto constexpr flattenTreeName = "flattenTree";
+    static auto constexpr flattenTreeDesc = "Flattens the current JSON tree into parent-first, depth-first rows.\n"
+        "Each row contains path, key, depth, type, value, and childCount.\n"
+        "Paths are relative JSON Pointers; the root has an empty path and depth 0.\n"
+        "Object keys are sorted; arrays retain index order.\n"
+        "Types are strings: null, value, array, or object.\n"
+        "Null and container rows have a null value.\n"
+        "Usage: |flattenTree -> {array of node metadata}\n";
+
     static bool enumerate(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc);
     static auto constexpr enumerateName = "enumerate";
     static auto constexpr enumerateDesc = "Enumerates the array in the current JSON value.\n"

@@ -1,0 +1,43 @@
+# The element inspector distinguishes present, empty, missing, and unrequested attributes
+set-fps 60
+rmlui document load inspection ./Resources/Rml/Tests/inspectElement.rml
+wait 1
+
+##########################################
+# Test 1: Text and attribute inspection, with arguments in any order
+rmlui debug element inspect --attribute title --id text --document inspection --result value
+assert $(eq({global:value.exists}, 1))
+eval nop {global:value.tagName|assert equals string span}
+eval nop {global:value.innerRml|assert equals string inspected text}
+assert $(eq({global:value.attributeExists}, 1))
+eval nop {global:value.attributeValue|assert equals string inspection title}
+
+##########################################
+# Test 2: Empty content and a present-but-empty attribute are preserved
+rmlui debug element inspect --document inspection --id empty --result value --attribute title
+assert $(eq({global:value.exists}, 1))
+eval nop {global:value.tagName|assert equals string div}
+eval nop {global:value.innerRml|strLen|assert equals int 0}
+assert $(eq({global:value.attributeExists}, 1))
+eval nop {global:value.attributeValue|typeAsString|assert equals string value:string:0}
+eval nop {global:value.attributeValue|strLen|assert equals int 0}
+
+##########################################
+# Test 3: Missing attributes clear the previous attribute value
+rmlui debug element inspect --document inspection --id text --result value --attribute title
+rmlui debug element inspect --document inspection --id text --result value --attribute unknownAttribute
+assert $(eq({global:value.exists}, 1))
+assert $(eq({global:value.attributeExists}, 0))
+eval nop {global:value.attributeValue|typeAsSimpleString|assert equals string null}
+
+##########################################
+# Test 4: Omitting attribute inspection clears its previous fields
+rmlui debug element inspect --document inspection --id text --result value --attribute title
+rmlui debug element inspect --document inspection --id text --result value
+eval nop {global:value.innerRml|assert equals string inspected text}
+eval nop {global:value.attributeExists|typeAsSimpleString|assert equals string null}
+eval nop {global:value.attributeValue|typeAsSimpleString|assert equals string null}
+
+rmlui document remove inspection
+wait 2
+exit

@@ -14,8 +14,8 @@
 #include <vector>
 
 // Nebulite
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
 #include "Nebulite/Module/Base/TransformationModule.hpp"
 #include "Nebulite/Module/Transformation/Statistics.hpp"
 
@@ -28,7 +28,7 @@ enum class MedianKind : std::uint8_t { conventional, lower, upper };
 
 template<MedianKind Kind>
 bool calculateMedian(Data::JsonScope& jsonDoc) {
-    if (jsonDoc.memberType(Base::TransformationModule::rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(Base::TransformationModule::rootKey) != Data::JsonMetadata::KeyType::array) {
         return false;
     }
 
@@ -80,7 +80,7 @@ template <typename F>
 double accumulate(Data::JsonScope const& jsonDoc, F&& func, double const initialValue = 0.0) {
     static_assert(std::is_invocable_r_v<double, F&, double, double>);
 
-    if (jsonDoc.memberType(Base::TransformationModule::rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(Base::TransformationModule::rootKey) != Data::JsonMetadata::KeyType::array) {
         return std::numeric_limits<double>::quiet_NaN();
     }
 
@@ -182,7 +182,7 @@ bool Statistics::medianUpper(Data::JsonScope& jsonDoc) {
 }
 
 bool Statistics::stddev(Data::JsonScope& jsonDoc) {
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         return false;
     }
 
@@ -214,7 +214,7 @@ bool Statistics::stddev(Data::JsonScope& jsonDoc) {
 }
 
 bool Statistics::range(Data::JsonScope& jsonDoc) {
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         return false;
     }
 
@@ -238,7 +238,7 @@ bool Statistics::range(Data::JsonScope& jsonDoc) {
 }
 
 bool Statistics::mode(Data::JsonScope& jsonDoc) {
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         return false;
     }
 

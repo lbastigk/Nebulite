@@ -13,7 +13,7 @@
 
 // Nebulite
 #include "Nebulite/Data/Document/DocumentCache.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/ReadOnlyDocs.hpp"
 #include "Nebulite/Data/Document/RjDirectAccess.hpp"
 #include "Nebulite/Interaction/Context.hpp"
@@ -30,8 +30,8 @@ double const* DocumentCache::getStableDoublePointer(std::string_view const docAn
     });
 }
 
-KeyType DocumentCache::memberType(std::string_view const docAndKey) const {
-    return getValueFromCache<KeyType>(docAndKey, KeyType::null, [](ReadOnlyDoc const* docPtr, std::string_view const key) {
+JsonMetadata::KeyType DocumentCache::memberType(std::string_view const docAndKey) const {
+    return getValueFromCache<JsonMetadata::KeyType>(docAndKey, JsonMetadata::KeyType::null, [](ReadOnlyDoc const* docPtr, std::string_view const key) {
         return docPtr->document.memberType(key);
     });
 }

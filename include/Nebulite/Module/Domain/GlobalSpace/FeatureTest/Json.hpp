@@ -20,6 +20,15 @@ class GlobalSpace;
 namespace Nebulite::Module::Domain::GlobalSpace::FeatureTest {
 class Json final : public Base::DomainModule<Core::GlobalSpace> {
 public:
+    /**
+     * @brief Tests JSON string ownership, conversion, and embedded NUL preservation.
+     * @return Success if all string regression checks pass, or error with a captured diagnostic.
+     */
+    [[nodiscard]] Constants::Event stringConversion() const;
+    static auto constexpr stringConversionName = "feature-test json string-conversion";
+    static auto constexpr stringConversionDesc = "Tests JSON string ownership and embedded NUL preservation.\n"
+        "Usage: feature-test json string-conversion\n";
+
     [[nodiscard]] static Constants::Event jsonStructArray();
     static auto constexpr jsonStructArrayName = "feature-test json json-struct-array";
     static auto constexpr jsonStructArrayDesc = "Tests mapped struct array insertion and cache synchronization.\n"
@@ -40,6 +49,7 @@ public:
     explicit Json(ConstructorParams const& params) : DomainModule(params) {
         bindCategory("feature-test json", "Functions for testing JSON and scoped keys.\n");
         bindFunction(&Json::jsonStructArray, jsonStructArrayName, jsonStructArrayDesc);
+        bindFunction(&Json::stringConversion, stringConversionName, stringConversionDesc);
         bindFunction(&Json::keyCombination, keyCombinationName, keyCombinationDesc);
         bindFunction(&Json::findParentKey, findParentKeyName, findParentKeyDesc);
     }

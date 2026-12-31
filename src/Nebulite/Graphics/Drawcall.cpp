@@ -20,8 +20,8 @@
 #include "Nebulite/Constants/KeyNames.hpp"
 #include "Nebulite/Core/GlobalSpace.hpp"
 #include "Nebulite/Core/Renderer.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
 #include "Nebulite/Graphics/DrawType/Circle.hpp"
 #include "Nebulite/Graphics/DrawType/Polygon.hpp"
 #include "Nebulite/Graphics/DrawType/Sprite.hpp"
@@ -162,14 +162,14 @@ void Drawcall::updateDrawcallData() {
     }
 
     // Setup rotation center
-    if (drawcallScope.memberType(Constants::KeyNames::Drawcall::rotationCenterX) == Data::KeyType::value) {
+    if (drawcallScope.memberType(Constants::KeyNames::Drawcall::rotationCenterX) == Data::JsonMetadata::KeyType::value) {
         rotationCenter.x = static_cast<float>(*refs.rectDstW * *refs.rotationCenterX);
     }
     else {
         // Default to center of dst rect
         rotationCenter.x = static_cast<float>(*refs.rectDstW / 2.0);
     }
-    if (drawcallScope.memberType(Constants::KeyNames::Drawcall::rotationCenterY) == Data::KeyType::value) {
+    if (drawcallScope.memberType(Constants::KeyNames::Drawcall::rotationCenterY) == Data::JsonMetadata::KeyType::value) {
         rotationCenter.y = static_cast<float>(*refs.rectDstH * *refs.rotationCenterY);
     }
     else {

@@ -2,8 +2,8 @@
 // Includes
 
 // Nebulite
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
 #include "Nebulite/Module/Transformation/Boolean.hpp"
 
 //------------------------------------------
@@ -32,7 +32,7 @@ bool Boolean::booleanToSigned(Data::JsonScope& jsonDoc){
 }
 
 bool Boolean::booleanAnd(Data::JsonScope& jsonDoc){
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         return false;
     }
     bool result = true;
@@ -44,7 +44,7 @@ bool Boolean::booleanAnd(Data::JsonScope& jsonDoc){
 }
 
 bool Boolean::booleanOr(Data::JsonScope& jsonDoc){
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         return false;
     }
     bool result = false;
@@ -56,7 +56,7 @@ bool Boolean::booleanOr(Data::JsonScope& jsonDoc){
 }
 
 bool Boolean::booleanXor(Data::JsonScope& jsonDoc){
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         return false;
     }
     bool result = false;
@@ -68,7 +68,7 @@ bool Boolean::booleanXor(Data::JsonScope& jsonDoc){
 }
 
 bool Boolean::booleanNand(Data::JsonScope& jsonDoc){
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         return false;
     }
     bool result = true;
@@ -80,7 +80,7 @@ bool Boolean::booleanNand(Data::JsonScope& jsonDoc){
 }
 
 bool Boolean::booleanNor(Data::JsonScope& jsonDoc){
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         return false;
     }
     bool result = false;
@@ -92,7 +92,7 @@ bool Boolean::booleanNor(Data::JsonScope& jsonDoc){
 }
 
 bool Boolean::booleanXnor(Data::JsonScope& jsonDoc){
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         return false;
     }
     bool result = true;

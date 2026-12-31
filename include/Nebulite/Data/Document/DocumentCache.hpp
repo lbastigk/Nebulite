@@ -14,7 +14,7 @@
 
 // Nebulite
 #include "Nebulite/Data/Document/Json.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/ReadOnlyDocs.hpp"
 #include "Nebulite/Data/Document/SimpleValueError.hpp"
 
@@ -62,7 +62,7 @@ public:
      * @param docAndKey The document and its key to check.
      * @return The type of the key.
      */
-    KeyType memberType(std::string_view docAndKey) const ;
+    JsonMetadata::KeyType memberType(std::string_view docAndKey) const ;
 
     /**
      * @brief Checks the size of a key in the JSON document.

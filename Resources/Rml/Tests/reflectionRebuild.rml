@@ -1,0 +1,22 @@
+<rml>
+    <head>
+        <title>Reflection rebuild regression test</title>
+        <link type="text/rcss" href="./Resources/Rcss/core.rcss"/>
+        <link type="text/rcss" href="./Resources/Rcss/window.rcss"/>
+    </head>
+    <body data-model="nebuliteDataSync" style="width: 800px; text-align: left;">
+        <h1>Reflection rebuild regression test</h1>
+        <p>Changing row values must preserve the reflected elements. Adding a row rebuilds them.</p>
+        <p data-eval="true">Destroyed rows: {global:destroyedRows}</p>
+        <p>Expected count: 0 after a value change, 2 after adding the third row, and 5 after closing.</p>
+        <p>Closing the document and exiting with it open must both run row destruction safely.</p>
+        <hr/>
+        <h1>Current reflected rows</h1>
+        <!-- Each row counts its own destruction, so rebuilding the reflection is observable -->
+        <div data-reflect="{global:rows}">
+            <div onDestroy.parse="assign global:destroyedRows += 1">
+                <p data-eval="true">Row value: {self:}</p>
+            </div>
+        </div>
+    </body>
+</rml>

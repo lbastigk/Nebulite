@@ -1,0 +1,7 @@
+set-fps 1000
+assign global:showIf = 0
+rmlui document load conflict ./Resources/Rml/Tests/conflictingConditions.rml
+wait 30
+rmlui document remove conflict
+wait 30
+exit

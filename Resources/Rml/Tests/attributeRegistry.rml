@@ -1,0 +1,14 @@
+<rml>
+    <body>
+        <div onDestroy.invokeRuleset="Resources/Rulesets/Debug/helloWorld.jsonc"></div>
+        <div onDestroy.parse="set REGISTRY_DESTROYED 1"></div>
+        <div onDestroy.special="unknown"></div>
+        <div onEnter.invokeRuleset=""></div>
+        <div onEnter.parse=""></div>
+        <div onEnter.special=""></div>
+        <div onClick.invokeRuleset=""></div>
+        <div onClick.parse=""></div>
+        <div onClick.special=""></div>
+        <div onUnknown.parse=""></div>
+    </body>
+</rml>

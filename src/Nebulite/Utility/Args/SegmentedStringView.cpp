@@ -227,7 +227,8 @@ std::string_view SegmentedStringView::getNamedArgumentImpl(std::string_view cons
     assert(name.size() > 2);
     if (auto it = std::ranges::find(data, name); it != data.end()) {
         std::advance(it, 1);
-        if (it != data.end()) {
+        // Another named argument is not a value
+        if (it != data.end() && !it->starts_with("--")) {
             return *it;
         }
     }

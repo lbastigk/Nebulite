@@ -13,8 +13,8 @@
 #include <vector>
 
 // Nebulite
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
 #include "Nebulite/Interaction/Context.hpp"
 #include "Nebulite/Interaction/Logic/Expression.hpp"
 #include "Nebulite/Module/Base/TransformationModule.hpp"
@@ -69,19 +69,19 @@ void Sort::bindTransformations(){
 }
 
 bool Sort::sortCaseSensitive(Data::JsonScope& jsonDoc){
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) return false; // Not an array, cannot sort
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) return false; // Not an array, cannot sort
     arraySort<std::string>(jsonDoc, Utility::Sort::caseSensitiveLess);
     return true;
 }
 
 bool Sort::sortCaseInsensitive(Data::JsonScope& jsonDoc){
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) return false; // Not an array, cannot sort
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) return false; // Not an array, cannot sort
     arraySort<std::string>(jsonDoc, Utility::Sort::caseInsensitiveLess);
     return true;
 }
 
 bool Sort::sortNumerically(Data::JsonScope& jsonDoc){
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) return false; // Not an array, cannot sort
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) return false; // Not an array, cannot sort
     arraySort<double>(jsonDoc, [](double const a, double const b) {
         return a < b;
     });
@@ -90,7 +90,7 @@ bool Sort::sortNumerically(Data::JsonScope& jsonDoc){
 
 bool Sort::sortCustom(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc){
     // Validate input
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) return false; // Not an array, cannot sort
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) return false; // Not an array, cannot sort
     if (args.size() < 2) return false;
     Interaction::Logic::Expression const expression('$' + args.recombineSubspan(1));
     if (!expression.isReturnableAsBool() || !expression.isCompiled()) return false;

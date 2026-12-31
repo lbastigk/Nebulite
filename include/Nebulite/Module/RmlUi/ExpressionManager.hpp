@@ -4,7 +4,11 @@
 //------------------------------------------
 // Includes
 
+// Standard library
+#include <string_view>
+
 // External
+#include <RmlUi/Config/Config.h>
 #include <absl/container/flat_hash_map.h>
 
 // Nebulite
@@ -29,52 +33,87 @@ class Capture;
 
 //------------------------------------------
 namespace Nebulite::Module::RmlUi {
-
+/**
+ * @class ExpressionManager
+ * @brief Evaluates expressions in elements with data-eval or data-if attributes.
+ * @details The module is immovable because its routine captures its address.
+ */
 class ExpressionManager final : public Base::RmlUiModule {
 public:
-    explicit ExpressionManager(Utility::Io::Capture& c, Graphics::RmlUi::Interface& i);
+    /**
+     * @brief Creates the module and its evaluation routine.
+     * @param capture Capture used for warnings; must outlive the module.
+     * @param interface RmlUi interface used to access documents and contexts; must outlive the module.
+     */
+    ExpressionManager(Utility::Io::Capture& capture, Graphics::RmlUi::Interface& interface);
 
-    void update() override ;
+    /**
+     * @brief Destroys the module.
+     */
+    ~ExpressionManager() override = default;
 
-    void postRenderUpdate() override;
+    /**
+     * @brief Disallows copying the module.
+     */
+    ExpressionManager(ExpressionManager const&) = delete;
+    /**
+     * @brief Disallows copy assignment.
+     */
+    ExpressionManager& operator=(ExpressionManager const&) = delete;
+    /**
+     * @brief Disallows moving the module.
+     */
+    ExpressionManager(ExpressionManager&&) = delete;
+    /**
+     * @brief Disallows move assignment.
+     */
+    ExpressionManager& operator=(ExpressionManager&&) = delete;
 
-    struct Attribute {
-        static auto constexpr eval = "data-eval";
-        static auto constexpr conditional = "data-if";
+    /**
+     * @brief Checks whether an element has a supported expression attribute.
+     * @param element Non-null element to inspect.
+     * @return True if data-eval or data-if is present.
+     */
+    [[nodiscard]] static bool hasSupportedAttribute(Rml::Element* element);
 
-        static bool hasSupportedAttribute(Rml::Element* element) {
-            return element->GetAttribute(eval) || element->GetAttribute(conditional);
-        }
-    };
+    /**
+     * @brief Runs the evaluation routine when it is due.
+     */
+    void update() override;
+
+    /**
+     * @brief Removes the cached template and result of a destroyed element.
+     * @param element The element being destroyed.
+     */
+    void OnElementDestroy(Rml::Element* element) override;
 
 private:
-    bool volatile expressionsWereEvaluated = false;
+    static auto constexpr evalAttribute = "data-eval";
+    static auto constexpr conditionalAttribute = "data-if";
 
-    // Pre-compiled RML strings to expressions
-    absl::flat_hash_map<
-        Rml::String,
-        Interaction::Logic::Expression
-    > expressions;
+    /**
+     * @struct ExpressionEntry
+     * @brief Owns an element's original expression template and last rendered result.
+     */
+    struct ExpressionEntry {
+        explicit ExpressionEntry(std::string_view const source) : expression(source), lastResult(source) {}
 
-    // Original, non-evaluated rml strings of elements
-    absl::flat_hash_map<
-        Rml::Element*,
-        Rml::String
-    > rmlStrings;
+        Interaction::Logic::Expression expression;
+        Rml::String lastResult;
+    };
 
-   // std::unique_ptr<Utility::Coordination::TimedRoutine> evaluationRoutine;
+    absl::flat_hash_map<Rml::Element*, ExpressionEntry> expressions;
 
+    /**
+     * @brief Evaluates registered expression-bearing elements.
+     */
     void updateExpressions();
 
-    void resetExpressions();
-
-    Utility::Coordination::TimedRoutine evaluationRoutine{[this] {
+    Utility::Coordination::TimedRoutine evaluationRoutine{
+        [this] {
             updateExpressions();
-            expressionsWereEvaluated = true;
         },
-        // If 1000.0/fps is higher than this value, the ui starts glitching due to the reset rml still being written while rendering.
-        // So we update Expressions instantly with each new render pass.
-        // Getting rid of the TimedRoutine is also an option, but we leave it here atm.
+        // Evaluate before each render pass so layout sees the current content.
         0,
         Utility::Coordination::TimedRoutine::ConstructionMode::startImmediately
     };

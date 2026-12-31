@@ -25,6 +25,7 @@
 #include "Nebulite/Data/Document/JsonCache.hpp"
 #include "Nebulite/Data/Document/JsonTransformer.hpp"
 #include "Nebulite/Data/Document/RjDirectAccess.hpp"
+#include "Nebulite/Data/Document/SimpleValue.hpp"
 #include "Nebulite/Data/Document/SimpleValueError.hpp"
 #include "Nebulite/Module/Base/TransformationModule.hpp"
 #include "Nebulite/Utility/TypeCheck.hpp"
@@ -53,11 +54,11 @@ void Json::set(std::string_view const key, T const& val){
 
     // string_view is not a simple value, so we need to convert it to string before setting it
     if constexpr (std::is_same_v<T, std::string_view>) {
-        setVariant(key, RjDirectAccess::SimpleValue(std::string(val)));
+        setVariant(key, SimpleValue(std::string(val)));
     }
     // otherwise, we can directly set the value as a simple value
     else {
-        setVariant(key, RjDirectAccess::SimpleValue(val));
+        setVariant(key, SimpleValue(val));
     }
 }
 
@@ -128,7 +129,7 @@ std::expected<T, SimpleValueRetrievalError> Json::get(std::string_view const key
     // Get variant and convert to requested type
     auto const var = getVariant(key);
     if(var.has_value()){
-        if (auto const converted = RjDirectAccess::convertSimpleValue<T>(var.value()); converted.has_value()) {
+        if (auto const converted = convertSimpleValue<T>(var.value()); converted.has_value()) {
             return converted.value();
         }
         return std::unexpected(SimpleValueRetrievalError::conversionFailure);
@@ -139,7 +140,7 @@ std::expected<T, SimpleValueRetrievalError> Json::get(std::string_view const key
 template<typename T>
 std::optional<std::vector<T>> Json::getArrayOf(std::string_view const key) const {
     // T must be a simpleValue
-    static_assert(RjDirectAccess::isSimpleValue<T>(), "T must be a simple value");
+    static_assert(isSimpleValue<T>(), "T must be a simple value");
 
     std::scoped_lock const lockGuard(mtx);
     flush(key);
@@ -156,7 +157,7 @@ std::optional<std::vector<T>> Json::getArrayOf(std::string_view const key) const
         if (!simpleValue.has_value()) {
             return std::nullopt;
         }
-        auto value = RjDirectAccess::convertSimpleValue<T>(simpleValue.value());
+        auto value = convertSimpleValue<T>(simpleValue.value());
         if (!value.has_value()) {
             return std::nullopt;
         }
@@ -168,7 +169,7 @@ std::optional<std::vector<T>> Json::getArrayOf(std::string_view const key) const
 template<typename T>
 std::vector<std::optional<T>> Json::getArrayOfOptional(std::string_view const key) const {
     // T must be a simpleValue
-    static_assert(RjDirectAccess::isSimpleValue<T>(), "T must be a simple value");
+    static_assert(isSimpleValue<T>(), "T must be a simple value");
 
     std::scoped_lock const lockGuard(mtx);
     flush(key);
@@ -186,7 +187,7 @@ std::vector<std::optional<T>> Json::getArrayOfOptional(std::string_view const ke
             result.emplace_back(std::nullopt);
             continue;
         }
-        result.emplace_back(RjDirectAccess::convertSimpleValue<T>(simpleValue.value()));
+        result.emplace_back(convertSimpleValue<T>(simpleValue.value()));
     }
     return result;
 }
@@ -194,7 +195,7 @@ std::vector<std::optional<T>> Json::getArrayOfOptional(std::string_view const ke
 template<typename T>
 std::vector<T> Json::getArrayOf(std::string_view const key, T const& defaultValue) const {
     // T must be a simpleValue
-    static_assert(RjDirectAccess::isSimpleValue<T>(), "T must be a simple value");
+    static_assert(isSimpleValue<T>(), "T must be a simple value");
 
     std::scoped_lock const lockGuard(mtx);
     flush(key);
@@ -211,7 +212,7 @@ std::vector<T> Json::getArrayOf(std::string_view const key, T const& defaultValu
             result.emplace_back(defaultValue);
         }
         else {
-            result.emplace_back(RjDirectAccess::convertSimpleValue<T>(simpleValue.value()).value_or(defaultValue));
+            result.emplace_back(convertSimpleValue<T>(simpleValue.value()).value_or(defaultValue));
         }
 
     }

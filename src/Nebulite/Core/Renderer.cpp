@@ -282,7 +282,7 @@ void Renderer::initSdl() {
     // Cursor
 
     // TODO: Cursor is overwritten by RmlUi, we need to combine the logic and offer cursor overwrites for different scenarios.
-    //       see availableCursors in Graphics::RmlSystemInterface
+    //       see SystemInterface_SDL::SetMouseCursor
 
     // Try to load specified cursor, fall back to default
     static auto const cursorPath = Global::settings().get<std::string>(Module::Domain::GlobalSpace::Settings::Key::cursor).value_or("");
@@ -519,8 +519,6 @@ void Renderer::render() {
         Graphics::RmlUi::Interface::instance().processRmlUiEvent(event);
     }
 
-    // TODO: rml.isTextInputFocused() is somehow very buggy: cursor has to be below the text input field for it to register
-    //       -> scaling issue or mouse delta accumulation issue?
     // External text focus management
     if (Graphics::RmlUi::Interface::instance().isTextInputFocused() || ImGui::GetIO().WantTextInput) {
         SDL_StartTextInput(window);
@@ -542,13 +540,7 @@ void Renderer::render() {
 
     // RML
     // Update variables
-    float x = 0;
-    float y = 0;
-    SDL_GetMouseState(&x,&y);
-    Graphics::RmlUi::Interface::instance().update(
-        static_cast<int>(x),
-        static_cast<int>(y)
-    );
+    Graphics::RmlUi::Interface::instance().update();
     Graphics::RmlUi::Interface::instance().render();
 
     // Finalize render

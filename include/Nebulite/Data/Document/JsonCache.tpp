@@ -11,7 +11,7 @@
 #include <string_view>
 
 // Nebulite
-#include "Nebulite/Data/Document/RjDirectAccess.hpp"
+#include "Nebulite/Data/Document/SimpleValue.hpp"
 
 //------------------------------------------
 // Conditional includes
@@ -25,7 +25,7 @@ namespace Nebulite::Data {
 
 template <typename NewType>
 std::optional<NewType> CacheEntry::convertTo(){
-    return RjDirectAccess::convertSimpleValue<NewType>(value);
+    return convertSimpleValue<NewType>(value);
 }
 
 template<typename F>

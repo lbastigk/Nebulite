@@ -1,0 +1,58 @@
+# RML/JSON round trips preserve structure and allow editing node values
+
+##########################################
+# Test 1: Canonical markup reparses to the same node tree
+assign global:source = {./Resources/Rml/Tests/transformations.json:roundTrip}
+assign global:nodes = {global:source|rml toJson}
+assign global:comparison.expected = {global:nodes|serialize}
+assign global:comparison.actual = {global:nodes|rml toRml|rml toJson|serialize}
+eval nop {global:comparison|strCompare members actual expected|assert true}
+
+##########################################
+# Test 2: Editing JSON produces escaped RML and reparses to the edited value
+set nodes[0].children[0].children[0].attributes.title New <title>
+assign global:editedRml = {global:nodes|rml toRml}
+assign global:comparison.actual = {global:editedRml}
+assign global:comparison.expected = {./Resources/Rml/Tests/transformations.json:edited}
+eval nop {global:comparison|strCompare members actual expected|assert true}
+assign global:editedNodes = {global:editedRml|rml toJson}
+eval nop {global:editedNodes[0].children[0].children[0].attributes.title|assert equals string New <title>}
+
+##########################################
+# Test 3: Style and script text is raw, not parsed as elements or escaped
+set raw <style>body > span { color: red; }</style><script>if (a < b && c > d) { run(); }</script>
+assign global:rawNodes = {global:raw|rml toJson}
+eval nop {global:rawNodes|length|assert equals int 2}
+eval nop {global:rawNodes[0].children[0].text|strCompare contains body > span|assert true}
+eval nop {global:rawNodes[1].children[0].text|strCompare contains a < b && c > d|assert true}
+assign global:comparison.actual = {global:rawNodes|rml toRml}
+assign global:comparison.expected = {global:raw}
+eval nop {global:comparison|strCompare members actual expected|assert true}
+
+##########################################
+# Test 4: CDATA text is normalized to escaped text, not recreated as markup
+set cdata <div><![CDATA[<literal>]]></div>
+assign global:cdataNodes = {global:cdata|rml toJson}
+eval nop {global:cdataNodes[0].children[0].text|assert equals string <literal>}
+eval nop {global:cdataNodes|rml toRml|assert equals string <div>&lt;literal&gt;</div>}
+
+##########################################
+# Test 5: Entity-decoded literal braces remain valid markup on serialization
+assign global:braces = {./Resources/Rml/Tests/transformations.json:braces}
+assign global:braceNodes = {global:braces|rml toJson}
+assign global:comparison.expected = {global:braceNodes|serialize}
+assign global:comparison.actual = {global:braceNodes|rml toRml|rml toJson|serialize}
+eval nop {global:comparison|strCompare members actual expected|assert true}
+
+##########################################
+# Test 6: Valid raw-text children concatenate in order, including empty children
+assign global:splitNodes = {./Resources/Rml/Tests/transformations.json:rawSplitChildren}
+assign global:comparison.actual = {global:splitNodes|rml toRml}
+assign global:comparison.expected = {./Resources/Rml/Tests/transformations.json:rawSplitExpected}
+eval nop {global:comparison|strCompare members actual expected|assert true}
+assign global:splitReparsed = {global:comparison.actual|rml toJson}
+assign global:comparison.actual = {global:splitReparsed[0].children[0].text}
+assign global:comparison.expected = {./Resources/Rml/Tests/transformations.json:rawSplitContent}
+eval nop {global:comparison|strCompare members actual expected|assert true}
+
+exit

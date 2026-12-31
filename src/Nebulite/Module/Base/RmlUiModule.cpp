@@ -22,6 +22,10 @@ void RmlUiModule::update() {}
 
 void RmlUiModule::postRenderUpdate() {}
 
+void RmlUiModule::beforeContextUpdate() {}
+
+void RmlUiModule::afterContextUpdate() {}
+
 void RmlUiModule::processRmlUiEvent(SDL_Event const& /*event*/, int const /*keyModifiers*/, Rml::Element* /*focusElement*/) {}
 
 } // namespace Nebulite::Module::Base

@@ -9,6 +9,7 @@
 #include <cassert>
 #include <complex>
 #include <cstdint> // NOLINT
+#include <functional>
 #include <limits>
 #include <optional>
 #include <ranges>
@@ -16,8 +17,8 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <type_traits>
-#include <utility>
 #include <variant>
 
 // External
@@ -25,7 +26,9 @@
 #include <rapidjson/rapidjson.h>
 
 // Nebulite
+#include "Nebulite/Data/Document/SimpleValue.hpp"
 #include "Nebulite/Utility/Convert/Cast.hpp"
+#include "Nebulite/Utility/TypeCheck.hpp"
 
 //------------------------------------------
 // Conditional includes
@@ -37,62 +40,8 @@
 //------------------------------------------
 namespace Nebulite::Data::RjDirectAccess {
 
-template <typename NewType>
-std::optional<NewType> convertSimpleValue(SimpleValue const& simpleValue) {
-    return std::visit([&]<typename T>(T const& visitValue){
-        // Removing all qualifiers (const, volatile, references, etc.)
-        using ValueT = std::decay_t<decltype(visitValue)>;
-
-        //------------------------------------------
-        // To float is seen as special case, as we do not store floats.
-        // If NewType is float, get double first and convert to float
-        if constexpr(std::is_same_v<NewType, float>) {
-            if (auto const val = convertSimpleValue<double>(visitValue); val.has_value()) {
-                return std::optional<NewType>(static_cast<float>(val.value()));
-            }
-            return std::optional<NewType>(std::nullopt);
-        }
-
-        //------------------------------------------
-        // Try some special conversions first
-
-        // [BOOL] -> [STRING]
-        else if constexpr(std::is_same_v<ValueT, bool> && std::is_same_v<NewType, std::string>) {
-            return Utility::Convert::Cast::Bool::to<std::string>(visitValue);
-        }
-
-        // [DOUBLE] -> [BOOL]
-        // First, as the static_cast from a direct conversion doesn't work well here
-        else if constexpr (std::is_same_v<ValueT, double> && std::is_same_v<NewType, bool>){
-            return Utility::Convert::Cast::Double::to<bool>(visitValue);
-        }
-
-        // [STRING] -> [ANY]
-        else if constexpr (std::is_same_v<ValueT, std::string>) {
-            return Utility::Convert::Cast::String::to<NewType>(visitValue);
-        }
-
-        //------------------------------------------
-        // Try basic direct conversions
-
-        // [ANY] -> [ANY] via static_cast
-        else if constexpr (std::is_convertible_v<ValueT, NewType>){
-            return std::optional<NewType>{static_cast<NewType>(visitValue)};
-        }
-
-        // [ARITHMETIC] -> [STRING]
-        else if constexpr (std::is_arithmetic_v<ValueT> && std::is_same_v<NewType, std::string>){
-            return std::optional<NewType>{std::to_string(visitValue)};
-        }
-
-        //------------------------------------------
-        // [ERROR] Unsupported conversion
-        else {
-            std::unreachable();
-        }
-    },
-    simpleValue);
-}
+//------------------------------------------
+// Converter
 
 template<typename RjValType>
 std::optional<SimpleValue> getSimpleValue(std::string_view key, RjValType& doc) {
@@ -166,13 +115,18 @@ bool set(std::string_view const key, T const& value, rapidjson::Value& val, rapi
 template <typename T>
 rapidjson::Value makeArrayValue(T const& value, rapidjson::Document::AllocatorType& allocator) {
     using ValueT = std::remove_cvref_t<T>;
+    static_assert(!std::is_enum_v<ValueT>, "Enum values require an explicit converter before array insertion.");
     rapidjson::Value jsonValue;
-    if constexpr (std::is_same_v<ValueT, std::string> || std::is_same_v<ValueT, std::string_view>) {
-        jsonValue.SetString(
-            value.data(),
-            static_cast<rapidjson::SizeType>(value.size()),
-            allocator
-        );
+    if constexpr (Utility::TypeCheck::isOptional<ValueT>) {
+        if (value) {
+            return makeArrayValue(value.value(), allocator);
+        }
+    }
+    else if constexpr (std::is_same_v<ValueT, SimpleValue>) {
+        convertToJsonValue(value, jsonValue, allocator);
+    }
+    else if constexpr (std::is_same_v<ValueT, std::string> || std::is_same_v<ValueT, std::string_view>) {
+        jsonValue = makeOwningString(value, allocator);
     }
     else if constexpr (std::is_same_v<ValueT, bool>) {
         jsonValue.SetBool(value);
@@ -232,13 +186,21 @@ void insertArray(rapidjson::Value* val, R const& values, rapidjson::Document::Al
         } else {
             jsonValue.SetObject();
             auto const addMember = [&](auto const& mapping) {
-                std::string_view const name(mapping.first);
+                std::string_view const name(std::get<0>(mapping));
                 if (name.size() > std::numeric_limits<rapidjson::SizeType>::max()) {
                     throw std::length_error("Member name exceeds RapidJSON's maximum string size");
                 }
-                rapidjson::Value memberName;
-                memberName.SetString(name.data(), static_cast<rapidjson::SizeType>(name.size()), allocator);
-                jsonValue.AddMember(memberName, makeArrayValue(v.*mapping.second, allocator), allocator);
+                auto memberName = makeOwningString(name, allocator);
+                if constexpr (std::tuple_size_v<std::remove_cvref_t<decltype(mapping)>> == 3) {
+                    jsonValue.AddMember(
+                        memberName,
+                        makeArrayValue(std::invoke(std::get<2>(mapping), v.*std::get<1>(mapping)), allocator),
+                        allocator
+                    );
+                }
+                else {
+                    jsonValue.AddMember(memberName, makeArrayValue(v.*std::get<1>(mapping), allocator), allocator);
+                }
             };
             (addMember(members), ...);
         }
@@ -323,11 +285,7 @@ template <> inline void convertToJsonValue<rapidjson::Document*>(rapidjson::Docu
 // Non-trivially copyable types
 
 template <> inline void convertToJsonValue<std::string>(std::string const& data, rapidjson::Value& jsonValue, rapidjson::Document::AllocatorType& allocator) {
-    jsonValue.SetString(
-        data.c_str(),
-        static_cast<rapidjson::SizeType>(data.length()),
-        allocator
-    );
+    jsonValue = makeOwningString(data, allocator);
 }
 
 template <> inline void convertToJsonValue<rapidjson::Document>(rapidjson::Document const& data, rapidjson::Value& jsonValue, rapidjson::Document::AllocatorType& allocator) {
@@ -419,7 +377,7 @@ template <> inline void convertFromJsonValue(rapidjson::Value const& jsonValue, 
     if (jsonValue.IsBool()) {
         result = jsonValue.GetBool() ? "true" : "false";
     } else if (jsonValue.IsString()) {
-        result = std::string(jsonValue.GetString());
+        result = stringView(jsonValue);
     } else if (jsonValue.IsInt()) {
         result = std::to_string(jsonValue.GetInt());
     } else if (jsonValue.IsUint()) {

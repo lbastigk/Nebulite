@@ -1,0 +1,4 @@
+{
+    "old": "<div id=\"oldChildElement\" data-eval=\"true\" onDestroy.parse=\"assign global:destroyedChildren += 1\">{global:childValue}</div>",
+    "new": "<div id=\"newChildElement\" data-eval=\"true\" onDestroy.parse=\"assign global:destroyedChildren += 1\">{global:childValue}</div>"
+}

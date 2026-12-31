@@ -10,8 +10,8 @@
 #include "Nebulite/Constants/KeyNames.hpp"
 #include "Nebulite/Core/Renderer.hpp"
 #include "Nebulite/Core/Texture.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
 #include "Nebulite/Graphics/DrawType/Circle.hpp"
 #include "Nebulite/Graphics/DrawcallRefs.hpp"
 #include "Nebulite/Graphics/Sdl/Geometry.hpp"
@@ -29,16 +29,16 @@ Circle::Circle(Data::JsonScope& scope, DrawcallRefs const& refs) : circleRadius(
     };
 
     // Setup src values unless they are already defined
-    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcX) != Data::KeyType::value) {
+    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcX) != Data::JsonMetadata::KeyType::value) {
         scope.set<double>(Constants::KeyNames::Drawcall::Rect::srcX, 0.0);
     }
-    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcY) != Data::KeyType::value) {
+    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcY) != Data::JsonMetadata::KeyType::value) {
         scope.set<double>(Constants::KeyNames::Drawcall::Rect::srcY, 0.0);
     }
-    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcW) != Data::KeyType::value) {
+    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcW) != Data::JsonMetadata::KeyType::value) {
         scope.set<double>(Constants::KeyNames::Drawcall::Rect::srcW, 2*static_cast<int>(*circleRadius));
     }
-    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcH) != Data::KeyType::value) {
+    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcH) != Data::JsonMetadata::KeyType::value) {
         scope.set<double>(Constants::KeyNames::Drawcall::Rect::srcH, 2*static_cast<int>(*circleRadius));
     }
 }

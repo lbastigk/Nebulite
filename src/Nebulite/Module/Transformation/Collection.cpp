@@ -7,11 +7,14 @@
 #include <cstdint> // NOLINT
 #include <ranges>
 #include <string>
+#include <tuple>
+#include <utility>
 #include <vector>
 
 // Nebulite
+#include "Nebulite/Data/Document/Json.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
 #include "Nebulite/Data/Document/ScopedKey.hpp"
 #include "Nebulite/Module/Transformation/Collection.hpp"
 #include "Nebulite/Utility/Args/SegmentedStringView.hpp"
@@ -25,6 +28,7 @@ void Collection::bindTransformations() {
     bindTransformation(&Collection::get, getName, getDesc);
     bindTransformation(&Collection::listMembers, listMembersName, listMembersDesc);
     bindTransformation(&Collection::listMembersAndValues, listMembersAndValuesName, listMembersAndValuesDesc);
+    bindTransformation(&Collection::flattenTree, flattenTreeName, flattenTreeDesc);
     bindTransformation(&Collection::enumerate, enumerateName, enumerateDesc);
     bindTransformation(&Collection::enumerateInline, enumerateInlineName, enumerateInlineDesc);
     bindTransformation(&Collection::bundle, bundleName, bundleDesc);
@@ -32,13 +36,13 @@ void Collection::bindTransformations() {
 }
 
 bool Collection::map(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc) {
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         auto const key = rootKey.addIndex(0);
         jsonDoc.moveMember(rootKey, key);
     }
 
     // Now we expect an array
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         return false; // still not an array, something went wrong
     }
 
@@ -104,9 +108,42 @@ bool Collection::listMembersAndValues(Data::JsonScope& jsonDoc){
     return true;
 }
 
+bool Collection::flattenTree(Data::JsonScope& jsonDoc) {
+    auto const nodes = jsonDoc.flattenTree(rootKey);
+    using Node = Data::JsonMetadata::FlatTreeNode;
+    /**
+     * @struct MappedNodeFields
+     * @brief Expected layout of the metadata fields mapped below.
+     */
+    struct MappedNodeFields {
+        decltype(Node::path) path;
+        decltype(Node::key) key;
+        decltype(Node::depth) depth;
+        decltype(Node::type) type;
+        decltype(Node::value) value;
+        decltype(Node::childCount) childCount;
+    };
+    // Best-effort guard: new fields that fit into existing padding are not detected.
+    static_assert(
+        sizeof(Node) == sizeof(MappedNodeFields),
+        "FlatTreeNode layout changed; update the flattenTree member mappings and size guard."
+    );
+    jsonDoc.insertArray(
+        rootKey,
+        nodes,
+        std::pair{"path", &Node::path},
+        std::pair{"key", &Node::key},
+        std::pair{"depth", &Node::depth},
+        std::tuple{"type", &Node::type, Data::JsonMetadata::toString},
+        std::pair{"value", &Node::value},
+        std::pair{"childCount", &Node::childCount}
+    );
+    return true;
+}
+
 bool Collection::enumerateInline(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc){
     if (args.size() != 2) return false;
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) return false;
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) return false;
     auto const& indexKey = args.at(1);
     std::ranges::for_each(
         std::views::iota(std::size_t{0}, jsonDoc.memberSize(rootKey)),
@@ -120,7 +157,7 @@ bool Collection::enumerateInline(Utility::Args::SegmentedStringView const& args,
 
 bool Collection::enumerate(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc){
     if (args.size() != 1) return false;
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) return false;
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) return false;
     Data::Json tmp;
     std::ranges::for_each(
         std::views::iota(std::size_t{0}, jsonDoc.memberSize(rootKey)),
@@ -142,7 +179,7 @@ bool Collection::bundle(Utility::Args::SegmentedStringView const& args, Data::Js
     Data::Json tmp;
     for (auto [idx, key] : args.subspan(1) | Utility::Ranges::enumerate) {
         auto element = jsonDoc.getSubDoc(rootKey.addMember(key));
-        if (element.memberType("") == Data::KeyType::null) { // Default to empty object instead of null
+        if (element.memberType("") == Data::JsonMetadata::KeyType::null) { // Default to empty object instead of null
             element.setEmptyObject("");
         }
         tmp.setSubDoc(rootKey.addIndex(idx).toString(), element);
@@ -156,13 +193,13 @@ bool Collection::bind(Utility::Args::SegmentedStringView const& args, Data::Json
     if (args.size() < 2) {
         return false;
     }
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         return false;
     }
     Data::Json tmp;
     for (auto [idx, key] : args.subspan(1) | Utility::Ranges::enumerate) {
         auto element = jsonDoc.getSubDoc(rootKey.addIndex(idx));
-        if (element.memberType("") == Data::KeyType::null) { // Default to empty object instead of null
+        if (element.memberType("") == Data::JsonMetadata::KeyType::null) { // Default to empty object instead of null
             element.setEmptyObject("");
         }
         tmp.setSubDoc(key, element);

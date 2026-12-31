@@ -2,7 +2,7 @@
 # which would indicate some issue with the element id generation
 # and could lead to overflow issues in the future.
 set-fps 1000
-rmlui document load test ./Resources/Rml/example.rml
+rmlui document load test ./Resources/Rml/dataDemo.rml
 wait 10
 assert $(eq({global:renderer.RmlUi.openedDocuments},1))
 

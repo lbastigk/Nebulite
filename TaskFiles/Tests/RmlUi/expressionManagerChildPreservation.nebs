@@ -1,0 +1,36 @@
+##########################################
+# ExpressionManager evaluates inner RML via {global:expressionValue} in expressionValue.rml.
+# The span's onDestroy.parse increments global:destroyedChildren so replacement is observable.
+# Initial evaluation replaces the span once; unchanged results must preserve its replacement.
+# expressionTestDocument is the document name passed to load, inspect, and remove.
+# ExpressionManager evaluates once per render pass, so inspection needs only "wait 1".
+set-fps 1000
+##########################################
+
+##########################################
+# Test 1: Initial evaluation updates inner RML and destroys the original child once
+set expressionValue first
+assign global:destroyedChildren = 0
+rmlui document load expressionTestDocument ./Resources/Rml/Tests/expressionValue.rml
+wait 1
+rmlui debug element inspect --document expressionTestDocument --id expressionElement --result inspection
+eval nop {global:inspection.innerRml|strCompare contains first|assert true}
+assert $(eq({global:destroyedChildren},1))
+
+##########################################
+# Test 2: Unchanged results preserve the child across repeated evaluations
+# Here we deliberately wait several frames to check that no update recreates the child.
+wait 30
+assert $(eq({global:destroyedChildren},1))
+rmlui debug element inspect --document expressionTestDocument --id childElement --result inspection
+eval nop {global:inspection.exists|assert true}
+eval nop {global:inspection.innerRml|assert equals string child}
+
+##########################################
+# Test 3: Closing destroys the preserved child, bringing the total to two
+rmlui document remove expressionTestDocument
+wait 1
+assert $(eq({global:destroyedChildren},2))
+
+# Cleanup: the document is already removed.
+exit

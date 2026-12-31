@@ -10,7 +10,7 @@
 #include "Nebulite/Constants/StandardCapture.hpp"
 #include "Nebulite/Core/GlobalSpace.hpp"
 #include "Nebulite/Data/Document/Json.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Module/Domain/GlobalSpace/InputMapping.hpp"
 #include "Nebulite/Module/Domain/GlobalSpace/Settings.hpp"
 #include "Nebulite/Nebulite.hpp"
@@ -100,7 +100,7 @@ Constants::Event Settings::loadSettings(std::string_view const filename) const {
 
     // Get custom settings
     moduleScope.setSubDoc(Key::customSettings, settingsFile.getSubDoc(Key::customSettings));
-    if (moduleScope.memberType(Key::customSettings) != Data::KeyType::object) { // Load default if not present
+    if (moduleScope.memberType(Key::customSettings) != Data::JsonMetadata::KeyType::object) { // Load default if not present
         moduleScope.set<std::string>(Key::customSettings.addMember("__example__"), "This is an example custom setting. You can add any settings you want under the 'custom' key in the settings file, and they will always be loaded into the globalspace.");
     }
 
@@ -127,13 +127,13 @@ Constants::Event Settings::loadSettings(std::string_view const filename) const {
 
     // Commands: On startup
     moduleScope.setSubDoc(Key::parseOnStartup, settingsFile.getSubDoc(Key::parseOnStartup));
-    if (moduleScope.memberType(Key::parseOnStartup) != Data::KeyType::array) { // Load default if not present
+    if (moduleScope.memberType(Key::parseOnStartup) != Data::JsonMetadata::KeyType::array) { // Load default if not present
         moduleScope.setEmptyArray(Key::parseOnStartup);
     }
 
     // Commands: When opening Nebulite with no arguments, e.g. by double-clicking the executable
     moduleScope.setSubDoc(Key::parseIfNoArgs, settingsFile.getSubDoc(Key::parseIfNoArgs));
-    if (moduleScope.memberType(Key::parseIfNoArgs) != Data::KeyType::array) { // Load default if not present
+    if (moduleScope.memberType(Key::parseIfNoArgs) != Data::JsonMetadata::KeyType::array) { // Load default if not present
         moduleScope.set<std::string>(Key::parseIfNoArgs.addIndex(0), "echo Nebulite opened with no arguments provided. Starting empty renderer.");
         moduleScope.set<std::string>(Key::parseIfNoArgs.addIndex(1), "echo Open the interactive console with the ^ key and type 'help' for available commands.");
         moduleScope.set<std::string>(Key::parseIfNoArgs.addIndex(2), "set-fps 60"); // TODO: add an initRenderer command and use that instead of setting fps here
@@ -141,7 +141,7 @@ Constants::Event Settings::loadSettings(std::string_view const filename) const {
 
     // Input mappings
     moduleScope.setSubDoc(Key::inputMapping, settingsFile.getSubDoc(Key::inputMapping));
-    if (moduleScope.memberType(Key::inputMapping) != Data::KeyType::object) { // Load default if not present
+    if (moduleScope.memberType(Key::inputMapping) != Data::JsonMetadata::KeyType::object) { // Load default if not present
         InputMapping::loadDefaultMappings(moduleScope);
     }
 
@@ -154,7 +154,7 @@ Constants::Event Settings::loadSettings(std::string_view const filename) const {
 
     //---------------------------------------------------
     // Check if settings file existed, if not, write default settings back to file
-    if (settings.memberType("") != Data::KeyType::object) {
+    if (settings.memberType("") != Data::JsonMetadata::KeyType::object) {
         domain.capture.error.println("Settings: Settings file is invalid. Loading default values.");
         // Settings file does not exist!
         // Write default settings to file

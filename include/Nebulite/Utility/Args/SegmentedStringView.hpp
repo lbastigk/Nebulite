@@ -57,7 +57,6 @@ class ArgsTransitionCompatibilityLayer;
  *          `My name is "Bjarne Stroustrup"` is equal to `My name is Bjarne Stroustrup`
  * @todo Using this class in any FuncTree related parsing could be more powerful, as we avoid recombining
  *       for simple string comparison checks.
- * @todo Add tests in FeatureTest module
  */
 class SegmentedStringView {
     FoundationalType data;
@@ -70,7 +69,7 @@ class SegmentedStringView {
      * @brief Finds a given named argument and returns it.
      * @details If the name is provided multiple times, the first given value is returned.
      * @param name The name of the argument. Must start with "--"
-     * @return The argument. If the given argument name is not in the list,
+     * @return The argument. If the given argument name is not in the list, or is not followed by a value,
      *         an empty string_view is returned.
      */
     std::string_view getNamedArgumentImpl(std::string_view name) const ;
@@ -156,10 +155,11 @@ public:
 
     /**
      * @brief Finds a given named argument and returns it.
-     * @details If the name is provided multiple times, the first given value is returned.
+     * @details Only the single token following the name is returned.
+     *          If the name is provided multiple times, the first given value is returned.
      * @todo Return last given value instead
      * @tparam Name The name of the argument. Must start with "--"
-     * @return The argument. If the given argument name is not in the list,
+     * @return The argument. If the given argument name is not in the list, or is not followed by a value,
      *         an empty string_view is returned.
      */
     template<Data::OptionalFixedString Name = Data::FixedStringState::noFixedStringProvided>

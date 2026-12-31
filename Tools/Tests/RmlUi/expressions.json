@@ -1,0 +1,18 @@
+[
+    {
+        "command": "task TaskFiles/Tests/RmlUi/expressionManagerChildPreservation.nebs",
+        "expected": { "cout": [], "cerr": [] }
+    },
+    {
+        "command": "task TaskFiles/Tests/RmlUi/expressionManagerEmptyInnerRmlTransitions.nebs",
+        "expected": { "cout": [], "cerr": [] }
+    },
+    {
+        "command": "task TaskFiles/Tests/RmlUi/expressionManagerChildReplacement.nebs",
+        "expected": { "cout": [], "cerr": [] }
+    },
+    {
+        "command": "task TaskFiles/Tests/RmlUi/expressionManagerDocumentReopen.nebs",
+        "expected": { "cout": [], "cerr": [] }
+    }
+]

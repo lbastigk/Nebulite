@@ -13,8 +13,8 @@
 #include "Nebulite/Constants/KeyNames.hpp"
 #include "Nebulite/Core/Renderer.hpp"
 #include "Nebulite/Core/Texture.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
 #include "Nebulite/Graphics/DrawType/Text.hpp"
 #include "Nebulite/Graphics/DrawcallRefs.hpp"
 #include "Nebulite/Math/Vec2.hpp"
@@ -30,16 +30,16 @@ void Text::setStandardTextRectsIfMissing(Data::JsonScope& scope, float const w, 
     double const dstH = srcH * *textFontsize / static_cast<double>(TTF_GetFontSize(font));
 
     // Setup src values unless they are already defined
-    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcX) != Data::KeyType::value) scope.set<double>(Constants::KeyNames::Drawcall::Rect::srcX, 0.0);
-    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcY) != Data::KeyType::value) scope.set<double>(Constants::KeyNames::Drawcall::Rect::srcY, 0.0);
-    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcW) != Data::KeyType::value) scope.set<double>(Constants::KeyNames::Drawcall::Rect::srcW, srcW);
-    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcH) != Data::KeyType::value) scope.set<double>(Constants::KeyNames::Drawcall::Rect::srcH, srcH);
+    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcX) != Data::JsonMetadata::KeyType::value) scope.set<double>(Constants::KeyNames::Drawcall::Rect::srcX, 0.0);
+    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcY) != Data::JsonMetadata::KeyType::value) scope.set<double>(Constants::KeyNames::Drawcall::Rect::srcY, 0.0);
+    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcW) != Data::JsonMetadata::KeyType::value) scope.set<double>(Constants::KeyNames::Drawcall::Rect::srcW, srcW);
+    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcH) != Data::JsonMetadata::KeyType::value) scope.set<double>(Constants::KeyNames::Drawcall::Rect::srcH, srcH);
 
     // Prefer measured pixel size for dst unless the caller explicitly set different values
-    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::dstX) != Data::KeyType::value) scope.set<double>(Constants::KeyNames::Drawcall::Rect::dstX, 0.0);
-    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::dstY) != Data::KeyType::value) scope.set<double>(Constants::KeyNames::Drawcall::Rect::dstY, 0.0);
-    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::dstW) != Data::KeyType::value) scope.set<double>(Constants::KeyNames::Drawcall::Rect::dstW, dstW);
-    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::dstH) != Data::KeyType::value) scope.set<double>(Constants::KeyNames::Drawcall::Rect::dstH, dstH);
+    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::dstX) != Data::JsonMetadata::KeyType::value) scope.set<double>(Constants::KeyNames::Drawcall::Rect::dstX, 0.0);
+    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::dstY) != Data::JsonMetadata::KeyType::value) scope.set<double>(Constants::KeyNames::Drawcall::Rect::dstY, 0.0);
+    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::dstW) != Data::JsonMetadata::KeyType::value) scope.set<double>(Constants::KeyNames::Drawcall::Rect::dstW, dstW);
+    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::dstH) != Data::JsonMetadata::KeyType::value) scope.set<double>(Constants::KeyNames::Drawcall::Rect::dstH, dstH);
 }
 
 Text::Text(Data::JsonScope const& scope, DrawcallRefs const& refs) : textFontsize(scope.getStableDoublePointer(Key::fontsize)) {

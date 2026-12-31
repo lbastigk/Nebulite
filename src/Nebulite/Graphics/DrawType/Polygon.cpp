@@ -14,8 +14,8 @@
 #include "Nebulite/Constants/KeyNames.hpp"
 #include "Nebulite/Core/Renderer.hpp"
 #include "Nebulite/Core/Texture.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
 #include "Nebulite/Data/Document/ScopedKeyView.hpp"
 #include "Nebulite/Graphics/DrawType/Polygon.hpp"
 #include "Nebulite/Graphics/DrawcallRefs.hpp"
@@ -28,16 +28,16 @@ namespace Nebulite::Graphics::DrawType {
 
 Polygon::Polygon(Data::JsonScope& scope, DrawcallRefs const& refs) {
     // Setup destination rect if not already defined
-    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::dstX) != Data::KeyType::value) {
+    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::dstX) != Data::JsonMetadata::KeyType::value) {
         scope.set<double>(Constants::KeyNames::Drawcall::Rect::dstX, 0.0);
     }
-    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::dstY) != Data::KeyType::value) {
+    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::dstY) != Data::JsonMetadata::KeyType::value) {
         scope.set<double>(Constants::KeyNames::Drawcall::Rect::dstY, 0.0);
     }
-    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::dstW) != Data::KeyType::value) {
+    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::dstW) != Data::JsonMetadata::KeyType::value) {
         scope.set<double>(Constants::KeyNames::Drawcall::Rect::dstW, *refs.rectSrcW);
     }
-    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::dstH) != Data::KeyType::value) {
+    if (scope.memberType(Constants::KeyNames::Drawcall::Rect::dstH) != Data::JsonMetadata::KeyType::value) {
         scope.set<double>(Constants::KeyNames::Drawcall::Rect::dstH, *refs.rectSrcH);
     }
 

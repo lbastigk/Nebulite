@@ -17,8 +17,8 @@
 
             type="text"
             data-value="self:name"
-            onEnter#parse="assign self:name = {self:name|capitalize} ; eval echo Hello {self:name}! ; set nameSet 1"
-            onEnter#special="deleteDocument"
+            onEnter.parse="assign self:name = {self:name|capitalize} ; eval echo Hello {self:name}! ; set nameSet 1"
+            onEnter.special="deleteDocument"
         />
     </p>
     </body>
