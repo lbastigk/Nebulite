@@ -1,0 +1,65 @@
+{
+    "source": "<rml><body><span id=\"value\" onDestroy.parse=\"assign global:destroyed += 1\">before &amp;<b>bold</b>after</span><br/><div title=\"\"/></body></rml>",
+    "document": "<?xml version=\"1.0\"?><rml><!-- omitted --><body/></rml>",
+    "template": "<div data-eval=\"true\">{self:label}</div>",
+    "templateText": "{self:label}",
+    "braces": "<span>&#123;</span>",
+    "nodes": [
+        {
+            "type": "element",
+            "tagName": "span",
+            "attributes": { "z": "last", "title": "A \"B\" & C", "a": "first" },
+            "children": [
+                { "type": "text", "text": "<first> & \"second\"" },
+                { "type": "element", "tagName": "br", "attributes": {}, "children": [] }
+            ]
+        }
+    ],
+    "expected": "<span a=\"first\" title=\"A &quot;B&quot; &amp; C\" z=\"last\">&lt;first&gt; &amp; &quot;second&quot;<br/></span>",
+    "title": "A \"B\" & C",
+    "roundTrip": "<rml><body><span z='last' a=\"first\" title=\"A &quot;B&quot; &amp; C\">Hello &lt;world&gt;</span><br></br></body></rml>",
+    "edited": "<rml><body><span a=\"first\" title=\"New &lt;title&gt;\" z=\"last\">Hello &lt;world&gt;</span><br/></body></rml>",
+    "invalidShape": { "type": "element", "tagName": "span", "attributes": {} },
+    "invalidName": { "type": "element", "tagName": "bad name", "attributes": {}, "children": [] },
+    "invalidAttribute": { "type": "element", "tagName": "span", "attributes": { "title": 42 }, "children": [] },
+    "invalidRawText": {
+        "type": "element",
+        "tagName": "script",
+        "attributes": {},
+        "children": [{ "type": "text", "text": "</script><span/>" }]
+    },
+    "rawSplitClosingTags": [
+        {
+            "type": "element",
+            "tagName": "script",
+            "attributes": {},
+            "children": [
+                { "type": "text", "text": "<<</scr" },
+                { "type": "text", "text": "" },
+                { "type": "text", "text": "ipt>" }
+            ]
+        },
+        {
+            "type": "element",
+            "tagName": "STYLE",
+            "attributes": {},
+            "children": [
+                { "type": "text", "text": "< \t/" },
+                { "type": "text", "text": "\r\nSt" },
+                { "type": "text", "text": "YlE \t>" }
+            ]
+        }
+    ],
+    "rawSplitChildren": {
+        "type": "element",
+        "tagName": "script",
+        "attributes": {},
+        "children": [
+            { "type": "text", "text": "if (a <" },
+            { "type": "text", "text": "" },
+            { "type": "text", "text": " b) { run(); }" }
+        ]
+    },
+    "rawSplitExpected": "<script>if (a < b) { run(); }</script>",
+    "rawSplitContent": "if (a < b) { run(); }"
+}

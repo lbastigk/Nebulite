@@ -1,0 +1,23 @@
+[
+    {
+        "command": "task TaskFiles/Tests/JSON/Transformations/Rml/toJson.nebs",
+        "expected": { "cout": [], "cerr": [] }
+    },
+    {
+        "command": "task TaskFiles/Tests/JSON/Transformations/Rml/toRml.nebs",
+        "expected": { "cout": [], "cerr": [] }
+    },
+    {
+        "command": "task TaskFiles/Tests/JSON/Transformations/Rml/roundTrip.nebs",
+        "expected": { "cout": [], "cerr": [] }
+    },
+    {
+        "command": "task TaskFiles/Tests/JSON/Transformations/Rml/invalidInput.nebs",
+        "expected": {
+            "cout": [],
+            "cerr": [
+                "XML parse error on line 1 of ."
+            ]
+        }
+    }
+]
