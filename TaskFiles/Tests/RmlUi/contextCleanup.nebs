@@ -1,0 +1,3 @@
+set-fps 60
+feature-test rmlui context-cleanup
+exit

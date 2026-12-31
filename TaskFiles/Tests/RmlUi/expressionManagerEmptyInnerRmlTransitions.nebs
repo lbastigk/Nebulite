@@ -1,0 +1,36 @@
+##########################################
+# ExpressionManager evaluates the element's inner RML
+# via {global:expressionValue}, referenced by data-eval in expressionEmpty.rml.
+# Changing this variable must update inner RML through empty, non-empty, and empty again results.
+# expressionTestDocument is the document name passed to load, inspect, and remove.
+# ExpressionManager evaluates once per render pass, which is why we can inspect after a "wait 1"
+set-fps 1000
+##########################################
+
+##########################################
+# Test 1: Initially empty evaluation result
+set expressionValue
+rmlui document load expressionTestDocument ./Resources/Rml/Tests/expressionEmpty.rml
+wait 1
+rmlui debug element inspect --document expressionTestDocument --id expressionElement --result inspection
+eval nop {global:inspection.exists|assert true}
+eval nop {global:inspection.innerRml|strLen|assert equals int 0}
+
+##########################################
+# Test 2: Changing the variable produces non-empty inner RML
+set expressionValue populated
+wait 1
+rmlui debug element inspect --document expressionTestDocument --id expressionElement --result inspection
+eval nop {global:inspection.innerRml|assert equals string populated}
+
+##########################################
+# Test 3: Clearing the variable clears inner RML
+set expressionValue
+wait 1
+rmlui debug element inspect --document expressionTestDocument --id expressionElement --result inspection
+eval nop {global:inspection.innerRml|strLen|assert equals int 0}
+
+# Cleanup
+rmlui document remove expressionTestDocument
+wait 1
+exit

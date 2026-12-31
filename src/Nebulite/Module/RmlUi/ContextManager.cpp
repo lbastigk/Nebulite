@@ -32,16 +32,16 @@ void ContextManager::update() {
         // In fact, skip any elements that are a child/grandchild/... of a reflection
         auto* escalatedParent = parent;
         while (escalatedParent) {
-            if (Reflection::Attribute::hasSupportedAttribute(escalatedParent)) {
+            if (Reflection::hasSupportedAttribute(escalatedParent)) {
                 return false;
             }
             escalatedParent = escalatedParent->GetParentNode();
         }
 
         // Check for supported attributes
-        return ExpressionManager::Attribute::hasSupportedAttribute(element) // Any expression requires context
-            || EventBridge::Attribute::hasSupportedAttribute(element)  // Any interactive event requires context
-            || Conditional::Attribute::hasSupportedAttribute(element)  // Conditionals use Expressions -> requires context
+        return ExpressionManager::hasSupportedAttribute(element) // Any expression requires context
+            || EventBridge::hasSupportedAttribute(element)  // Any interactive event requires context
+            || Conditional::hasSupportedAttribute(element)  // Conditionals use Expressions -> requires context
             // ^ Add any new attributes here ^
         ;
     };

@@ -1,0 +1,239 @@
+##########################################
+# Tests flattenTree's depth-first metadata, JSON Pointer escaping, and owning values.
+# Covers mixed containers, scalar/empty roots, subtree/map transformations,
+# numeric array ordering, and deeply nested trees.
+##########################################
+
+##########################################
+# General Setup
+
+# Build the mixed tree shared by the metadata, array, and source-independence tests.
+# set stores these JSON literals as strings; deserialize creates actual JSON values.
+set input.childrenSerial [true,null,{},[]]
+assign self:source.z = {self:input.childrenSerial|deserialize}
+
+# Nebulite paths use dots and array brackets, not JSON Pointer syntax.
+# source.a/b.~key selects member "a/b" of source, then its member "~key".
+# "/" and "~" are literal member-name characters here; flattenTree must escape
+# them as "~1" and "~0" respectively in its JSON Pointer paths.
+set source.a/b.~key scalarValueMarker
+
+# These temporary markers are replaced in serialized JSON, then deserialized:
+# emptyKeyMarker is deleted, leaving "" (an empty member name),
+# dottedKeyMarker -> "a.b" (one literal member name, not a nested Nebulite path),
+# scalarValueMarker -> "v\u0000x" (three characters: v, NUL, x).
+# deserialize decodes the JSON escape \u0000 into an actual NUL character.
+# Editing JSON text lets us create names and values awkward to express in paths.
+assign self:source.a/b.emptyKeyMarker = $i(1)
+assign self:source.dottedKeyMarker = $i(2)
+assign self:input.treeSerial = {self:source|serialize|replace emptyKeyMarker|replace dottedKeyMarker a.b|replace scalarValueMarker v\u0000x}
+assign self:source = {self:input.treeSerial|deserialize}
+
+# Final source, shown in the object-key order expected from flattenTree:
+# {"a.b":2,"a/b":{"":1,"~key":"v\u0000x"},"z":[true,null,{},[]]}
+
+##########################################
+# Test1: Sorted object metadata and JSON Pointer escaping
+
+# Setup
+assign self:flat = {self:source|flattenTree}
+
+# Verify
+# The ten nodes each have path, key, depth, type, value, and childCount.
+eval nop {self:flat|assert type array|length|assert equals int 10}
+for i 0 9 eval nop {self:flat[{i}]|listMembers|length|assert equals int 6}
+
+# Root and object-member paths, keys, and depths.
+# The root is a depth-zero object with empty path/key, three children, and no scalar value.
+eval nop {self:flat[0].path|strLen|assert equals int 0}
+eval nop {self:flat[0].key|strLen|assert equals int 0}
+eval nop {self:flat[0].depth|assert equals int 0}
+eval nop {self:flat[0].type|assert equals string object}
+eval nop {self:flat[0].childCount|assert equals int 3}
+eval nop {self:flat[0].value|assert empty}
+
+# The literal dotted key is visited before a/b and retains its integer value.
+eval nop {self:flat[1].path|assert equals string /a.b}
+eval nop {self:flat[1].depth|assert equals int 1}
+eval nop {self:flat[1].value|assert equals int 2}
+
+# The slash-containing object key is preserved, escaped in its pointer, and has two children.
+eval nop {self:flat[2].path|assert equals string /a~1b}
+eval nop {self:flat[2].key|assert equals string a/b}
+eval nop {self:flat[2].type|assert equals string object}
+eval nop {self:flat[2].childCount|assert equals int 2}
+
+# The empty member name adds a trailing slash to its depth-two path and retains value 1.
+eval nop {self:flat[3].path|assert equals string /a~1b/}
+eval nop {self:flat[3].key|strLen|assert equals int 0}
+eval nop {self:flat[3].depth|assert equals int 2}
+eval nop {self:flat[3].value|assert equals int 1}
+
+# The tilde key is preserved and escaped, and its string is not truncated at the NUL.
+eval nop {self:flat[4].path|assert equals string /a~1b/~0key}
+eval nop {self:flat[4].key|assert equals string ~key}
+eval nop {self:flat[4].type|assert equals string value}
+eval nop {self:flat[4].value|strLen|assert equals int 3}
+
+##########################################
+# Test2: Embedded NUL characters in member names
+
+# Setup
+# nulKeyMarker becomes "a\u0000b": a three-character key with a NUL in the middle.
+# Its JSON Pointer adds a leading "/", giving a four-character path.
+set namedSource.nulKeyMarker value
+assign self:namedTreeSerial = {self:namedSource|serialize|replace nulKeyMarker a\u0000b}
+assign self:namedRows = {self:namedTreeSerial|deserialize|flattenTree}
+
+# Verify
+# The NUL-containing key and path retain their full lengths, and the scalar stays unchanged.
+eval nop {self:namedRows[1].key|strLen|assert equals int 3}
+eval nop {self:namedRows[1].path|strLen|assert equals int 4}
+eval nop {self:namedRows[1].value|assert equals string value}
+
+##########################################
+# Test3: Array metadata and null/empty-container children
+
+# Setup
+assign self:flat = {self:source|flattenTree}
+
+# Verify
+# The /z array has four children, with true as its first scalar.
+eval nop {self:flat[5].path|assert equals string /z}
+eval nop {self:flat[5].type|assert equals string array}
+eval nop {self:flat[5].childCount|assert equals int 4}
+eval nop {self:flat[6].path|assert equals string /z/0}
+eval nop {self:flat[6].value|assert true}
+
+# Null, empty object, and empty array each retain a row with their distinct type.
+eval nop {self:flat[7].type|assert equals string null}
+eval nop {self:flat[7].value|assert empty}
+eval nop {self:flat[8].type|assert equals string object}
+eval nop {self:flat[9].type|assert equals string array}
+
+# All array children are depth-two leaves; null and container leaves have no scalar value.
+for i 6 9 eval nop {self:flat[{i}].depth|assert equals int 2}
+for i 6 9 eval nop {self:flat[{i}].childCount|assert equals int 0}
+for i 7 9 eval nop {self:flat[{i}].value|assert empty}
+
+##########################################
+# Test4: Source independence and owning values
+
+# Setup
+assign self:comparison.actualSerial = {self:source|serialize}
+assign self:comparison.expectedSerial = {self:input.treeSerial|deserialize|serialize}
+# Change the source after capturing its post-flatten state.
+set source.a/b.~key changed
+
+# Verify
+# Flattening left the source unchanged, and later source edits did not alter its rows.
+eval nop {self:comparison|strCompare members actualSerial expectedSerial|assert true}
+eval nop {self:flat[4].value|strLen|assert equals int 3}
+
+##########################################
+# Test5: Selected subtree as a new root
+
+# Setup
+assign self:subtree = {self:source.z|flattenTree}
+
+# Verify
+# The selected array becomes an empty-path root at depth zero, with its first child at /0.
+eval nop {self:subtree[0].depth|assert equals int 0}
+eval nop {self:subtree[0].path|strLen|assert equals int 0}
+eval nop {self:subtree[1].path|assert equals string /0}
+
+##########################################
+# Test6: Flattening each array through map
+
+# Setup
+set input.groupsSerial [[1],[2,3]]
+assign self:mapped = {self:input.groupsSerial|deserialize|map flattenTree}
+
+# Verify
+# Mapping yields two and three rows, with independent roots, relative paths, and the expected leaf value.
+eval nop {self:mapped[0]|length|assert equals int 2}
+eval nop {self:mapped[1]|length|assert equals int 3}
+eval nop {self:mapped[1][0].depth|assert equals int 0}
+eval nop {self:mapped[1][2].path|assert equals string /1}
+eval nop {self:mapped[1][2].value|assert equals int 3}
+
+##########################################
+# Test7: Numeric array order beyond index nine
+
+# Setup
+for i 0 11 set numbers[{i}] {i}
+assign self:numericRows = {self:numbers|flattenTree}
+
+# Verify
+# Twelve elements produce thirteen rows, with indices 10 and 11 in numeric order.
+eval nop {self:numericRows|length|assert equals int 13}
+eval nop {self:numericRows[11].key|assert equals string 10}
+eval nop {self:numericRows[12].path|assert equals string /11}
+eval nop {self:numericRows[12].value|assert equals int 11}
+
+##########################################
+# Test8: Scalar values and numeric boundaries
+
+# Setup
+set input.scalarsSerial [-9223372036854775808,18446744073709551615,1.25,false]
+assign self:scalars = {self:input.scalarsSerial|deserialize|flattenTree}
+
+# Verify
+# Integer limits, 1.25, and false retain their values, including the signed-integer and floating-point types.
+eval nop {self:scalars[1].value|serialize|assert equals string -9223372036854775808}
+eval nop {self:scalars[1].value|typeAsString|assert equals string value:int:64}
+eval nop {self:scalars[2].value|serialize|assert equals string 18446744073709551615}
+eval nop {self:scalars[3].value|serialize|assert equals string 1.25}
+eval nop {self:scalars[3].value|typeAsString|assert equals string value:float:64}
+eval nop {self:scalars[4].value|assert false}
+
+##########################################
+# Test9: String scalar root
+
+# Setup
+set text hello
+assign self:textRows = {self:text|flattenTree}
+
+# Verify
+# A scalar string produces one value row containing the original text.
+eval nop {self:textRows|length|assert equals int 1}
+eval nop {self:textRows[0].type|assert equals string value}
+eval nop {self:textRows[0].value|assert equals string hello}
+
+##########################################
+# Test10: Null and empty-container roots
+
+# Setup
+set input.nullSerial null
+set input.emptyArraySerial []
+set input.emptyObjectSerial {}
+assign self:nullRows = {self:input.nullSerial|deserialize|flattenTree}
+assign self:emptyArrayRows = {self:input.emptyArraySerial|deserialize|flattenTree}
+assign self:emptyObjectRows = {self:input.emptyObjectSerial|deserialize|flattenTree}
+
+# Verify
+# Null has one root row, and empty containers retain their types and report zero children.
+eval nop {self:nullRows|length|assert equals int 1}
+eval nop {self:nullRows[0].type|assert equals string null}
+eval nop {self:emptyArrayRows[0].type|assert equals string array}
+eval nop {self:emptyObjectRows[0].type|assert equals string object}
+eval nop {self:emptyArrayRows[0].childCount|assert equals int 0}
+eval nop {self:emptyObjectRows[0].childCount|assert equals int 0}
+
+##########################################
+# Test11: Deep iterative traversal
+
+# Setup
+# Wrap the scalar in 2048 serialized arrays; each level adds "/0" to the path.
+set input.deepSerial 7
+for i 1 2048 eval set input.deepSerial [{self:input.deepSerial}]
+assign self:deepRows = {self:input.deepSerial|deserialize|flattenTree}
+
+# Verify
+# The leaf retains 7 at depth 2048, with 2049 total rows and a 4096-character path.
+eval nop {self:deepRows|length|assert equals int 2049}
+eval nop {self:deepRows[2048].depth|assert equals int 2048}
+eval nop {self:deepRows[2048].path|strLen|assert equals int 4096}
+eval nop {self:deepRows[2048].value|assert equals int 7}
+
+exit

@@ -1,0 +1,14 @@
+set-res 1500 1000
+set-fps 2000
+
+set rml.demo.text hello
+set rml.demo.password secret
+set rml.demo.notes First line
+set rml.demo.slider 25
+set rml.demo.choice banana
+set rml.demo.clicks 0
+
+rmlui document load inputDemo ./Resources/Rml/inputDemo.rml
+
+wait 1
+imgui-view on

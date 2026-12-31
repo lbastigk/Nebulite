@@ -53,7 +53,6 @@ void Interface::determineNewContext(auto const& ctxAndScope, Key const& key, Con
 
 template<typename Container>
 void Interface::removeContext(std::size_t const ownerId, Container& container) {
-    // Should be possible in one loop: check ctxAndScope for id, replace instantly
     using Key = Container::key_type;
     std::vector<std::pair<Key, ContextAndScope>> updated;
     updated.reserve(container.size());
@@ -61,6 +60,7 @@ void Interface::removeContext(std::size_t const ownerId, Container& container) {
         determineNewContext(ctxAndScope, key, updated, ownerId);
     }
     for (auto& [key, newCtxAndScope] : updated) {
+        container.erase(key);
         container.emplace(key, newCtxAndScope);
     }
 }

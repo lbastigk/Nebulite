@@ -45,7 +45,7 @@ public:
     static auto constexpr typeAsNumberName = "typeAsNumber";
     static auto constexpr typeAsNumberDesc = "Converts the current JSON type value to a number.\n"
         "Usage: |typeAsNumber -> {number}\n"
-        "where the number reflects the enum value KeyType.\n";
+        "where the number reflects the enum value JsonMetadata::KeyType.\n";
 
     static bool typeAsSimpleString(Data::JsonScope& jsonDoc);
     static auto constexpr typeAsSimpleStringName = "typeAsSimpleString";

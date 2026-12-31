@@ -8,7 +8,7 @@
 // Nebulite
 #include "Nebulite/Constants/Event.hpp"
 #include "Nebulite/Constants/StandardCapture.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/ScopedKey.hpp"
 #include "Nebulite/Interaction/Context.hpp"
 #include "Nebulite/Interaction/Execution/Domain.hpp"
@@ -63,15 +63,15 @@ Constants::Event Debug::print(Utility::Args::SegmentedStringView const& args, In
     if (args.size() == 2) {
         auto const scopedKey = Data::ScopedKey(args[1]);
         auto const memberType = ctxScope.self.memberType(scopedKey);
-        if (memberType == Data::KeyType::null) {
+        if (memberType == Data::JsonMetadata::KeyType::null) {
             ctx.self.capture.log.println("{}");
             return Constants::Event::success;
         }
-        if (memberType == Data::KeyType::object || memberType == Data::KeyType::array) {
+        if (memberType == Data::JsonMetadata::KeyType::object || memberType == Data::JsonMetadata::KeyType::array) {
             ctx.self.capture.log.println(ctxScope.self.serialize(scopedKey));
             return Constants::Event::success;
         }
-        if (memberType == Data::KeyType::value) {
+        if (memberType == Data::JsonMetadata::KeyType::value) {
             ctx.self.capture.log.println(ctxScope.self.get<std::string>(scopedKey).value_or(""));
             return Constants::Event::success;
         }

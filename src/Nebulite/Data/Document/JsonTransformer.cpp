@@ -31,6 +31,7 @@
 #include "Nebulite/Module/Transformation/General.hpp"
 #include "Nebulite/Module/Transformation/Generate.hpp"
 #include "Nebulite/Module/Transformation/Requirements.hpp"
+#include "Nebulite/Module/Transformation/Rml.hpp"
 #include "Nebulite/Module/Transformation/Sort.hpp"
 #include "Nebulite/Module/Transformation/Statistics.hpp"
 #include "Nebulite/Module/Transformation/String.hpp"
@@ -64,6 +65,7 @@ JsonTransformer::JsonTransformer() {
     initModule<Module::Transformation::General>();
     initModule<Module::Transformation::Generate>();
     initModule<Module::Transformation::Requirements>();
+    initModule<Module::Transformation::Rml>();
     initModule<Module::Transformation::Sort>();
     initModule<Module::Transformation::Statistics>();
     initModule<Module::Transformation::String>();

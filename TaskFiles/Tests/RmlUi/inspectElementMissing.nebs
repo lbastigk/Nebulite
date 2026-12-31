@@ -1,0 +1,13 @@
+# Missing elements clear all previous snapshot fields, even with attribute inspection
+set-fps 60
+rmlui document load inspection ./Resources/Rml/Tests/inspectElement.rml
+wait 1
+
+rmlui debug element inspect --document inspection --id text --result value --attribute title
+rmlui debug element inspect --document inspection --id unknownId --result value --attribute title
+assert $(eq({global:value.exists}, 0))
+eval nop {global:value|listMembers|length|assert equals int 1}
+
+rmlui document remove inspection
+wait 2
+exit

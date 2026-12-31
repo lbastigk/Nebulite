@@ -35,6 +35,16 @@ public:
 
     virtual void postRenderUpdate();
 
+    /**
+     * @brief Called right before the RmlUi context update, which destroys the elements of unloaded documents.
+     */
+    virtual void beforeContextUpdate();
+
+    /**
+     * @brief Called right after the RmlUi context update.
+     */
+    virtual void afterContextUpdate();
+
     virtual void processRmlUiEvent(SDL_Event const& event, int keyModifiers, Rml::Element* focusElement);
 
     void OnDocumentOpen(Rml::Context* /*context*/, Rml::String const& /*document_path*/) override {}

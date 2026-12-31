@@ -1,0 +1,21 @@
+# JSON node serialization escapes data and supports a selected node or a fragment
+
+##########################################
+# Test 1: Element attributes are sorted and escaped; children retain their order
+assign global:nodes = {./Resources/Rml/Tests/transformations.json:nodes}
+assign global:comparison.expected = {./Resources/Rml/Tests/transformations.json:expected}
+assign global:comparison.actual = {global:nodes|rml toRml}
+eval nop {global:comparison|strCompare members actual expected|assert true}
+assign global:comparison.actual = {global:nodes[0]|rml toRml}
+eval nop {global:comparison|strCompare members actual expected|assert true}
+assign global:comparison.actual = {global:nodes[0].attributes.title}
+assign global:comparison.expected = {./Resources/Rml/Tests/transformations.json:title}
+eval nop {global:comparison|strCompare members actual expected|assert true}
+
+##########################################
+# Test 2: Empty node arrays produce empty RML strings
+set emptySerial []
+assign global:emptyNodes = {global:emptySerial|deserialize}
+eval nop {global:emptyNodes|rml toRml|typeAsString|assert equals string value:string:0}
+
+exit

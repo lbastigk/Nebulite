@@ -8,8 +8,8 @@
 #include "Nebulite/Constants/KeyNames.hpp"
 #include "Nebulite/Core/Renderer.hpp"
 #include "Nebulite/Core/Texture.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
 #include "Nebulite/Graphics/DrawType/Sprite.hpp"
 #include "Nebulite/Math/Vec2.hpp"
 
@@ -35,16 +35,16 @@ void Sprite::drawToTexture(Core::Renderer& renderer, Core::Texture& texture, Dat
         SDL_GetTextureSize(sdlTexture, &w, & h);
 
         // Setup src values unless they are already defined
-        if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcX) != Data::KeyType::value) {
+        if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcX) != Data::JsonMetadata::KeyType::value) {
             scope.set<double>(Constants::KeyNames::Drawcall::Rect::srcX, 0.0);
         }
-        if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcY) != Data::KeyType::value) {
+        if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcY) != Data::JsonMetadata::KeyType::value) {
             scope.set<double>(Constants::KeyNames::Drawcall::Rect::srcY, 0.0);
         }
-        if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcW) != Data::KeyType::value) {
+        if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcW) != Data::JsonMetadata::KeyType::value) {
             scope.set<double>(Constants::KeyNames::Drawcall::Rect::srcW, static_cast<double>(w) * 1.0);
         }
-        if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcH) != Data::KeyType::value) {
+        if (scope.memberType(Constants::KeyNames::Drawcall::Rect::srcH) != Data::JsonMetadata::KeyType::value) {
             scope.set<double>(Constants::KeyNames::Drawcall::Rect::srcH, static_cast<double>(h) * 1.0);
         }
 

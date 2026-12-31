@@ -1,0 +1,49 @@
+# Conversion failures do not log transformation errors or return success-shaped results
+
+##########################################
+# Test 1: Non-string RML input is rejected rather than converted to text
+assign global:numeric = $i(42)
+assign global:failed = {global:numeric|rml toJson}
+eval nop {global:failed|assert empty}
+
+##########################################
+# Test 2: Mismatched closing tags and premature wrapper closure are rejected
+set mismatched <div><span></div></span>
+assign global:failed = {global:mismatched|rml toJson}
+eval nop {global:failed|assert empty}
+# Input containing the initial marker must not masquerade as completed parsing.
+set premature __nebulite_rml_end__</nebulite-fragment><div/>
+assign global:failed = {global:premature|rml toJson}
+eval nop {global:failed|assert empty}
+set incomplete <div>
+assign global:failed = {global:incomplete|rml toJson}
+eval nop {global:failed|assert empty}
+
+##########################################
+# Test 3: Invalid node shapes, names, and attribute types are rejected
+assign global:invalid = {./Resources/Rml/Tests/transformations.json:invalidShape}
+assign global:failed = {global:invalid|rml toRml}
+eval nop {global:failed|assert empty}
+assign global:invalid = {./Resources/Rml/Tests/transformations.json:invalidName}
+assign global:failed = {global:invalid|rml toRml}
+eval nop {global:failed|assert empty}
+assign global:invalid = {./Resources/Rml/Tests/transformations.json:invalidAttribute}
+assign global:failed = {global:invalid|rml toRml}
+eval nop {global:failed|assert empty}
+
+##########################################
+# Test 4: Raw text cannot close its enclosing element
+assign global:invalid = {./Resources/Rml/Tests/transformations.json:invalidRawText}
+assign global:failed = {global:invalid|rml toRml}
+eval nop {global:failed|assert empty}
+
+##########################################
+# Test 5: Closing tags cannot be split across raw-text children
+assign global:invalid = {./Resources/Rml/Tests/transformations.json:rawSplitClosingTags[0]}
+assign global:failed = {global:invalid|rml toRml}
+eval nop {global:failed|assert empty}
+assign global:invalid = {./Resources/Rml/Tests/transformations.json:rawSplitClosingTags[1]}
+assign global:failed = {global:invalid|rml toRml}
+eval nop {global:failed|assert empty}
+
+exit

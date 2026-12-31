@@ -1,5 +1,9 @@
 [
     {
+        "command": "feature-test json string-conversion",
+        "expected": { "cout": [], "cerr": [] }
+    },
+    {
         "command": "feature-test json json-struct-array",
         "expected": { "cout": [], "cerr": [] }
     },

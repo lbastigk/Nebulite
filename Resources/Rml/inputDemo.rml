@@ -1,0 +1,169 @@
+<rml>
+    <head>
+        <title>RmlUi input demo</title>
+        <link type="text/rcss" href="./Resources/Rcss/core.rcss"/>
+        <link type="text/rcss" href="./Resources/Rcss/window.rcss"/>
+        <link type="text/rcss" href="./Resources/Rcss/buttons.rcss"/>
+        <link type="text/rcss" href="./Resources/Rcss/text.rcss"/>
+        <style>
+            body { width: 1100px; height: 800px; text-align: left; }
+            h2 { margin: 0.4em 0; }
+
+            .columns { display: flex; gap: 30px; }
+            .column { width: 530px; }
+            .row { display: flex; gap: 10px; margin: 8px 0; align-items: center; }
+            .label { width: 110px; }
+
+            input.text, input.password, textarea, select, button.action {
+                background: #233142;
+                border: 2px #e3e3e3;
+                border-radius: 4px;
+                padding: 4px;
+                box-sizing: border-box;
+                tab-index: auto;
+            }
+            input.text, input.password { display: inline-block; width: 300px; cursor: text; }
+            textarea {
+                display: block;
+                width: 100%;
+                height: 110px;
+                overflow: auto;
+                white-space: pre-wrap;
+                cursor: text;
+            }
+            button.action { cursor: pointer; }
+            input.text:focus, input.password:focus, textarea:focus, select:focus, button.action:focus { border-color: #f0d879; }
+            input.text:hover, input.password:hover, textarea:hover, button.action:hover { background: #2f415a; }
+
+            input.checkbox, input.radio {
+                display: inline-block;
+                width: 18px;
+                height: 18px;
+                background: #233142;
+                border: 2px #e3e3e3;
+                tab-index: auto;
+                cursor: pointer;
+            }
+            input.radio { border-radius: 9px; }
+            input.checkbox:checked, input.radio:checked { background: #7dd87d; }
+
+            input.range { display: inline-block; width: 300px; height: 18px; tab-index: auto; }
+            input.range slidertrack { height: 8px; margin-top: 5px; background: #233142; }
+            input.range sliderbar { width: 14px; height: 18px; margin-top: -5px; background: #f0d879; }
+            input.range sliderarrowdec, input.range sliderarrowinc { width: 0; height: 0; }
+
+            select { display: inline-block; width: 300px; height: 30px; }
+            select selectvalue { height: 20px; }
+            select selectbox { background: #233142; border: 2px #e3e3e3; }
+            select option { display: block; padding: 4px; }
+            select option:hover, select option:checked { background: #455d7a; }
+
+            scrollbarvertical { width: 14px; }
+            scrollbarhorizontal { height: 14px; }
+            slidertrack { background: #1b2533; }
+            sliderbar { background: #f0d879; min-width: 14px; min-height: 24px; }
+
+            .scrollArea { height: 190px; overflow: auto; background: #233142; border: 2px #e3e3e3; }
+            .scrollRow { display: block; padding: 3px 6px; }
+            .scrollRow:hover { background: #455d7a; }
+            .wide { height: 70px; overflow: auto; background: #233142; border: 2px #e3e3e3; white-space: nowrap; }
+            .inner { height: 70px; margin: 6px; overflow: auto; background: #1b2533; }
+        </style>
+    </head>
+    <body data-model="nebuliteDataSync">
+        <div class="buttonAligner">
+            <button class="closeButton" onClick.special="deleteDocument">&#x00D7;</button>
+        </div>
+
+        <h1>RmlUi input demo</h1>
+
+        <div class="columns">
+            <div class="column">
+                <h2>Text</h2>
+                <div class="row">
+                    <span class="label">Text</span>
+                    <input type="text" class="text" data-value="self:rml.demo.text"
+                        onEnter.parse="eval echo Entered: {self:rml.demo.text}"/>
+                </div>
+                <div class="row">
+                    <span class="label">Password</span>
+                    <input type="password" class="password" data-value="self:rml.demo.password"/>
+                </div>
+                <p>Multi-line (Enter, arrows, selection, scroll):</p>
+                <textarea data-value="self:rml.demo.notes"></textarea>
+
+                <h2>Controls</h2>
+                <div class="row">
+                    <span class="label">Checkbox</span>
+                    <input type="checkbox" class="checkbox" onClick.parse="echo Checkbox clicked"/>
+                </div>
+                <div class="row">
+                    <span class="label">Radio</span>
+                    <input type="radio" class="radio" name="demoRadio" value="a" onClick.parse="echo Radio A" checked="checked"/>
+                    <span>A</span>
+                    <input type="radio" class="radio" name="demoRadio" value="b" onClick.parse="echo Radio B"/>
+                    <span>B</span>
+                </div>
+                <div class="row">
+                    <span class="label">Slider</span>
+                    <input type="range" class="range" min="0" max="100" step="1" data-value="self:rml.demo.slider"/>
+                </div>
+                <div class="row">
+                    <span class="label">Dropdown</span>
+                    <select data-value="self:rml.demo.choice">
+                        <option value="apple">Apple</option>
+                        <option value="banana">Banana</option>
+                        <option value="cherry">Cherry</option>
+                        <option value="date">Date</option>
+                        <option value="elderberry">Elderberry</option>
+                    </select>
+                </div>
+                <div class="row">
+                    <span class="label">Buttons</span>
+                    <button class="action" onClick.parse="eval set rml.demo.clicks $i({self:rml.demo.clicks}+1)">Count</button>
+                    <button class="action" onClick.parse="set rml.demo.clicks 0">Reset</button>
+                </div>
+            </div>
+
+            <div class="column">
+                <h2>Synced values</h2>
+                <p data-eval="true">Text: {self:rml.demo.text}</p>
+                <p data-eval="true">Password: {self:rml.demo.password}</p>
+                <p data-eval="true">Slider: {self:rml.demo.slider}</p>
+                <p data-eval="true">Dropdown: {self:rml.demo.choice}</p>
+                <p data-eval="true">Clicks: {self:rml.demo.clicks}</p>
+
+                <h2>Vertical scroll (wheel, drag)</h2>
+                <div class="scrollArea">
+                    <div class="scrollRow">Row 01 (top)</div>
+                    <div class="scrollRow">Row 02</div>
+                    <div class="scrollRow">Row 03</div>
+                    <div class="scrollRow" onClick.parse="echo Clicked row 4">Row 04 (clickable)</div>
+                    <div class="scrollRow">Row 05</div>
+                    <div class="scrollRow">Row 06</div>
+                    <div class="scrollRow">
+                        Nested scroll:
+                        <div class="inner">
+                            <div class="scrollRow">Inner 1</div>
+                            <div class="scrollRow">Inner 2</div>
+                            <div class="scrollRow">Inner 3</div>
+                            <div class="scrollRow">Inner 4</div>
+                            <div class="scrollRow">Inner 5</div>
+                            <div class="scrollRow">Inner 6</div>
+                        </div>
+                    </div>
+                    <div class="scrollRow">Row 07</div>
+                    <div class="scrollRow">Row 08</div>
+                    <div class="scrollRow">Row 09</div>
+                    <div class="scrollRow">Row 10</div>
+                    <div class="scrollRow">Row 11</div>
+                    <div class="scrollRow" onClick.parse="echo Clicked row 12">Row 12 (clickable)</div>
+                    <div class="scrollRow">Row 13 (bottom)</div>
+                </div>
+
+                <h2>Horizontal scroll</h2>
+                <div class="wide">Left edge - 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 - Right edge</div>
+            </div>
+        </div>
+    </body>
+</rml>

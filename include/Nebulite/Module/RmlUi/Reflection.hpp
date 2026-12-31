@@ -5,17 +5,22 @@
 // Includes
 
 // Standard library
+#include <cstddef>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 
 // External
+#include <RmlUi/Core/Element.h>
 #include <absl/container/flat_hash_map.h>
 
 // Nebulite
+#include "Nebulite/Data/Document/Json.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
 #include "Nebulite/Graphics/RmlUi/ElementIdentifier.hpp"
+#include "Nebulite/Graphics/RmlUi/Interface.hpp"
 #include "Nebulite/Interaction/Logic/Expression.hpp"
 #include "Nebulite/Module/Base/RmlUiModule.hpp"
 #include "Nebulite/Utility/Coordination/TimedRoutine.hpp"
@@ -24,16 +29,10 @@
 // Forward declarations
 
 namespace Rml {
-class Element;
 class ElementDocument;
 } // namespace Rml
 
-namespace Nebulite::Graphics::RmlUi {
-class Interface;
-} // namespace Nebulite::Graphics::RmlUi
-
 namespace Nebulite::Interaction {
-class Context;
 class ContextScope;
 } // namespace Nebulite::Interaction
 
@@ -43,117 +42,179 @@ class Capture;
 
 //------------------------------------------
 namespace Nebulite::Module::RmlUi {
-
+/**
+ * @class Reflection
+ * @brief Reflects array-valued expressions into RmlUi elements.
+ * @details The module is immovable because its routine captures its address.
+ */
 class Reflection final : public Base::RmlUiModule {
 public:
-    explicit Reflection(Utility::Io::Capture& c, Graphics::RmlUi::Interface& i);
+    /**
+     * @brief Creates the module and its reflection routine.
+     * @param capture Capture used for warnings; must outlive the module.
+     * @param interface RmlUi interface used to resolve and assign contexts; must outlive the module.
+     */
+    Reflection(Utility::Io::Capture& capture, Graphics::RmlUi::Interface& interface);
 
-    void update() override ;
+    /**
+     * @brief Destroys the module.
+     */
+    ~Reflection() override = default;
 
-    void OnElementCreate(Rml::Element* element) override ;
+    /**
+     * @brief Disallows copying the module.
+     */
+    Reflection(Reflection const&) = delete;
+    /**
+     * @brief Disallows copy assignment.
+     */
+    Reflection& operator=(Reflection const&) = delete;
+    /**
+     * @brief Disallows moving the module.
+     */
+    Reflection(Reflection&&) = delete;
+    /**
+     * @brief Disallows move assignment.
+     */
+    Reflection& operator=(Reflection&&) = delete;
 
-    void OnElementDestroy(Rml::Element* element) override ;
+    /**
+     * @brief Checks whether an element has a reflection attribute.
+     * @param element Non-null element to inspect.
+     * @return True if data-reflect or data-reflect-once is present.
+     */
+    [[nodiscard]] static bool hasSupportedAttribute(Rml::Element* element);
 
-    void OnDocumentLoad(Rml::ElementDocument* document) override {
-        reflectionResults.emplace(document, absl::flat_hash_map<Rml::Element*, std::unique_ptr<Data::Json>>{});
-    }
+    /**
+     * @brief Runs the reflection routine when it is due.
+     */
+    void update() override;
 
-    void OnDocumentUnload(Rml::ElementDocument* document) override {
-        reflectionResults.erase(document);
-    }
+    /**
+     * @brief Registers an element's reflection attributes.
+     * @param element Element being created, or nullptr to skip registration.
+     */
+    void OnElementCreate(Rml::Element* element) override;
 
-    struct Attribute {
-        static auto constexpr reflect = "data-reflect"; // Continuous reflection and evaluation
-        static auto constexpr reflectOne = "data-reflect-once"; // Reflect and evaluate once
+    /**
+     * @brief Marks an element's continuous reflection for removal.
+     * @param element Element being destroyed, or nullptr to skip removal.
+     */
+    void OnElementDestroy(Rml::Element* element) override;
 
-        static bool hasSupportedAttribute(Rml::Element* element) {
-            return element->GetAttribute(reflect) || element->GetAttribute(reflectOne);
-        }
-    };
+    /**
+     * @brief Initializes reflection result storage for a document.
+     * @param document Document being loaded.
+     */
+    void OnDocumentLoad(Rml::ElementDocument* document) override;
+
+    /**
+     * @brief Retires reflection result storage for a document.
+     * @details The data is not freed yet: the document's elements are destroyed later,
+     *          and their onDestroy commands may still access it.
+     * @param document Document being unloaded.
+     */
+    void OnDocumentUnload(Rml::ElementDocument* document) override;
+
+    /**
+     * @brief Marks all retired data whose elements the upcoming context update destroys.
+     */
+    void beforeContextUpdate() override;
+
+    /**
+     * @brief Frees the retired data marked before the context update.
+     */
+    void afterContextUpdate() override;
 
 private:
+    static auto constexpr reflectAttribute = "data-reflect";
+    static auto constexpr reflectOnceAttribute = "data-reflect-once";
+
     /**
-     * @brief Necessary metadata information for each entry
+     * @struct ReflectionEntry
+     * @brief Stores the expression and reusable identifiers for a reflection.
      */
     struct ReflectionEntry {
+        /**
+         * @brief Captures a reflection expression and the element's original RML.
+         * @param expression Array-valued expression to evaluate.
+         * @param element Non-null element being reflected.
+         */
         ReflectionEntry(std::string const& expression, Rml::Element const* element) : reflectionListExpression(expression) {
             rmlValue = element->GetInnerRML();
         }
 
-        Interaction::Logic::Expression reflectionListExpression; // Expression to generate an array of entries to reflect to
-        Rml::String rmlValue; // Original RML value to replicate for each entry
+        Interaction::Logic::Expression reflectionListExpression;
+        Rml::String rmlValue;
         bool markedForDeletion = false;
-        std::vector<Graphics::RmlUi::ElementIdentifier> allocatedIds; // Instead of constantly allocating new element Identifiers per reflection, we reuse them.
+        std::vector<Graphics::RmlUi::ElementIdentifier> allocatedIds; // Reused across reflection updates.
+        std::optional<std::size_t> renderedSize; // Amount of entries the element's RML was last built for.
     };
 
-    // Entries that we have to add to the active list
+    /**
+     * @struct ToAdd
+     * @brief Holds reflections awaiting registration.
+     */
     struct ToAdd {
         std::vector<std::pair<Rml::Element*, std::unique_ptr<ReflectionEntry>>> reflections;
         std::vector<std::pair<Rml::Element*, std::unique_ptr<ReflectionEntry>>> reflectOnce;
     } toAdd;
 
-    // Reflection results
-    // Must be kept alive as long as the document is alive
-    // Technically, this could be stored in the ReflectionEntry.
-    // The idea with this container was to allow nested reflections,
-    // and this setup solved some details. However, a bigger overhaul of the reflection system
-    // is necessary for this to work.
+    // Reflection results must remain alive while their document is alive.
+    // Keeping them separate from ReflectionEntry was intended to support nested
+    // reflections, but that requires a larger overhaul of the reflection system.
     absl::flat_hash_map<
         Rml::ElementDocument*,
-        absl::flat_hash_map<
-            Rml::Element*,
-            std::unique_ptr<Data::Json>
-        >
-    >
-    reflectionResults;
+        absl::flat_hash_map<Rml::Element*, std::unique_ptr<Data::Json>>
+    > reflectionResults;
 
-    // All registered reflections
+    // Results of unloaded documents, kept until their elements are destroyed.
+    std::vector<std::unique_ptr<Data::Json>> retiredResults;
+    std::vector<std::unique_ptr<Data::Json>> releasableResults;
+
     absl::flat_hash_map<Rml::Element*, std::unique_ptr<ReflectionEntry>> reflections;
-
-    // All one-time reflections
     std::vector<std::pair<Rml::Element*, std::unique_ptr<ReflectionEntry>>> reflectOnce;
-
     std::unique_ptr<Utility::Coordination::TimedRoutine> evaluationRoutine;
 
     /**
-     * @brief Removes all entries that are marked for deletion from the active reflections list
+     * @brief Removes continuous reflections marked for deletion.
      */
     void removeDeletedElements();
 
     /**
-     * @brief Modifies the elements of all registered reflection entries
+     * @brief Processes registered continuous and one-time reflections.
      */
     void reflect();
 
     /**
-     * @brief Evaluates the expression of the ReflectionEntry
-     * @param entry The entry to evaluate the expression of
-     * @param element The rml element associated with the reflection
-     * @param scope The scope of the element
-     * @return The result of the expression
+     * @brief Evaluates a reflection entry's array expression.
+     * @param entry Reflection entry to evaluate.
+     * @param element Associated element.
+     * @param scope Scope in which to evaluate the expression.
+     * @return The stored reflection result.
      */
     Data::Json& evaluateReflectionList(std::unique_ptr<ReflectionEntry> const& entry, Rml::Element* element, Interaction::ContextScope const& scope);
 
     /**
-     * @brief Sets the scopes for all parts of a reflection entry
-     * @param reflectionList The list of values to use for each reflection
-     * @param entry The reflectionEntry
-     * @param element The rml element associated with the reflection
-     * @param contextAndScope The context and scope of the element
+     * @brief Sets the scopes for a reflection entry's generated elements.
+     * @param reflectionList Array of reflected values.
+     * @param entry Reflection entry.
+     * @param element Element containing the generated children.
+     * @param contextAndScope Context and scope of the reflection.
      */
-    void setReflectionScopes(Data::Json& reflectionList, std::unique_ptr<ReflectionEntry> const& entry, Rml::Element const* element, Graphics::RmlUi::Interface::ContextAndScope const& contextAndScope) const ;
+    void setReflectionScopes(Data::Json& reflectionList, std::unique_ptr<ReflectionEntry> const& entry, Rml::Element const* element, Graphics::RmlUi::Interface::ContextAndScope const& contextAndScope) const;
 
     /**
-     * @brief Reflects a single element based on the provided entry
-     * @param element The rml element to modify
-     * @param entry The reflection entry
+     * @brief Updates the generated contents of a reflected element.
+     * @param element Element to modify.
+     * @param entry Reflection entry.
      */
     void reflectElement(Rml::Element* element, std::unique_ptr<ReflectionEntry> const& entry);
 
     /**
-     * @brief Sets the identifier of given element and all its children, recursively
-     * @param element The element to modify
-     * @param id The identifier to use for the element and all its children
+     * @brief Assigns the same identifier to an element and its descendants.
+     * @param element Element to modify.
+     * @param id Identifier to assign.
      */
     static void setIdentifiers(Rml::Element* element, Graphics::RmlUi::ElementIdentifier const& id);
 };

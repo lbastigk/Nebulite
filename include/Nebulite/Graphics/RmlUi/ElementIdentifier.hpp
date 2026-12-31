@@ -20,8 +20,16 @@ class Element;
 namespace Nebulite::Graphics::RmlUi {
 
 /**
+ * @class ElementIdentifier
  * @brief Handles unique element identification for context management.
- * @details Uses the Rml Attribute functionality to set and retrieve unique identifications
+ * @details Uses the Rml Attribute functionality to set and retrieve unique identifications.
+ *          A Rml::Element pointer is not a suitable key: whenever RML is re-injected (e.g. through SetInnerRML),
+ *          the affected elements are destroyed and new ones are created. Any data keyed on the old pointers is lost,
+ *          and a pointer may later refer to an unrelated element.
+ *          The identifier is stored as an attribute, so it is part of the element's RML and survives
+ *          re-injection, as long as the injected RML was read from the already tagged elements.
+ *          Re-injection is not limited to Nebulite's own modules, any RmlUi plugin may do it,
+ *          so data associated with elements must not rely on their addresses.
  */
 class ElementIdentifier {
     static auto constexpr identifierAttribute = "element-identifier";

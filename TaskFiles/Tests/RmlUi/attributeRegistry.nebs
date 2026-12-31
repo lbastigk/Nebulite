@@ -1,0 +1,13 @@
+set-fps 1000
+wait 1
+assign global:initialCount = {global:renderer.RmlUi.usedElementIds}
+rmlui document load registry ./Resources/Rml/Tests/attributeRegistry.rml
+wait 10
+
+# Each supported trigger/specialization gets a context; the unknown trigger does not.
+assert $(eq({global:renderer.RmlUi.usedElementIds}, {global:initialCount|add 9}))
+
+rmlui document remove registry
+wait 10
+assert $(eq({global:REGISTRY_DESTROYED}, 1))
+exit

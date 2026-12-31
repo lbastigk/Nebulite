@@ -23,7 +23,7 @@
 
     <div class="window" style="height: 95%; width: 95%; padding: 4px; font-size: 10px;">
         <div class="buttonAligner" style="left:95%">
-            <button class="closeButton" onClick#special="deleteDocument">&#x00D7;</button>
+            <button class="closeButton" onClick.special="deleteDocument">&#x00D7;</button>
         </div>
         <h1>Scope Content: Context self</h1>
         <verb data-eval="true">{self:|serialize}</verb>

@@ -229,4 +229,34 @@ Constants::Event SegmentedStringView::segmentedStringViewContains() const {
     }
 }
 
+Constants::Event SegmentedStringView::segmentedStringViewNamedArguments() const {
+    try {
+        // The returned views point into these arrays
+        std::array<std::string_view, 9> constexpr tokens{"cmd", "--first", "a", "--list", "-1", "2", "--first", "b", "--last"};
+        auto const ssv = Utility::Args::SegmentedStringView(tokens.data(), tokens.size());
+
+        Utility::Testing::assume(ssv.getNamedArgument<"--first">() == "a", "Expected the first given value of a repeated name");
+        Utility::Testing::assume(ssv.getNamedArgument<"--list">() == "-1", "Expected a value with a single dash to be returned");
+        Utility::Testing::assume(ssv.getNamedArgument<"--last">().empty(), "Expected no value for a name at the end");
+        Utility::Testing::assume(ssv.getNamedArgument<"--missing">().empty(), "Expected no value for a missing name");
+
+        auto const list = ssv.getNamedSpannedArgument<"--list">();
+        Utility::Testing::assume(list.size() == 2 && list[0] == "-1" && list[1] == "2", "Expected the values up to the next name");
+        Utility::Testing::assume(ssv.getNamedSpannedArgument<"--last">().empty(), "Expected no values for a name at the end");
+        Utility::Testing::assume(ssv.getNamedSpannedArgument<"--missing">().empty(), "Expected no values for a missing name");
+
+        std::array<std::string_view, 3> constexpr adjacentTokens{"--first", "--second", "value"};
+        auto const adjacent = Utility::Args::SegmentedStringView(adjacentTokens.data(), adjacentTokens.size());
+        Utility::Testing::assume(adjacent.getNamedArgument<"--first">().empty(), "Expected a following name to not be returned as value");
+        Utility::Testing::assume(adjacent.getNamedArgument<"--second">() == "value", "Expected the value of the following name");
+        Utility::Testing::assume(adjacent.getNamedSpannedArgument<"--first">().empty(), "Expected no values between adjacent names");
+
+        domain.capture.log.println("SegmentedStringView test passed.");
+        return Constants::Event::success;
+    } catch (std::runtime_error& e) {
+        domain.capture.log.println("SegmentedStringView test failed: ", e.what());
+        return Constants::Event::error;
+    }
+}
+
 } // namespace Nebulite::Module::Domain::GlobalSpace::FeatureTest

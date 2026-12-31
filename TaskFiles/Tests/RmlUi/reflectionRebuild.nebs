@@ -1,0 +1,28 @@
+# Reflected elements are only rebuilt when the amount of entries changes
+set-fps 1000
+set rows[0] first
+set rows[1] second
+assign global:destroyedRows = 0
+rmlui document load reflection ./Resources/Rml/Tests/reflectionRebuild.rml
+
+# Test 1: unchanged entries, and changed values, keep the elements
+wait 100
+set rows[0] changed
+wait 100
+assert $(eq({global:destroyedRows}, 0))
+
+# Test 2: a new entry rebuilds the two existing rows once
+set rows[2] third
+wait 100
+assert $(eq({global:destroyedRows}, 2))
+
+# Test 3: closing the document destroys the rows while their data is still available
+rmlui document remove reflection
+wait 100
+assert $(eq({global:destroyedRows}, 5))
+
+# Test 4: exiting with the document still open must not crash either
+rmlui document load reflection ./Resources/Rml/Tests/reflectionRebuild.rml
+wait 100
+
+exit

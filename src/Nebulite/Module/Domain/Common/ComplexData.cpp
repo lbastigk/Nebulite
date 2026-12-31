@@ -9,7 +9,7 @@
 // Nebulite
 #include "Nebulite/Constants/Event.hpp"
 #include "Nebulite/Constants/StandardCapture.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/ScopedKey.hpp"
 #include "Nebulite/Interaction/Context.hpp"
 #include "Nebulite/Interaction/Execution/Domain.hpp"
@@ -64,7 +64,7 @@ Constants::Event ComplexData::evaluateMember(Utility::Args::SegmentedStringView 
 
     // Get the member value
     auto const fullKey = ctxScope.self.getRootScope().addMember(args[1]);
-    if (ctxScope.self.memberType(fullKey) != Data::KeyType::value) {
+    if (ctxScope.self.memberType(fullKey) != Data::JsonMetadata::KeyType::value) {
         // If it's not a value, we can't evaluate it as an expression, so we do nothing
         return Constants::Event::success;
     }
@@ -79,7 +79,7 @@ Constants::Event ComplexData::evaluateMember(Utility::Args::SegmentedStringView 
 Constants::Event ComplexData::evaluateRecursive(Utility::Args::SegmentedStringView const& args, Interaction::Context const& ctx, Interaction::ContextScope& ctxScope){
     std::function<void(Data::ScopedKey const&)> recursiveEvaluate = [&](auto const& key) -> void {
         switch (ctxScope.self.memberType(key)) {
-            case Data::KeyType::value:
+            case Data::JsonMetadata::KeyType::value:
                 {
                     // If it's a value, we try to evaluate it as an expression
                     auto const expressionStr = ctxScope.self.get<std::string>(key).value_or("");
@@ -87,8 +87,8 @@ Constants::Event ComplexData::evaluateRecursive(Utility::Args::SegmentedStringVi
                     ctxScope.self.setSubDoc(key, result);
                     break;
                 }
-            case Data::KeyType::object:
-            case Data::KeyType::array:
+            case Data::JsonMetadata::KeyType::object:
+            case Data::JsonMetadata::KeyType::array:
                 {
                     for (auto const& member : ctxScope.self.listAvailableKeys(key)) {
                         recursiveEvaluate(member);
@@ -96,7 +96,7 @@ Constants::Event ComplexData::evaluateRecursive(Utility::Args::SegmentedStringVi
                     break;
                 }
 
-            case Data::KeyType::null:
+            case Data::JsonMetadata::KeyType::null:
             default:
                 // If it's not a value, object, or array, we do nothing
                 break;

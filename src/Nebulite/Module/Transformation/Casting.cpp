@@ -11,8 +11,8 @@
 #include <utility>
 
 // Nebulite
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
 #include "Nebulite/Interaction/Logic/Expression.hpp"
 #include "Nebulite/Interaction/Logic/Formatter.hpp"
 #include "Nebulite/Module/Transformation/Casting.hpp"
@@ -40,7 +40,7 @@ void Casting::bindTransformations() {
 
 bool Casting::toInt(Data::JsonScope& jsonDoc) {
     // Check if it has any value
-    if (jsonDoc.memberType(rootKey) == Data::KeyType::null) {
+    if (jsonDoc.memberType(rootKey) == Data::JsonMetadata::KeyType::null) {
         return false;
     }
 
@@ -53,18 +53,18 @@ bool Casting::toInt(Data::JsonScope& jsonDoc) {
 
 bool Casting::toString(Data::JsonScope& jsonDoc) {
     switch (jsonDoc.memberType(rootKey)) {
-    case Data::KeyType::null:
+    case Data::JsonMetadata::KeyType::null:
         jsonDoc.set(rootKey, "null");
         break;
-    case Data::KeyType::value: {
+    case Data::JsonMetadata::KeyType::value: {
             auto const valAsString = jsonDoc.get<std::string>(rootKey).value_or("");
             jsonDoc.set<std::string>(rootKey, valAsString);
         }
         break;
-    case Data::KeyType::array:
+    case Data::JsonMetadata::KeyType::array:
         jsonDoc.set(rootKey, "[array]");
         break;
-    case Data::KeyType::object:
+    case Data::JsonMetadata::KeyType::object:
         jsonDoc.set(rootKey, "{object}");
         break;
     default:
@@ -75,7 +75,7 @@ bool Casting::toString(Data::JsonScope& jsonDoc) {
 
 bool Casting::toBool(Data::JsonScope& jsonDoc) {
     // Check if it has any value
-    if (jsonDoc.memberType(rootKey) == Data::KeyType::null) {
+    if (jsonDoc.memberType(rootKey) == Data::JsonMetadata::KeyType::null) {
         return false;
     }
 
@@ -105,7 +105,7 @@ bool Casting::toBool(Data::JsonScope& jsonDoc) {
 
 bool Casting::toDouble(Data::JsonScope& jsonDoc) {
     // Check if it has any value
-    if (jsonDoc.memberType(rootKey) == Data::KeyType::null) {
+    if (jsonDoc.memberType(rootKey) == Data::JsonMetadata::KeyType::null) {
         return false;
     }
 
@@ -117,7 +117,7 @@ bool Casting::toDouble(Data::JsonScope& jsonDoc) {
 
 bool Casting::toBoolString(Data::JsonScope& jsonDoc) {
     // Check if it has any value
-    if (jsonDoc.memberType(rootKey) == Data::KeyType::null) {
+    if (jsonDoc.memberType(rootKey) == Data::JsonMetadata::KeyType::null) {
         return false;
     }
 
@@ -128,7 +128,7 @@ bool Casting::toBoolString(Data::JsonScope& jsonDoc) {
 }
 
 bool Casting::formatNumber(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc){
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::value) return false;
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::value) return false;
     if (args.size() != 2) return false;
     auto const value = jsonDoc.get<std::string>(rootKey);
     if (!value.has_value()) return false;
@@ -144,7 +144,7 @@ bool Casting::formatNumber(Utility::Args::SegmentedStringView const& args, Data:
 
 bool Casting::roundUp(Data::JsonScope& jsonDoc) {
     // Check if it has any value
-    if (jsonDoc.memberType(rootKey) == Data::KeyType::null) {
+    if (jsonDoc.memberType(rootKey) == Data::JsonMetadata::KeyType::null) {
         return false;
     }
 
@@ -157,7 +157,7 @@ bool Casting::roundUp(Data::JsonScope& jsonDoc) {
 
 bool Casting::roundDown(Data::JsonScope& jsonDoc) {
     // Check if it has any value
-    if (jsonDoc.memberType(rootKey) == Data::KeyType::null) {
+    if (jsonDoc.memberType(rootKey) == Data::JsonMetadata::KeyType::null) {
         return false;
     }
 
@@ -170,7 +170,7 @@ bool Casting::roundDown(Data::JsonScope& jsonDoc) {
 
 bool Casting::round(Data::JsonScope& jsonDoc) {
     // Check if it has any value
-    if (jsonDoc.memberType(rootKey) == Data::KeyType::null) {
+    if (jsonDoc.memberType(rootKey) == Data::JsonMetadata::KeyType::null) {
         return false;
     }
 

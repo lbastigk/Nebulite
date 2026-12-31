@@ -1,0 +1,36 @@
+# Toggling a condition keeps the children alive, only removing the document destroys them
+set-fps 1000
+assign global:showDataIf = 1
+assign global:initiallyHidden = 0
+assign global:showIf = 0
+assign global:dataIfChildDestroyed = 0
+assign global:initiallyHiddenChildDestroyed = 0
+assign global:ifChildDestroyed = 0
+rmlui document load conditions ./Resources/Rml/Tests/conditions.rml
+wait 30
+assert $(eq({global:dataIfChildDestroyed}, 0))
+assert $(eq({global:initiallyHiddenChildDestroyed}, 0))
+assert $(eq({global:ifChildDestroyed}, 0))
+
+assign global:showDataIf = 0
+assign global:initiallyHidden = 1
+assign global:showIf = 1
+wait 30
+assert $(eq({global:dataIfChildDestroyed}, 0))
+assert $(eq({global:initiallyHiddenChildDestroyed}, 0))
+assert $(eq({global:ifChildDestroyed}, 0))
+
+assign global:showDataIf = 1
+assign global:initiallyHidden = 0
+assign global:showIf = 0
+wait 30
+assert $(eq({global:dataIfChildDestroyed}, 0))
+assert $(eq({global:initiallyHiddenChildDestroyed}, 0))
+assert $(eq({global:ifChildDestroyed}, 0))
+
+rmlui document remove conditions
+wait 30
+assert $(eq({global:dataIfChildDestroyed}, 1))
+assert $(eq({global:initiallyHiddenChildDestroyed}, 1))
+assert $(eq({global:ifChildDestroyed}, 1))
+exit

@@ -10,7 +10,7 @@
 #include "Nebulite/Constants/Event.hpp"
 #include "Nebulite/Constants/StandardCapture.hpp"
 #include "Nebulite/Core/GlobalSpace.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Module/Domain/GlobalSpace/Clock.hpp"
 #include "Nebulite/Module/Domain/GlobalSpace/Time.hpp"
 #include "Nebulite/Utility/Convert/Cast.hpp"
@@ -122,12 +122,12 @@ void Clock::readClocksFromDocument() {
     clockEntries.clear();
 
     // Read all clocks from the document
-    if (moduleScope.memberType(Key::activeClocks) != Data::KeyType::array) {
+    if (moduleScope.memberType(Key::activeClocks) != Data::JsonMetadata::KeyType::array) {
         // No clocks found, nothing to do
         return;
     }
     for (auto const size = moduleScope.memberSize(Key::activeClocks); auto const key : Key::activeClocks.getArrayKeys(size)) {
-        if (auto const intervalType = moduleScope.memberType(key); intervalType != Data::KeyType::value) {
+        if (auto const intervalType = moduleScope.memberType(key); intervalType != Data::JsonMetadata::KeyType::value) {
             // Invalid entry, skip
             continue;
         }

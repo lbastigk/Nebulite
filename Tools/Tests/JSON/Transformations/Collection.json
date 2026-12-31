@@ -1,5 +1,9 @@
 [
     {
+        "command": "task TaskFiles/Tests/JSON/Transformations/Collection/flattenTree.nebs",
+        "expected": { "cout": [], "cerr": [] }
+    },
+    {
         "command": "task TaskFiles/Tests/JSON/Transformations/Collection/map.nebs",
         "expected": { "cout": [], "cerr": [] }
     },

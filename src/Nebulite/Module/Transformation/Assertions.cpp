@@ -9,8 +9,8 @@
 #include <type_traits>
 
 // Nebulite
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
 #include "Nebulite/Module/Transformation/Assertions.hpp"
 #include "Nebulite/Nebulite.hpp"
 #include "Nebulite/Utility/Args/SegmentedStringView.hpp"
@@ -95,7 +95,7 @@ bool Assertions::assertFalse(Utility::Args::SegmentedStringView const& args, Dat
 }
 
 bool Assertions::assertNonEmpty(Utility::Args::SegmentedStringView const& args, Data::JsonScope const& jsonDoc) {
-    if (jsonDoc.memberType(rootKey) == Data::KeyType::null) {
+    if (jsonDoc.memberType(rootKey) == Data::JsonMetadata::KeyType::null) {
         printUserDefinedMessage(args);
         static std::string const errorMessage = std::string(assertNonEmptyName) + ": JSON value is null";
         throw std::runtime_error(errorMessage);
@@ -104,7 +104,7 @@ bool Assertions::assertNonEmpty(Utility::Args::SegmentedStringView const& args, 
 }
 
 bool Assertions::assertEmpty(Utility::Args::SegmentedStringView const& args, Data::JsonScope const& jsonDoc){
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::null) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::null) {
         printUserDefinedMessage(args);
         static std::string const errorMessage = std::string(assertEmptyName) + ": JSON value is not null";
         throw std::runtime_error(errorMessage);
@@ -113,7 +113,7 @@ bool Assertions::assertEmpty(Utility::Args::SegmentedStringView const& args, Dat
 }
 
 bool Assertions::assertTypeObject(Utility::Args::SegmentedStringView const& args, Data::JsonScope const& jsonDoc) {
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::object) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::object) {
         printUserDefinedMessage(args);
         static std::string const errorMessage = std::string(assertTypeObjectName) + ": JSON value is not an object";
         throw std::runtime_error(errorMessage);
@@ -122,7 +122,7 @@ bool Assertions::assertTypeObject(Utility::Args::SegmentedStringView const& args
 }
 
 bool Assertions::assertTypeArray(Utility::Args::SegmentedStringView const& args, Data::JsonScope const& jsonDoc) {
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         printUserDefinedMessage(args);
         static std::string const errorMessage = std::string(assertTypeArrayName) + ": JSON value is not an array";
         throw std::runtime_error(errorMessage);
@@ -131,7 +131,7 @@ bool Assertions::assertTypeArray(Utility::Args::SegmentedStringView const& args,
 }
 
 bool Assertions::assertTypeBasicValue(Utility::Args::SegmentedStringView const& args, Data::JsonScope const& jsonDoc) {
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::value) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::value) {
         printUserDefinedMessage(args);
         static std::string const errorMessage = std::string(assertTypeBasicValueName) + ": JSON value is not a basic value";
         throw std::runtime_error(errorMessage);
@@ -180,7 +180,7 @@ bool Assertions::assertTypeNumericOrNumericString(Utility::Args::SegmentedString
 bool Assertions::assertMatchRegex(Utility::Args::SegmentedStringView const& args, Data::JsonScope const& jsonDoc){
     std::string const pattern = args.size() < 2 ? "" : args.recombineSubspan(1);
     std::regex const regex(pattern);
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::value) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::value) {
         throw std::runtime_error(std::string(assertMatchesRegexName) + ": Current JSON value is not a basic value, expected string to match regex: '" + pattern + "'");
     }
     if (auto const actual = jsonDoc.get<std::string>(rootKey).value_or("null"); !std::regex_match(actual, regex)) {
@@ -192,7 +192,7 @@ bool Assertions::assertMatchRegex(Utility::Args::SegmentedStringView const& args
 // NOLINTNEXTLINE
 bool Assertions::assertEqualsString(Utility::Args::SegmentedStringView const& args, Data::JsonScope const& jsonDoc) {
     auto const expected = args.size() < 2 ? "" : args.recombineSubspan(1);
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::value) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::value) {
         throw std::runtime_error(std::string(assertEqualsStringName) + ": Current JSON value is not a basic value, expected string: " + expected);
     }
     if (auto const actual = jsonDoc.get<std::string>(rootKey).value_or("null"); actual != expected) {
@@ -217,7 +217,7 @@ bool Assertions::assertEqualsInt(Utility::Args::SegmentedStringView const& args,
     if (parsed != expected.size()) {
         throw std::runtime_error(std::string(assertEqualsIntName) + ": Invalid expected integer argument: " + expected);
     }
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::value) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::value) {
         throw std::runtime_error(
             std::string(assertEqualsIntName) + ": Current JSON value is not a basic value, expected integer: " + expected +
             ". Value is: " + jsonDoc.serialize(rootKey));

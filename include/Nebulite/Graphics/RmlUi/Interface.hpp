@@ -88,10 +88,8 @@ public:
 
     /**
      * @brief Update the Interface, including all open documents and registered modules.
-     * @param mousePositionX The current X position of the mouse cursor, used for cursor management in the system interface
-     * @param mousePositionY The current Y position of the mouse cursor, used for cursor management in the system interface
      */
-    void update(int mousePositionX, int mousePositionY) const ;
+    void update() const ;
 
     /**
      * @brief Call the provided postRenderUpdate function of each registered module.
@@ -158,6 +156,14 @@ public:
      * @return True if the document was loaded successfully, false otherwise
      */
     bool loadDocument(std::string_view name, std::string_view path, Interaction::Context const& ctx, Interaction::ContextScope const& ctxScope);
+
+    /**
+     * @brief Gets a document owned by a given owner id
+     * @param id The owner
+     * @param name The name of the document
+     * @return The document, or nullptr if the owner has no document with this name
+     */
+    [[nodiscard]] Rml::ElementDocument* getDocument(std::size_t id, std::string_view name) const ;
 
     /**
      * @brief Removes a document from a given owner id

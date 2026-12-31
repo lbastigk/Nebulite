@@ -1,0 +1,9 @@
+<rml>
+    <head>
+        <link type="text/rcss" href="./Resources/Rcss/core.rcss"/>
+        <link type="text/rcss" href="./Resources/Rcss/window.rcss"/>
+    </head>
+    <body data-model="nebuliteDataSync">
+        <div id="expressionElement" data-eval="true">{global:expressionValue}</div>
+    </body>
+</rml>

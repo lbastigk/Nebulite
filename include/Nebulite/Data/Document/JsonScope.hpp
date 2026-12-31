@@ -22,10 +22,11 @@
 
 // Nebulite
 #include "Nebulite/Constants/ThreadSettings.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/RjDirectAccess.hpp"
 #include "Nebulite/Data/Document/ScopedKey.hpp"
 #include "Nebulite/Data/Document/ScopedKeyView.hpp"
+#include "Nebulite/Data/Document/SimpleValue.hpp"
 #include "Nebulite/Data/Document/SimpleValueError.hpp"
 #include "Nebulite/Data/MappedOrderedCacheList.hpp"
 #include "Nebulite/Utility/Args/SegmentedStringView.hpp"
@@ -197,11 +198,14 @@ public:
         return getArrayOf<T>(key.view(), defaultValue);
     }
 
-    [[nodiscard]] std::expected<RjDirectAccess::SimpleValue, SimpleValueRetrievalError> getVariant(ScopedKeyView const& key) const ;
-    [[nodiscard]] std::expected<RjDirectAccess::SimpleValue, SimpleValueRetrievalError> getVariant(ScopedKey const& key) const ;
+    [[nodiscard]] std::expected<SimpleValue, SimpleValueRetrievalError> getVariant(ScopedKeyView const& key) const ;
+    [[nodiscard]] std::expected<SimpleValue, SimpleValueRetrievalError> getVariant(ScopedKey const& key) const ;
 
     [[nodiscard]] Json getSubDoc(ScopedKeyView const& key) const ;
     [[nodiscard]] Json getSubDoc(ScopedKey const& key) const ;
+
+    [[nodiscard]] std::vector<JsonMetadata::FlatTreeNode> flattenTree(ScopedKeyView const& key) const;
+    [[nodiscard]] std::vector<JsonMetadata::FlatTreeNode> flattenTree(ScopedKey const& key) const;
 
     [[nodiscard]] double* getStableDoublePointer(ScopedKeyView const& key) const ;
     [[nodiscard]] double* getStableDoublePointer(ScopedKey const& key) const ;
@@ -216,8 +220,8 @@ public:
     template<typename T> void set(ScopedKeyView const& key, T const& value);
     template<typename T> void set(ScopedKey const& key, T const& value){set(key.view(), value);}
 
-    void setVariant(ScopedKeyView const& key, RjDirectAccess::SimpleValue const& value);
-    void setVariant(ScopedKey const& key, RjDirectAccess::SimpleValue const& value);
+    void setVariant(ScopedKeyView const& key, SimpleValue const& value);
+    void setVariant(ScopedKey const& key, SimpleValue const& value);
 
     void setSubDoc(ScopedKeyView const& key, Json const& subDoc);
     void setSubDoc(ScopedKey const& key, Json const& subDoc);
@@ -237,6 +241,8 @@ public:
     /**
      * @brief Replaces an array, optionally mapping struct fields to literal JSON member names.
      * @details Pass std::pair{"name", &T::member} for each selected field.
+     *          Use std::tuple{"name", &T::member, converter} to transform a field into a
+     *          supported value. Enum fields require a non-enum conversion.
      * @note Member mappings are the manual approach until C++26 static reflection
      *       is used in this codebase.
      */
@@ -322,8 +328,8 @@ public:
     //------------------------------------------
     // Key Types, Sizes
 
-    [[nodiscard]] KeyType memberType(ScopedKeyView const& key) const ;
-    [[nodiscard]] KeyType memberType(ScopedKey const& key) const ;
+    [[nodiscard]] JsonMetadata::KeyType memberType(ScopedKeyView const& key) const ;
+    [[nodiscard]] JsonMetadata::KeyType memberType(ScopedKey const& key) const ;
 
     [[nodiscard]] std::string memberTypeString(ScopedKeyView const& key) const ;
     [[nodiscard]] std::string memberTypeString(ScopedKey const& key) const ;

@@ -1,0 +1,61 @@
+# RML parsing preserves owning nodes, mixed content, attributes, and fragments
+
+##########################################
+# Test 1: Nested elements, decoded entities, and literal dotted attribute names
+# Load quoted markup as data, rather than passing it through command tokenization.
+assign global:source = {./Resources/Rml/Tests/transformations.json:source}
+assign global:destroyed = 0
+assign global:nodes = {global:source|rml toJson}
+eval nop {global:nodes|length|assert equals int 1}
+eval nop {global:nodes[0].type|assert equals string element}
+eval nop {global:nodes[0].tagName|assert equals string rml}
+eval nop {global:nodes[0].children[0].tagName|assert equals string body}
+eval nop {global:nodes[0].children[0].children|length|assert equals int 3}
+eval nop {global:nodes[0].children[0].children[0].attributes.id|assert equals string value}
+eval nop {global:nodes[0].children[0].children[0].attributes|listMembers|length|assert equals int 2}
+eval nop {global:nodes[0].children[0].children[0].attributes|listMembers|at 1|assert equals string onDestroy.parse}
+eval nop {global:nodes[0].children[0].children[0].children|length|assert equals int 3}
+eval nop {global:nodes[0].children[0].children[0].children[0].type|assert equals string text}
+eval nop {global:nodes[0].children[0].children[0].children[0].text|assert equals string before &}
+eval nop {global:nodes[0].children[0].children[0].children[1].tagName|assert equals string b}
+eval nop {global:nodes[0].children[0].children[0].children[1].children[0].text|assert equals string bold}
+eval nop {global:nodes[0].children[0].children[0].children[2].text|assert equals string after}
+eval nop {global:nodes[0].children[0].children[1].children|length|assert equals int 0}
+eval nop {global:nodes[0].children[0].children[2].attributes.title|typeAsString|assert equals string value:string:0}
+assert $(eq({global:destroyed}, 0))
+
+##########################################
+# Test 2: Multiple roots and leading/trailing text are not discarded
+set fragment first<span/>last<br/>end
+assign global:fragmentNodes = {global:fragment|rml toJson}
+eval nop {global:fragmentNodes|length|assert equals int 5}
+eval nop {global:fragmentNodes[0].text|assert equals string first}
+eval nop {global:fragmentNodes[1].tagName|assert equals string span}
+eval nop {global:fragmentNodes[2].text|assert equals string last}
+eval nop {global:fragmentNodes[3].tagName|assert equals string br}
+eval nop {global:fragmentNodes[4].text|assert equals string end}
+
+##########################################
+# Test 3: Empty strings, XML declarations, and comments
+assign global:empty =
+eval nop {global:empty|rml toJson|length|assert equals int 0}
+assign global:document = {./Resources/Rml/Tests/transformations.json:document}
+assign global:documentNodes = {global:document|rml toJson}
+eval nop {global:documentNodes|length|assert equals int 1}
+eval nop {global:documentNodes[0].children|length|assert equals int 1}
+eval nop {global:documentNodes[0].children[0].tagName|assert equals string body}
+
+##########################################
+# Test 4: Parsing retains directives and expression templates without evaluating them
+set label notEvaluated
+assign global:template = {./Resources/Rml/Tests/transformations.json:template}
+assign global:templateNodes = {global:template|rml toJson}
+eval nop {global:templateNodes[0].attributes.data-eval|assert equals string true}
+assign global:comparison.actual = {global:templateNodes[0].children[0].text}
+assign global:comparison.expected = {./Resources/Rml/Tests/transformations.json:templateText}
+eval nop {global:comparison|strCompare members actual expected|assert true}
+assign global:comparison.expected = {global:templateNodes|serialize}
+assign global:comparison.actual = {global:templateNodes|rml toRml|rml toJson|serialize}
+eval nop {global:comparison|strCompare members actual expected|assert true}
+
+exit

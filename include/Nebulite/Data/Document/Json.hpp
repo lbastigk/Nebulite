@@ -23,8 +23,9 @@
 
 // Nebulite
 #include "Nebulite/Data/Document/JsonCache.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/RjDirectAccess.hpp"
+#include "Nebulite/Data/Document/SimpleValue.hpp"
 #include "Nebulite/Data/Document/SimpleValueError.hpp"
 
 //------------------------------------------
@@ -261,7 +262,7 @@ public:
      * @param key The key of the value to retrieve.
      * @return The variant value associated with the key, or an error if the retrieval failed.
      */
-    std::expected<RjDirectAccess::SimpleValue, SimpleValueRetrievalError> getVariant(std::string_view key) const ;
+    std::expected<SimpleValue, SimpleValueRetrievalError> getVariant(std::string_view key) const ;
 
     /**
      * @brief Gets a sub-document from the JSON document.
@@ -274,6 +275,19 @@ public:
      * @return The sub-document associated with the key, or an empty JSON object if the key does not exist.
      */
     Json getSubDoc(std::string_view key) const ;
+
+    /**
+     * @brief Returns owning metadata for the tree rooted at a JSON key.
+     * @details Flushes cached values before traversing. The selected subtree is
+     *          the depth-zero root, and paths are relative JSON Pointers.
+     * @param key The subtree key, optionally followed by transformations; empty selects the document root.
+     * @return Parent-first, depth-first nodes with sorted object members.
+     * @throws std::out_of_range if the key does not exist.
+     * @throws std::runtime_error if a transformation fails.
+     * @throws std::bad_alloc if allocating the result fails.
+     * @throws std::length_error if a string or container exceeds its maximum size.
+     */
+    [[nodiscard]] std::vector<JsonMetadata::FlatTreeNode> flattenTree(std::string_view key = "") const;
 
     /**
      * @brief Gets a complex value from the JSON document.
@@ -316,7 +330,7 @@ public:
      * @param key The key of the value to set.
      * @param val The variant value to set.
      */
-    void setVariant(std::string_view key, RjDirectAccess::SimpleValue const& val);
+    void setVariant(std::string_view key, SimpleValue const& val);
 
     /**
      * @brief Sets a complex value in the JSON document.
@@ -358,12 +372,14 @@ public:
      * @brief Replaces the value at a key with an array containing the supplied range.
      * @details Optional std::pair{"name", &T::member} mappings select fields of
      *          struct elements using literal JSON member names.
+     *          Use std::tuple{"name", &T::member, converter} to transform a field
+     *          into a supported value. Enum fields require a non-enum conversion.
      * @note Member mappings are the manual approach until C++26 static reflection
      *       is used in this codebase.
      * @tparam R The type of the range to insert.
      * @param key The key of the array to replace.
      * @param values The values to insert into the new array.
-     * @param members Optional name/data-member-pointer pairs selecting object fields.
+     * @param members Name/member-pointer pairs or name/member-pointer/converter tuples.
      */
     template <std::ranges::viewable_range R, typename... Members>
     requires std::ranges::input_range<R const> && (RjDirectAccess::ArrayMemberMapping<std::ranges::range_reference_t<R const>, Members> && ...)
@@ -416,7 +432,7 @@ public:
      * @param key The key to check.
      * @return The type of the key.
      */
-    KeyType memberType(std::string_view key) const ;
+    JsonMetadata::KeyType memberType(std::string_view key) const ;
 
     /**
      * @brief Checks the type of the key in the JSON document and returns it as a string.
@@ -523,7 +539,7 @@ public:
      * @param key The key of the value to retrieve
      * @return The value, or a SimpleValueRetrievalError if retrieval failed (e.g. key doesn't exist, type not supported, etc.)
      */
-    std::expected<RjDirectAccess::SimpleValue, SimpleValueRetrievalError> getSimpleValueFromDocument(std::string_view key) const ;
+    std::expected<SimpleValue, SimpleValueRetrievalError> getSimpleValueFromDocument(std::string_view key) const ;
 };
 } // namespace Nebulite::Data
 #include "Nebulite/Data/Document/Json.tpp" // NOLINT(misc-include-cleaner)

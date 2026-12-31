@@ -14,6 +14,11 @@ class ScopedKeyView;
 namespace Nebulite::Graphics::DearImGui::Json {
 /**
  * @brief Renders a JSON tree node in an ImGui window.
+ * @note JsonScope::flattenTree could provide an owning snapshot with shared
+ *       sorting, JSON Pointer paths, and fewer per-node document queries.
+ *       It is not used here because rebuilding the snapshot on each render would
+ *       traverse and copy the entire subtree, including collapsed branches.
+ *       This renderer descends only into expanded containers.
  * @param s The JSON scope to render.
  * @param root The root key for the JSON node.
  */

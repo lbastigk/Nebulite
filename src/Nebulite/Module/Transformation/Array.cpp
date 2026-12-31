@@ -13,8 +13,8 @@
 #include <vector>
 
 // Nebulite
+#include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
-#include "Nebulite/Data/Document/KeyType.hpp"
 #include "Nebulite/Module/Transformation/Array.hpp"
 #include "Nebulite/Utility/Args/SegmentedStringView.hpp"
 #include "Nebulite/Utility/Convert/Cast.hpp"
@@ -57,7 +57,7 @@ bool Array::at(Utility::Args::SegmentedStringView const& args, Data::JsonScope& 
     if (args.size() != 2) {
         return false;
     }
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         return false;
     }
     auto const index = args.tryGetAs<std::size_t>(1);
@@ -70,7 +70,7 @@ bool Array::at(Utility::Args::SegmentedStringView const& args, Data::JsonScope& 
 }
 
 bool Array::first(Data::JsonScope& jsonDoc) {
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         return false;
     }
     if (jsonDoc.memberSize(rootKey) == 0) {
@@ -82,7 +82,7 @@ bool Array::first(Data::JsonScope& jsonDoc) {
 }
 
 bool Array::last(Data::JsonScope& jsonDoc) {
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         return false;
     }
     auto const arraySize = jsonDoc.memberSize(rootKey);
@@ -105,7 +105,7 @@ bool Array::subspan(Utility::Args::SegmentedStringView const& args, Data::JsonSc
     if (args.size() < 2 || args.size() > 3) {
         return false;
     }
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         return false;
     }
     auto const startIndex = args.tryGetAs<std::size_t>(1);
@@ -192,7 +192,7 @@ bool Array::tail(Utility::Args::SegmentedStringView const& args, Data::JsonScope
 namespace {
 
 bool recombineElements(Data::JsonScope& jsonDoc, std::string_view const delimiter) {
-    if (jsonDoc.memberType(Array::rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(Array::rootKey) != Data::JsonMetadata::KeyType::array) {
         return false;
     }
 
@@ -231,7 +231,7 @@ bool Array::dedupe(Data::JsonScope& jsonDoc){
     // TODO: Add an array filter option to Data::Json which uses the underlying rapidjson structure directly,
     //       so we don't have to serialize->deserialize values.
 
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         return false;
     }
     std::vector<std::string> seenValues;
@@ -274,17 +274,17 @@ namespace {
  */
 bool insertIntoArray(Data::Json& tmp, std::size_t& index, Data::JsonScope const& jsonDoc, Data::ScopedKeyView const& key, Data::ScopedKeyView const& root) {
     switch (jsonDoc.memberType(key)) {
-    case Data::KeyType::array:
+    case Data::JsonMetadata::KeyType::array:
         for (auto const subKey : jsonDoc.arrayKeys(key)) {
             if (!insertIntoArray(tmp, index, jsonDoc, subKey.view(), root)) {
                 return false;
             }
         }
         break;
-    case Data::KeyType::object:
+    case Data::JsonMetadata::KeyType::object:
         tmp.setSubDoc(root.addIndex(index++).toString(), jsonDoc.getSubDoc(key));
         break;
-    case Data::KeyType::value: {
+    case Data::JsonMetadata::KeyType::value: {
         auto const variant = jsonDoc.getVariant(key);
         if (!variant.has_value()) {
             return false;
@@ -292,7 +292,7 @@ bool insertIntoArray(Data::Json& tmp, std::size_t& index, Data::JsonScope const&
         tmp.setVariant(root.addIndex(index++).toString(), variant.value());
         break;
     }
-    case Data::KeyType::null:
+    case Data::JsonMetadata::KeyType::null:
         return false;
     default:
         std::unreachable();
@@ -308,13 +308,13 @@ bool insertIntoArray(Data::Json& tmp, std::size_t& index, Data::JsonScope const&
 }
 
 [[maybe_unused]] bool allArraysEqualInSize(Data::JsonScope const& jsonDoc, Data::ScopedKeyView const& rootKey, std::size_t const expectedSize) {
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) {
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) {
         return false;
     }
     return std::ranges::all_of(
         jsonDoc.arrayKeys(rootKey),
         [&](Data::ScopedKey const& key) {
-            return jsonDoc.memberType(key) == Data::KeyType::array && jsonDoc.memberSize(key) == expectedSize;
+            return jsonDoc.memberType(key) == Data::JsonMetadata::KeyType::array && jsonDoc.memberSize(key) == expectedSize;
         }
     );
 }
@@ -350,7 +350,7 @@ bool Array::batch(Utility::Args::SegmentedStringView const& args, Data::JsonScop
     auto const size = Utility::Convert::Cast::String::to<std::size_t>(args.at(1));
     if (!size.has_value()) return false;
     if (size.value() == 0) return false;
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) return false;
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) return false;
     auto const arraySize = jsonDoc.memberSize(rootKey);
 
     // Edge case: do not modify empty arrays
@@ -399,7 +399,7 @@ bool Array::stride(Utility::Args::SegmentedStringView const& args, Data::JsonSco
     auto const size = Utility::Convert::Cast::String::to<std::size_t>(args.at(1));
     if (!size.has_value()) return false;
     if (size.value() == 0) return false;
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) return false;
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) return false;
     Data::JsonScope tmp;
     tmp.setEmptyArray(rootKey);
     for (auto const [index, key] : jsonDoc.arrayKeys(rootKey) | std::views::stride(size.value()) | Utility::Ranges::enumerate) {
@@ -414,7 +414,7 @@ bool Array::slide(Utility::Args::SegmentedStringView const& args, Data::JsonScop
     auto const size = Utility::Convert::Cast::String::to<std::size_t>(args.at(1));
     if (!size.has_value()) return false;
     if (size.value() == 0) return false;
-    if (jsonDoc.memberType(rootKey) != Data::KeyType::array) return false;
+    if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::array) return false;
     Data::JsonScope tmp;
     tmp.setEmptyArray(rootKey);
     for (auto const [index, keys] : jsonDoc.arrayKeys(rootKey) | std::views::slide(size.value()) | Utility::Ranges::enumerate) {

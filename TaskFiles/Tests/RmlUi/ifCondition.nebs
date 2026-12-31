@@ -1,0 +1,20 @@
+# `if` shows and hides elements as its expression changes
+set-fps 1000
+assign global:showDataIf = 1
+assign global:initiallyHidden = 0
+assign global:showIf = 0
+rmlui document load conditions ./Resources/Rml/Tests/conditions.rml
+wait 30
+rmlui debug element inspect --document conditions --id if --result conditional
+assert $(eq({global:conditional.visible}, 0))
+
+assign global:showIf = 1
+wait 30
+rmlui debug element inspect --document conditions --id if --result conditional
+assert $(eq({global:conditional.visible}, 1))
+
+assign global:showIf = 0
+wait 30
+rmlui debug element inspect --document conditions --id if --result conditional
+assert $(eq({global:conditional.visible}, 0))
+exit

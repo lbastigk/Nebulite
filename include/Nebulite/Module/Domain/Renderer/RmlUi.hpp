@@ -51,6 +51,15 @@ public:
     static auto constexpr removeDocumentDesc = "Removes a loaded RmlUI document from the renderer's context by its name.\n"
         "Usage: rmlui document remove <name>\n";
 
+    [[nodiscard]] Constants::Event inspectElement(Utility::Args::SegmentedStringView const& args, Interaction::Context const& ctx, Interaction::ContextScope& ctxScope) const ;
+    static auto constexpr inspectElementName = "rmlui debug element inspect";
+    static auto constexpr inspectElementDesc = "Writes a snapshot of an element in an owned document to a key in self.\n"
+        "Fields: exists, tagName, innerRml, visible, selfVisible, display, inlineDisplay (only if set).\n"
+        "With --attribute: attributeExists, attributeValue (only if present, as a string).\n"
+        "Missing elements only write exists: false. Previous result fields are cleared.\n"
+        "Inspection does not update RmlUi. Wait a frame after changing state.\n"
+        "Usage: rmlui debug element inspect --document <name> --id <element-id> --result <key> [--attribute <name>]\n";
+
     //------------------------------------------
     // Categories
 
@@ -59,6 +68,12 @@ public:
 
     static auto constexpr uiDocumentName = "rmlui document";
     static auto constexpr uiDocumentDesc = "Functions for managing RmlUI documents.";
+
+    static auto constexpr uiDebugName = "rmlui debug";
+    static auto constexpr uiDebugDesc = "Functions for debugging RmlUI.";
+
+    static auto constexpr uiDebugElementName = "rmlui debug element";
+    static auto constexpr uiDebugElementDesc = "Functions for debugging RmlUI elements.";
 
     //------------------------------------------
     // Setup
