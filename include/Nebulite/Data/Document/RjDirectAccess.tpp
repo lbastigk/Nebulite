@@ -126,11 +126,7 @@ rapidjson::Value makeArrayValue(T const& value, rapidjson::Document::AllocatorTy
         convertToJsonValue(value, jsonValue, allocator);
     }
     else if constexpr (std::is_same_v<ValueT, std::string> || std::is_same_v<ValueT, std::string_view>) {
-        jsonValue.SetString(
-            value.data(),
-            static_cast<rapidjson::SizeType>(value.size()),
-            allocator
-        );
+        jsonValue = makeOwningString(value, allocator);
     }
     else if constexpr (std::is_same_v<ValueT, bool>) {
         jsonValue.SetBool(value);
@@ -194,8 +190,7 @@ void insertArray(rapidjson::Value* val, R const& values, rapidjson::Document::Al
                 if (name.size() > std::numeric_limits<rapidjson::SizeType>::max()) {
                     throw std::length_error("Member name exceeds RapidJSON's maximum string size");
                 }
-                rapidjson::Value memberName;
-                memberName.SetString(name.data(), static_cast<rapidjson::SizeType>(name.size()), allocator);
+                auto memberName = makeOwningString(name, allocator);
                 if constexpr (std::tuple_size_v<std::remove_cvref_t<decltype(mapping)>> == 3) {
                     jsonValue.AddMember(
                         memberName,
@@ -290,11 +285,7 @@ template <> inline void convertToJsonValue<rapidjson::Document*>(rapidjson::Docu
 // Non-trivially copyable types
 
 template <> inline void convertToJsonValue<std::string>(std::string const& data, rapidjson::Value& jsonValue, rapidjson::Document::AllocatorType& allocator) {
-    jsonValue.SetString(
-        data.c_str(),
-        static_cast<rapidjson::SizeType>(data.length()),
-        allocator
-    );
+    jsonValue = makeOwningString(data, allocator);
 }
 
 template <> inline void convertToJsonValue<rapidjson::Document>(rapidjson::Document const& data, rapidjson::Value& jsonValue, rapidjson::Document::AllocatorType& allocator) {
@@ -386,7 +377,7 @@ template <> inline void convertFromJsonValue(rapidjson::Value const& jsonValue, 
     if (jsonValue.IsBool()) {
         result = jsonValue.GetBool() ? "true" : "false";
     } else if (jsonValue.IsString()) {
-        result = std::string(jsonValue.GetString());
+        result = stringView(jsonValue);
     } else if (jsonValue.IsInt()) {
         result = std::to_string(jsonValue.GetInt());
     } else if (jsonValue.IsUint()) {

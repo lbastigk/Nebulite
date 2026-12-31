@@ -137,6 +137,35 @@ Constants::Event Json::jsonStructArray() {
     return Constants::Event::success;
 }
 
+Constants::Event Json::stringConversion() const {
+    using namespace Data::RjDirectAccess;
+    rapidjson::Document raw(rapidjson::kObjectType);
+    std::string const expected("a\0b", 3);
+    std::string source = expected;
+    auto value = makeOwningString(source, raw.GetAllocator());
+    source.assign("changed");
+    std::string converted;
+    convertFromJsonValue(value, converted, std::string{});
+    auto const simple = getSimpleValue(&value);
+    if (stringView(value) != expected || converted != expected
+        || !simple || std::get<std::string>(*simple) != expected
+    ) {
+        domain.capture.error.println("JSON string helpers did not preserve ownership or embedded NUL bytes");
+        return Constants::Event::error;
+    }
+    raw.AddMember(makeOwningString(expected, raw.GetAllocator()), value, raw.GetAllocator());
+    auto const keys = listAvailableMembers(raw);
+    auto const sorted = sortRecursive(raw, raw.GetAllocator());
+    if (keys != std::vector{expected}
+        || stringView(sorted.MemberBegin()->name) != expected
+        || stringView(sorted.MemberBegin()->value) != expected
+    ) {
+        domain.capture.error.println("JSON member listing or sorting truncated embedded NUL bytes");
+        return Constants::Event::error;
+    }
+    return Constants::Event::success;
+}
+
 Constants::Event Json::keyCombination(Utility::Args::SegmentedStringView const& args) const {
     if (args.size() < 3) {
         return Constants::StandardCapture::Warning::Functional::tooFewArgs(domain.capture);

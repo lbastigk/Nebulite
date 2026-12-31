@@ -305,6 +305,7 @@ void appendArray(rapidjson::Value* destination, rapidjson::Value* source, rapidj
 
 /**
  * @brief Converts a rapidjson value to a given type.
+ * @details Conversion of JSON strings to std::string preserves embedded NUL bytes.
  * @tparam T The type to convert to.
  * @param jsonValue The rapidjson value to convert.
  * @param result The variable to store the result of.
@@ -533,7 +534,7 @@ bool isValidKey(std::string_view key);
  * @brief Lists all available keys in a rapidjson object.
  * @param val The rapidjson object to list keys from.
  * @return A vector of strings containing all available keys.
- *         - For objects, returns member names.
+ *         - For objects, returns member names, preserving embedded NUL bytes.
  *         - For arrays, returns indices in bracket notation (e.g., "[0]", "[1]", ...).
  *         - For any other type, returns an empty vector.
  * @throws std::bad_alloc if allocating the result fails.

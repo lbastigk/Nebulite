@@ -45,7 +45,7 @@ std::optional<SimpleValue> getSimpleValue(rapidjson::Value const* val) {
     if (val->IsUint())   return val->GetUint();
     if (val->IsUint64()) return val->GetUint64();
     if (val->IsDouble()) return val->GetDouble();
-    if (val->IsString()) return std::string(val->GetString(), val->GetStringLength());
+    if (val->IsString()) return std::string(stringView(*val));
     if (val->IsBool())   return val->GetBool();
     // Convert directly unsupported types to double or float if possible
     if (val->IsLosslessDouble()) return val->GetDouble();
@@ -159,7 +159,7 @@ TreeTraversalFrame makeTreeFrame(rapidjson::Value const& value, std::size_t cons
             | std::views::transform([]([[clang::lifetimebound]] auto const& member) { return &member; })
             | std::ranges::to<std::vector>();
         std::ranges::sort(frame.members, Utility::Sort::caseSensitiveLess, [](auto const* member) {
-            return std::string_view(member->name.GetString(), member->name.GetStringLength());
+            return stringView(member->name);
         });
     }
     return frame;
@@ -183,7 +183,7 @@ rapidjson::Value const* nextTreeChild(TreeTraversalFrame& frame, std::string& ke
     }
     auto const* member = frame.members[frame.nextChild];
     ++frame.nextChild;
-    key.assign(member->name.GetString(), member->name.GetStringLength());
+    key.assign(stringView(member->name));
     return &member->value;
 }
 
@@ -435,8 +435,7 @@ rapidjson::Value* ensurePathIntoObject(std::string_view const member, [[clang::l
         return &it->value;
     }
 
-    rapidjson::Value key;
-    key.SetString(member.data(), static_cast<unsigned int>(member.size()), allocator);
+    auto key = makeOwningString(member, allocator);
     current->AddMember(
         key,
         rapidjson::Value(rapidjson::kObjectType),
@@ -594,7 +593,7 @@ rapidjson::Value sortRecursive(rapidjson::Value const& value, rapidjson::Documen
         // Sort object keys
         std::vector<std::pair<std::string, rapidjson::Value const*>> members;
         for (auto itr = value.MemberBegin(); itr != value.MemberEnd(); ++itr) {
-            members.emplace_back(std::string(itr->name.GetString(), itr->name.GetStringLength()), &itr->value);
+            members.emplace_back(stringView(itr->name), &itr->value);
         }
         std::ranges::sort(
             members,
@@ -605,7 +604,7 @@ rapidjson::Value sortRecursive(rapidjson::Value const& value, rapidjson::Documen
         );
         rapidjson::Value sortedObj(rapidjson::kObjectType);
         for (auto const& [key, unsortedValue] : members) {
-            rapidjson::Value name(key.data(), static_cast<rapidjson::SizeType>(key.size()), allocator);
+            auto name = makeOwningString(key, allocator);
             rapidjson::Value sortedVal = sortRecursive(*unsortedValue, allocator);
             sortedObj.AddMember(name, sortedVal, allocator);
         }
@@ -726,7 +725,7 @@ std::vector<std::string> listAvailableMembers(rapidjson::Value const& val){
     else if (val.IsObject()) {
         // Generate a list of object member keys
         for (auto itr = val.MemberBegin(); itr != val.MemberEnd(); ++itr) {
-            keys.emplace_back(itr->name.GetString());
+            keys.emplace_back(stringView(itr->name));
         }
 
         // Sort keys alphabetically
