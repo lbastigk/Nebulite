@@ -37,6 +37,19 @@ Rather, it reflects commonly used names within its documentation and shall be us
 ## A
 
 -----------------
+### ArgumentView
+`Utility::Args::ArgumentView` is a non-owning range returned by `SegmentedStringView::getNamedArgument`, containing zero, one or multiple
+argument values. A `--name` token selects the name for following values; bare `--` selects anonymous
+values, as does the absence of a preceding name. Repeated groups with the selected name are combined
+in input order. The command token must be excluded before selecting anonymous values.
+
+`recombine()` joins values with spaces into an owning string without restoring quotes.
+`single()` returns a value only when exactly one token matches.
+The source token storage and strings must outlive the view and its iterators.
+
+See also: [FuncTree](#functree)
+
+-----------------
 ## B
 
 -----------------
