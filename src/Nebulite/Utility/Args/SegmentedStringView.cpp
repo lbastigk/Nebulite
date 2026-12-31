@@ -420,7 +420,8 @@ bool SegmentedStringView::beginsWith(char const c) const {
     if (empty()) {
         return false;
     }
-    return front().starts_with(c);
+    auto const first = front();
+    return first.empty() ? c == ' ' && size() > 1 : first.starts_with(c);
 }
 
 bool SegmentedStringView::beginsWith(std::string_view const other) const {
@@ -441,7 +442,8 @@ bool SegmentedStringView::endsWith(char const c) const {
     if (empty()) {
         return false;
     }
-    return back().ends_with(c);
+    auto const last = back();
+    return last.empty() ? c == ' ' && size() > 1 : last.ends_with(c);
 }
 
 bool SegmentedStringView::endsWith(std::string_view const other) const {

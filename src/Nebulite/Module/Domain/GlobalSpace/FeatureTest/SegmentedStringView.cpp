@@ -115,6 +115,10 @@ std::array constexpr containsValues = {
 
 void checkCharacterAdvancement(Utility::Args::SegmentedStringView const& view) {
     auto const text = view.recombine();
+    for (char const c : std::array{' ', 'a', 'b', '\0'}) {
+        Utility::Testing::assume(view.beginsWith(c) == text.starts_with(c), "Character prefix did not match recombined text");
+        Utility::Testing::assume(view.endsWith(c) == text.ends_with(c), "Character suffix did not match recombined text");
+    }
     auto const length = text.size();
     auto start = Utility::Args::SpanIterator{view.begin(), view.end()};
     for (std::size_t offset = 0; offset <= length; ++offset) {
@@ -151,12 +155,21 @@ Constants::Event SegmentedStringView::segmentedStringViewCompare() const {
         checkCharacterAdvancement(Utility::Args::SegmentedStringView(boundaryTokens.data(), boundaryTokens.size()));
         std::array<std::string_view, 1> constexpr emptyToken{""};
         checkCharacterAdvancement(Utility::Args::SegmentedStringView(emptyToken.data(), emptyToken.size()));
+        std::array<std::string_view, 2> constexpr leadingEmpty{"", "abc"};
+        checkCharacterAdvancement(Utility::Args::SegmentedStringView(leadingEmpty.data(), leadingEmpty.size()));
+        std::array<std::string_view, 2> constexpr trailingEmpty{"abc", ""};
+        checkCharacterAdvancement(Utility::Args::SegmentedStringView(trailingEmpty.data(), trailingEmpty.size()));
+        std::array<std::string_view, 2> constexpr emptyTokens{"", ""};
+        checkCharacterAdvancement(Utility::Args::SegmentedStringView(emptyTokens.data(), emptyTokens.size()));
         checkCharacterAdvancement(Utility::Args::SegmentedStringView{});
         std::array<std::string_view, 10> constexpr namedTokens{
             "--selected", "", "abc", "--other", "ignored", "--selected", "", "", "def ghi", "",
         };
         auto const named = Utility::Args::SegmentedStringView(namedTokens.data(), namedTokens.size()).getNamedArgument<"--selected">();
         checkCharacterAdvancement(named);
+        checkCharacterAdvancement(named.subspan(0, 1));
+        checkCharacterAdvancement(named.subspan(0, 2));
+        checkCharacterAdvancement(named.subspan(named.size() - 2, 2));
         checkCharacterAdvancement(named.subspan(1, 3));
 
         // Use test data
