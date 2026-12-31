@@ -5,6 +5,7 @@
 #include <array>
 #include <bit>
 #include <cmath>
+#include <cstddef>
 #include <cstdint> // NOLINT
 #include <limits>
 #include <optional>
@@ -25,6 +26,7 @@
 #include "Nebulite/Constants/StandardCapture.hpp"
 #include "Nebulite/Core/GlobalSpace.hpp"
 #include "Nebulite/Data/Document/Json.hpp"
+#include "Nebulite/Data/Document/JsonCache.hpp"
 #include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
 #include "Nebulite/Data/Document/PathHasher.hpp"
@@ -169,7 +171,7 @@ void testSignatureFallback() {
         throw std::logic_error("Signature filtering prevented synchronization of a non-decimal array index alias");
     }
 
-    Data::Json invalid;
+    Data::Json const invalid;
     auto* const missing = invalid.getStableDoublePointer("other[bad].leaf");
     if (invalid.memberType("other[bad].leaf") != Data::JsonMetadata::KeyType::null) {
         throw std::logic_error("Signature construction changed malformed-path read behavior");
@@ -178,37 +180,135 @@ void testSignatureFallback() {
     for (std::string_view const key : {"items[0]", "other[bad].leaf"}) {
         try {
             (void)invalid.getSubDoc(key);
-        }
-        catch (std::runtime_error const& error) {
-            if (std::string_view(error.what()).starts_with("Failed to flush key to document: ")) continue;
+        } catch (std::runtime_error const& error) {
+            if (std::string_view(error.what()).starts_with("Failed to flush key to document: ")) {
+                continue;
+            }
             throw;
         }
         throw std::logic_error("Signature filtering hid a flush failure or narrowed an array-terminal parent scope");
+    }
+}
+
+void testRelatedViews() {
+    Data::JsonCache cache;
+    auto const insert = [&](std::string_view const key) {
+        cache.insert(key, [](Data::CacheEntry& entry) { entry.setValueClean(1.0); });
+    };
+    auto const related = [](Data::JsonCache const& target, std::string_view const parent) {
+        (void)target.relatedIndices(parent);
+        (void)target.relatedIndices(parent);
+        auto const indices = target.relatedIndices(parent);
+        if (!indices) {
+            throw std::logic_error("Repeated subtree requests did not admit a related view");
+        }
+        return indices.value();
+    };
+    insert("branch");
+    insert("branch.value");
+    insert("branchExtra.value");
+    insert("branch[0]");
+    if (cache.relatedIndices("branch")) {
+        throw std::logic_error("A cold subtree request eagerly built a related view");
+    }
+    if (cache.relatedIndices("branch")) {
+        throw std::logic_error("The second subtree request eagerly built a related view");
+    }
+    auto const admitted = cache.relatedIndices("branch");
+    if (!admitted) {
+        throw std::logic_error("The third subtree request did not admit a related view");
+    }
+    auto const initial = admitted.value();
+    if (initial.size() != 2 || cache.entryAt(initial[0]).first != "branch.value" || cache.entryAt(initial[1]).first != "branch[0]") {
+        throw std::logic_error("Related views confused exact parents, member boundaries, or arrays");
+    }
+    for (std::size_t i = 0; i < 512; ++i) {
+        insert("other.value" + std::to_string(i));
+    }
+    insert("branch.appended");
+    cache.deleteEntry("branch.value");
+    if (related(cache, "branch").size() != 3) {
+        throw std::logic_error("Related view lost appended or deleted entries after vector growth");
+    }
+    for (std::size_t i = 0; i < 80; ++i) {
+        std::string const parent = "unused" + std::to_string(i);
+        (void)cache.relatedIndices(parent);
+        (void)cache.relatedIndices(parent);
+    }
+    if (!cache.relatedIndices("branch")) {
+        throw std::logic_error("Cold subtree requests evicted a hot related view");
+    }
+    for (std::size_t i = 0; i < 80; ++i) {
+        (void)related(cache, "warmUnused" + std::to_string(i));
+    }
+    if (related(cache, "branch").size() != 3) {
+        throw std::logic_error("Related view eviction lost subtree membership");
+    }
+    Data::JsonCache moved(std::move(cache));
+    if (related(moved, "branch").size() != 3) {
+        throw std::logic_error("Moving a cache invalidated related indices");
+    }
+    moved.clear();
+    moved.insert("branch.rebuilt", [](Data::CacheEntry& entry) { entry.setValueClean(2.0); });
+    if (related(moved, "branch").size() != 1 || moved.entryAt(0).first != "branch.rebuilt") {
+        throw std::logic_error("Clearing a cache retained stale related indices");
+    }
+
+    Data::Json json;
+    for (std::size_t i = 0; i < 256; ++i) {
+        json.set("other.value" + std::to_string(i), 0.0);
+    }
+    json.set("branch.value", 1.0);
+    for (std::size_t i = 0; i < 3; ++i) {
+        (void)json.memberType("branch.value");
+    }
+    json.set("branch.appended", 2.0);
+    auto* const appended = json.getStableDoublePointer("branch.appended");
+    *appended = 3.0;
+    if (json.getSubDoc("branch.appended").get<double>("") != 3.0) {
+        throw std::logic_error("A warmed flush view missed a newly appended pointer write");
+    }
+    Data::Json replacement;
+    replacement.deserialize(R"({"value":4})");
+    json.setSubDoc("branch", replacement);
+    *appended = 5.0;
+    Data::Json const movedJson(std::move(json));
+    if (movedJson.getSubDoc("branch.appended").get<double>("") != 5.0) {
+        throw std::logic_error("A warmed flush view lost a resurrected deleted entry after moving");
+    }
+
+    Data::Json copy;
+    copy.setSubDoc("copiedValue", movedJson, "branch.appended");
+    if (copy.get<double>("copiedValue") != 5.0) {
+        throw std::logic_error("Copying a warmed source subtree lost its value");
+    }
+    copy.setSubDoc("duplicate", copy, "copiedValue");
+    if (copy.get<double>("duplicate") != 5.0) {
+        throw std::logic_error("Self-copying a subtree lost its value");
     }
 }
 } // namespace
 
 Constants::Event Json::pathHashing() {
     using Data::PathHasher;
-    std::array<std::pair<std::string_view, std::string_view>, 8> constexpr cases{{
-        {"", ""},
-        {"obj.array[0].element.sub", "oj3ay500~et7sb3"},
-        {"a", "aa1"},
-        {"[61][62][3843][3844]", "0Z~10~ZZ~00~"},
-        {"[00062]", "10~"},
-        {"[18446744073709551616]", "yg~"},
-        {"~", "~~1"},
-        {".a..b.", "aa1bb1"},
-    }};
+    std::array<std::pair<std::string_view, std::string_view>, 8> constexpr cases{
+        {
+            {"", ""},
+            {"obj.array[0].element.sub", "oj3ay500~et7sb3"},
+            {"a", "aa1"},
+            {"[61][62][3843][3844]", "0Z~10~ZZ~00~"},
+            {"[00062]", "10~"},
+            {"[18446744073709551616]", "yg~"},
+            {"~", "~~1"},
+            {".a..b.", "aa1bb1"},
+        },
+    };
     for (auto const& [path, expected] : cases) {
         if (PathHasher::hash(path) != expected || PathHasher::tryHash(path) != expected) {
             throw std::logic_error("Incorrect path signature for: " + std::string(path));
         }
     }
-    if (PathHasher::hash(std::string(62, 'a')) != "aa0"
-        || PathHasher::hash(std::string(63, 'a')) != "aa1"
-        || PathHasher::hash(std::string_view("a\0b", 3)) != "ab3"
-        || PathHasher::hash("apple") != PathHasher::hash("angle")) {
+    if (PathHasher::hash(std::string(62, 'a')) != "aa0" || PathHasher::hash(std::string(63, 'a')) != "aa1" || PathHasher::hash(std::string_view("a\0b", 3)) != "ab3" || PathHasher::hash("apple") != PathHasher::hash("angle")) {
         throw std::logic_error("Path signatures did not preserve byte lengths, modulo encoding, or expected collisions");
     }
 
@@ -218,8 +318,7 @@ Constants::Event Json::pathHashing() {
             throw std::logic_error("Path signature rejected a related parent");
         }
     }
-    if (child.starts_with(PathHasher::hash("obj.array[1]"))
-        || PathHasher::hash("00") == PathHasher::hash("[0]")) {
+    if (child.starts_with(PathHasher::hash("obj.array[1]")) || PathHasher::hash("00") == PathHasher::hash("[0]")) {
         throw std::logic_error("Path signature failed to distinguish array indices or node kinds");
     }
 
@@ -229,8 +328,7 @@ Constants::Event Json::pathHashing() {
         }
         try {
             (void)PathHasher::hash(path);
-        }
-        catch (std::invalid_argument const&) {
+        } catch (std::invalid_argument const&) {
             continue;
         }
         throw std::logic_error("PathHasher accepted an invalid array path: " + std::string(path));
@@ -239,6 +337,7 @@ Constants::Event Json::pathHashing() {
 }
 
 Constants::Event Json::cacheFlushing() {
+    testRelatedViews();
     testSignatureCollisions();
     testSignatureFallback();
     Data::Json json;
@@ -248,7 +347,9 @@ Constants::Event Json::cacheFlushing() {
     auto* const sibling = json.getStableDoublePointer("branchExtra.value");
     auto* const other = json.getStableDoublePointer("other.value");
     auto* const missing = json.getStableDoublePointer("branch.missing");
-    (void)json.getVariant("branch.items[1]");
+    if (!json.getVariant("branch.items[1]")) {
+        throw std::logic_error("Cache flushing fixture could not retrieve its array element");
+    }
     for (std::size_t i = 0; i < 1024; ++i) {
         (void)json.getStableDoublePointer("unused.value" + std::to_string(i));
     }
@@ -258,17 +359,14 @@ Constants::Event Json::cacheFlushing() {
     *sibling = 14;
     *other = 15;
     json.set("branch.items[1]", std::string("updated"));
-    auto branch = json.getSubDoc("branch.value").get<double>("");
-    auto items = json.getSubDoc("branch.items");
-    if (branch != 11 || items.get<double>("[0]") != 12 || items.get<std::string>("[1]") != "updated"
-        || json.memberType("branch.missing") != Data::JsonMetadata::KeyType::null) {
+    auto const branch = json.getSubDoc("branch.value").get<double>("");
+    auto const items = json.getSubDoc("branch.items");
+    if (branch != 11 || items.get<double>("[0]") != 12 || items.get<std::string>("[1]") != "updated" || json.memberType("branch.missing") != Data::JsonMetadata::KeyType::null) {
         throw std::logic_error("Partial flush lost pointer writes, dirty strings, or materialized an unchanged derived entry");
     }
     *missing = 16;
-    auto snapshot = json.getSubDoc("");
-    if (snapshot.get<double>("branchExtra.value") != 14 || snapshot.get<double>("other.value") != 15
-        || snapshot.get<double>("branch.missing") != 16
-        || value != json.getStableDoublePointer("branch.value")) {
+    auto const snapshot = json.getSubDoc("");
+    if (snapshot.get<double>("branchExtra.value") != 14 || snapshot.get<double>("other.value") != 15 || snapshot.get<double>("branch.missing") != 16 || value != json.getStableDoublePointer("branch.value")) {
         throw std::logic_error("Root flush lost sibling writes, derived pointer writes, or stable pointer identity");
     }
 
@@ -283,8 +381,7 @@ Constants::Event Json::cacheFlushing() {
     *value = std::bit_cast<double>(nanBits);
     auto const nan = json.getSubDoc("branch.value").get<double>("");
     auto const repeatedNan = json.getSubDoc("branch.value").get<double>("");
-    if (!nan || !repeatedNan || std::bit_cast<std::uint64_t>(*nan) != nanBits
-        || std::bit_cast<std::uint64_t>(*repeatedNan) != nanBits) {
+    if (!nan || !repeatedNan || std::bit_cast<std::uint64_t>(*nan) != nanBits || std::bit_cast<std::uint64_t>(*repeatedNan) != nanBits) {
         throw std::logic_error("Repeated flushing did not preserve NaN payload bits");
     }
 
@@ -298,7 +395,7 @@ Constants::Event Json::cacheFlushing() {
     if (json.getSubDoc("branch.items").get<double>("[0]") != 22) {
         throw std::logic_error("Flush did not resurrect a modified deleted entry");
     }
-    Data::Json moved(std::move(json));
+    Data::Json const moved(std::move(json));
     *value = 23;
     if (moved.getSubDoc("branch.value|add 1").get<double>("") != 24) {
         throw std::logic_error("Transformation did not flush a stable pointer write after moving the document");
