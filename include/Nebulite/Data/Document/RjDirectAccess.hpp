@@ -97,6 +97,9 @@ static auto constexpr complexImaginaryMember = "im";
  */
 static auto constexpr rapidjsonParseFlags = rapidjson::kParseCommentsFlag | rapidjson::kParseTrailingCommasFlag;
 
+//------------------------------------------
+// Converter
+
 /**
  * @brief Getting a simple value from a rapidjson value, using the right type stored in the document.
  * @param val Pointer to the rapidjson value to get the value from.
@@ -117,6 +120,22 @@ std::optional<SimpleValue> getSimpleValue(rapidjson::Value const* val);
  */
 template<typename RjValType>
 std::optional<SimpleValue> getSimpleValue(std::string_view key, RjValType& doc);
+
+/**
+ * @brief Creates a non-owning view of a JSON string, preserving its explicit length.
+ * @param value The JSON string whose storage must outlive the returned view.
+ * @pre value is a string.
+ * @return A view of the string's bytes.
+ */
+[[nodiscard]] std::string_view stringView(rapidjson::Value const& value);
+
+/**
+ * @brief Copies text into an owning JSON string using the supplied allocator.
+ * @param text The text to copy.
+ * @param allocator The allocator whose storage must outlive the returned value.
+ * @return A JSON string owning a copy of the text, preserving its explicit length.
+ */
+[[nodiscard]] rapidjson::Value makeOwningString(std::string_view text, rapidjson::Document::AllocatorType& allocator);
 
 //------------------------------------------
 // Getter, Setter

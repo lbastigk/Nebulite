@@ -40,6 +40,9 @@
 //------------------------------------------
 namespace Nebulite::Data::RjDirectAccess {
 
+//------------------------------------------
+// Converter
+
 template<typename RjValType>
 std::optional<SimpleValue> getSimpleValue(std::string_view key, RjValType& doc) {
     // The given RjValType should be a Document.

@@ -36,7 +36,7 @@
 namespace Nebulite::Data::RjDirectAccess {
 
 //------------------------------------------
-// Static Public Helper Functions
+// Converter
 
 std::optional<SimpleValue> getSimpleValue(rapidjson::Value const* val) {
     // Integers
@@ -52,6 +52,14 @@ std::optional<SimpleValue> getSimpleValue(rapidjson::Value const* val) {
     if (val->IsLosslessFloat())  return val->GetDouble();
     if (val->IsFloat())  return val->GetDouble();
     return  std::nullopt;
+}
+
+std::string_view stringView(rapidjson::Value const& value) {
+    return {value.GetString(), value.GetStringLength()};
+}
+
+rapidjson::Value makeOwningString(std::string_view const text, rapidjson::Document::AllocatorType& allocator) {
+    return {text.data(), static_cast<rapidjson::SizeType>(text.size()), allocator};
 }
 
 //------------------------------------------
