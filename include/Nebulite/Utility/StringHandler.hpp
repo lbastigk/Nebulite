@@ -89,6 +89,35 @@ std::string combineWithNewline(Args&&... args);
 bool containsAnyOf(std::string_view str, std::string_view chars);
 
 /**
+ * @brief Checks if a character is an ASCII letter, independent of locale.
+ * @param c The character to check.
+ * @return true for A-Z or a-z, false otherwise.
+ */
+bool isAlpha(unsigned char c);
+
+/**
+ * @brief Checks if a character is an ASCII byte.
+ * @param c The character to check.
+ * @return true if the byte's high bit is unset, false otherwise.
+ */
+bool isAscii(unsigned char c);
+
+/**
+ * @brief Checks if a character is a C0 control character (before ASCII space).
+ * @details Does not include DEL or non-ASCII bytes.
+ * @param c The character to check.
+ * @return true for C0 control characters, false otherwise.
+ */
+bool isC0Control(unsigned char c);
+
+/**
+ * @brief Checks if a character is an ASCII digit, independent of locale.
+ * @param c The character to check.
+ * @return true for 0-9, false otherwise.
+ */
+bool isNumber(unsigned char c);
+
+/**
  * @brief Checks if a string represents a valid number.
  * @param str The input string to check.
  * @return true if the string is a valid number, false otherwise.
@@ -131,6 +160,13 @@ void rStrip(std::string_view& str, char specialChar = ' ');
  * @param specialChar The special character to remove.
  */
 void strip(std::string_view& str, char specialChar = ' ');
+
+/**
+ * @brief Strips any characters from the given set from both ends of a string view.
+ * @param str The view to modify without copying its contents.
+ * @param chars The set of characters to remove.
+ */
+void strip(std::string_view& str, std::string_view chars);
 
 // [ARGS]
 

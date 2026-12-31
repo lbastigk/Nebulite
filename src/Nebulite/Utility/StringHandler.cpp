@@ -13,6 +13,9 @@
 #include <utility>
 #include <vector>
 
+// External
+#include <absl/strings/ascii.h>
+
 // Nebulite
 #include "Nebulite/Utility/Convert/Cast.hpp"
 #include "Nebulite/Utility/StringHandler.hpp"
@@ -60,6 +63,22 @@ bool containsAnyOf(std::string_view const str, std::string_view const chars) {
     });
 }
 
+bool isAlpha(unsigned char const c) {
+    return absl::ascii_isalpha(c);
+}
+
+bool isAscii(unsigned char const c) {
+    return absl::ascii_isascii(c);
+}
+
+bool isC0Control(unsigned char const c) {
+    return c < ' ';
+}
+
+bool isNumber(unsigned char const c) {
+    return absl::ascii_isdigit(c);
+}
+
 bool isNumber(std::string_view const str) {
     return Convert::Cast::String::to<double>(str).has_value();
 }
@@ -97,6 +116,13 @@ void rStrip(std::string_view& str, char const specialChar) {
 void strip(std::string_view& str, char const specialChar) {
     lStrip(str, specialChar);
     rStrip(str, specialChar);
+}
+
+void strip(std::string_view& str, std::string_view const chars) {
+    auto const start = str.find_first_not_of(chars);
+    str.remove_prefix(start == std::string_view::npos ? str.size() : start);
+    auto const end = str.find_last_not_of(chars);
+    str.remove_suffix(end == std::string_view::npos ? 0 : str.size() - end - 1);
 }
 
 // [ARGS]
