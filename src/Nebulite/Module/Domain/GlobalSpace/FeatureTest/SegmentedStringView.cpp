@@ -12,12 +12,12 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <vector>
 
 // Nebulite
 #include "Nebulite/Constants/Event.hpp"
 #include "Nebulite/Core/GlobalSpace.hpp"
 #include "Nebulite/Module/Domain/GlobalSpace/FeatureTest/SegmentedStringView.hpp"
-#include "Nebulite/Utility/Args/ArgumentView.hpp"
 #include "Nebulite/Utility/Args/SegmentedStringView.hpp"
 #include "Nebulite/Utility/StringHandler.hpp"
 #include "Nebulite/Utility/Testing.hpp"
@@ -235,11 +235,12 @@ Constants::Event SegmentedStringView::segmentedStringViewContains() const {
     }
 }
 
+// NOLINTNEXTLINE(readability-function-cognitive-complexity): Independent regression cases share their fixtures.
 Constants::Event SegmentedStringView::segmentedStringViewNamedArguments() const {
     using View = Utility::Args::SegmentedStringView;
-    static_assert(std::ranges::forward_range<Utility::Args::ArgumentView>);
-    static_assert(std::ranges::borrowed_range<Utility::Args::ArgumentView>);
-    static_assert(!std::ranges::sized_range<Utility::Args::ArgumentView>);
+    static_assert(std::ranges::forward_range<View>);
+    static_assert(std::ranges::borrowed_range<View>);
+    static_assert(!std::ranges::sized_range<View>);
     auto const check = [&](bool const condition, std::string_view const message) {
         if (!condition) {
             domain.capture.error.println("SegmentedStringView named arguments failed: ", message);
@@ -258,6 +259,41 @@ Constants::Event SegmentedStringView::segmentedStringViewNamedArguments() const 
         || !check(args.getNamedArgument<"--last">().empty(), "A trailing name has no values")
         || !check(args.getNamedArgument<"--missing">().empty(), "A missing name has no values")
         || !check(!args.getNamedArgument<"--missing">().single(), "A missing name has no single value")) {
+        return Constants::Event::error;
+    }
+
+    // All string and token operations use the selected values, not intervening name markers.
+    std::array<std::string_view, 2> constexpr expected{"a", "b"};
+    auto const expectedView = View(expected.data(), expected.size());
+    std::string characters;
+    first.forEachCharacter([&](char const c) { characters += c; });
+    if (!check(first == expectedView && first == "a b", "Selected views must compare like raw token views")
+        || !check(first[1] == "b" && first.at(0) == "a" && first.front() == "a" && first.back() == "b", "Indexing must address selected tokens")
+        || !check(first.characterCount() == 3 && characters == "a b", "Character operations must omit unselected tokens")
+        || !check(first.beginsWith("a ") && first.endsWith(" b") && first.contains("a b"), "String matching must use selected characters")
+        || !check(first.beginsWith(expectedView) && first.endsWith(expectedView) && first.contains(expectedView), "View matching must use selected characters")
+        || !check(first.checkEachCharacter([](char const c) { return c == 'b'; }), "Character predicates must visit selected values")
+        || !check(first.substring(1, 10) == " b", "Substring must stop at the selected character count")
+        || !check(list.tryGetAs<int>(1) == 2 && !list.tryGetAs<int>(2), "Conversions must address selected tokens")) {
+        return Constants::Event::error;
+    }
+
+    // Slicing retains the name active at its first value, even across repeated groups.
+    auto const slicedSingle = first.subspan(0, 2).subspan(1, 1).single();
+    if (!check(slicedSingle && slicedSingle.value() == "b", "Nested slices must count logical values")
+        || !check(first.subspan(0, 1).recombine() == "a" && first.subspan(2).empty(), "Slice boundaries must not include extra groups")
+        || !check(first.recombineSubspan(1, 10) == "b", "Partial recombination must use logical indices")
+        || !check(first.getNamedArgument().recombine() == "a b" && first.getNamedArgument<"--first">().empty(), "Selected values have no remaining name markers")) {
+        return Constants::Event::error;
+    }
+
+    std::vector<std::string_view> copiedViews;
+    first.copy(copiedViews);
+    first.copySubspan(copiedViews, 1, 1);
+    std::vector<std::string> copiedStrings;
+    first.subspan(1).copy(copiedStrings);
+    if (!check(std::ranges::equal(copiedViews, std::array<std::string_view, 3>{"a", "b", "b"}), "View copying must omit skipped groups")
+        || !check(copiedStrings == std::vector<std::string>{"b"}, "Owning copying must use selected tokens")) {
         return Constants::Event::error;
     }
 
@@ -294,6 +330,13 @@ Constants::Event SegmentedStringView::segmentedStringViewNamedArguments() const 
     if (!check(emptySingle && emptySingle.value().empty(), "One empty token is distinct from no value")
         || !check(!emptyArgs.subspan(0, 2).getNamedArgument<"--value">().empty(), "An empty string token still belongs to the view")
         || !check(emptyArgs.getNamedArgument<"--value">().recombine() == " text with spaces", "Recombination must preserve empty values and token content")) {
+        return Constants::Event::error;
+    }
+    auto const emptyValues = emptyArgs.getNamedArgument<"--value">();
+    std::string emptyCharacters;
+    emptyValues.forEachCharacter([&](char const c) { emptyCharacters += c; });
+    if (!check(emptyCharacters == emptyValues.recombine() && emptyValues == " text with spaces", "Empty and quoted values must have consistent character iteration")
+        || !check(emptyValues.subspan(0, 1).characterCount() == 0 && emptyValues.subspan(0, 1) == "", "A single empty token has no characters")) { // NOLINT(readability-container-size-empty): An empty token is not an empty view.
         return Constants::Event::error;
     }
 

@@ -37,19 +37,6 @@ Rather, it reflects commonly used names within its documentation and shall be us
 ## A
 
 -----------------
-### ArgumentView
-`Utility::Args::ArgumentView` is a non-owning range returned by `SegmentedStringView::getNamedArgument`, containing zero, one or multiple
-argument values. A `--name` token selects the name for following values; bare `--` selects anonymous
-values, as does the absence of a preceding name. Repeated groups with the selected name are combined
-in input order. The command token must be excluded before selecting anonymous values.
-
-`recombine()` joins values with spaces into an owning string without restoring quotes.
-`single()` returns a value only when exactly one token matches.
-The source token storage and strings must outlive the view and its iterators.
-
-See also: [FuncTree](#functree)
-
------------------
 ## B
 
 -----------------
@@ -346,6 +333,21 @@ See also: [Context](#context--contextscope), [Invoke](#invoke), [RenderObject](#
 
 -----------------
 ## S
+
+-----------------
+### SegmentedStringView
+A non-owning token range supporting string operations without first recombining its contents.
+An unfiltered view includes every token. `getNamedArgument` returns another SegmentedStringView
+containing values from all matching `--name` groups; omitting the name selects leading anonymous
+values and values following bare `--`. Exclude the [FuncTree](#functree) command token first.
+
+Indexing, slicing, copying, comparisons and character iteration operate on the selected tokens.
+Slicing preserves the selection. Selected values have no remaining name markers, so selecting
+anonymous values again preserves them and a further named lookup is empty.
+`size()` is constant-time for raw views and traverses filtered views.
+`recombine()` joins values with spaces into an owning string without restoring quotes;
+`single()` returns a value only when exactly one token is present.
+Source token storage and strings must outlive the view and its iterators.
 
 -----------------
 ### ScopedKey

@@ -33,7 +33,7 @@ public:
 
     [[nodiscard]] Constants::Event segmentedStringViewNamedArguments() const;
     static auto constexpr segmentedStringViewNamedArgumentsName = "feature-test segmented-string-view named-arguments";
-    static auto constexpr segmentedStringViewNamedArgumentsDesc = "Tests named/anonymous ArgumentView retrieval, repeated groups and recombination.\n"
+    static auto constexpr segmentedStringViewNamedArgumentsDesc = "Tests named/anonymous SegmentedStringView selections and their token/string operations.\n"
         "Prints the message 'SegmentedStringView test passed.' or 'SegmentedStringView test failed: <reason>'\n"
         "Usage: feature-test segmented-string-view named-arguments\n";
 

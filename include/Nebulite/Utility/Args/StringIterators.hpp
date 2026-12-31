@@ -9,8 +9,8 @@
 #include <cassert>
 #include <concepts>
 #include <cstddef>
+#include <iterator>
 #include <memory>
-#include <span>
 #include <string_view>
 
 //------------------------------------------
@@ -32,34 +32,38 @@ concept StringIteratorLike = requires(T t) {
 //------------------------------------------
 namespace Nebulite::Utility::Args {
 /**
- * @brief Allows for continuous iteration through a span of string_views.
- * @details Assumes one whitespace inbetween each of the string_views
+ * @class SpanIterator
+ * @brief Allows for continuous character iteration through a range of string_views.
+ * @details Assumes one whitespace in between each of the string_views
+ * @tparam Iterator Forward iterator over string_views.
  */
+template<std::forward_iterator Iterator>
 class SpanIterator {
-    std::span<std::string_view const> data;
-    std::span<std::string_view const>::iterator it;
+    Iterator it;
+    Iterator last;
     std::size_t pos = 0;
     bool atWhitespacePosition = false;
 
     void adjustIterator() {
-        if (it+1 == data.end()) {
-            it = data.end();
+        if (std::next(it) == last) {
+            it = last;
         }
     }
 
     void advanceToNextWord() {
         ++it;
         pos = 0;
-        atWhitespacePosition = it != data.end() && it->empty();
+        atWhitespacePosition = it != last && (*it).empty();
         if (atWhitespacePosition) {
             adjustIterator();
         }
     }
 
 public:
-    explicit SpanIterator([[clang::lifetimebound]] std::span<std::string_view const> d) : data(d), it(d.begin()) {
-        if (it != data.end() && it->empty()) {
+    SpanIterator(Iterator first, Iterator end) : it(first), last(end) {
+        if (it != last && (*it).empty()) {
             atWhitespacePosition = true;
+            adjustIterator();
         }
     }
 
@@ -67,12 +71,12 @@ public:
         if (atWhitespacePosition) {
             return 0;
         }
-        return it->size() - pos;
+        return (*it).size() - pos;
     }
 
     [[nodiscard]] char const* contiguousData() const {
         assert(!atWhitespacePosition);
-        return it->data() + pos;
+        return (*it).data() + pos;
     }
 
     void advanceBy(std::size_t n) {
@@ -82,8 +86,8 @@ public:
                 --n;
                 return;
             }
-            assert(it->size() - pos > 0);
-            if (auto const available = it->size() - pos - 1; available == 0) {
+            assert((*it).size() - pos > 0);
+            if (auto const available = (*it).size() - pos - 1; available == 0) {
                 atWhitespacePosition = true;
                 adjustIterator();
                 --n;
@@ -97,12 +101,11 @@ public:
     }
 
     [[nodiscard]] char get() const {
-        assert(it != data.end());
+        assert(it != last);
         if (atWhitespacePosition) {
             return ' ';
         }
-        assert(pos < it->size());
-        assert(it->at(pos) != ' ');
+        assert(pos < (*it).size());
         return (*it)[pos];
     }
 
@@ -110,7 +113,7 @@ public:
         if (atWhitespacePosition) {
             advanceToNextWord();
         }
-        else if (pos + 1 == it->size()) {
+        else if (pos + 1 == (*it).size()) {
             atWhitespacePosition = true;
             adjustIterator();
         }
@@ -120,7 +123,7 @@ public:
     }
 
     [[nodiscard]] bool endReached() const {
-        return it == data.end();
+        return it == last;
     }
 };
 
