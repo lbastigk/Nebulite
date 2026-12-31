@@ -1,0 +1,25 @@
+##########################################
+# Invalid named arguments must be rejected before document lookup or result modification.
+# inspectionTestDocument is the document name; inspectedElement is an element ID.
+# No document is loaded because argument validation must fail before looking it up.
+# inspection is the result key passed to inspect; it must keep its original value.
+set inspection unchanged
+##########################################
+
+# Test 1: Reject an unknown argument
+rmlui debug element inspect --document inspectionTestDocument --id inspectedElement --result inspection --unknown value
+
+# Test 2: Reject a duplicate argument
+rmlui debug element inspect --document inspectionTestDocument --id inspectedElement --result inspection --id otherElement
+
+# Test 3: Reject a missing required argument
+rmlui debug element inspect --document inspectionTestDocument --id inspectedElement
+
+# Test 4: Reject a name without a value
+rmlui debug element inspect --document inspectionTestDocument --id inspectedElement --result inspection --attribute
+
+# Test 5: Reject another name in place of a value
+rmlui debug element inspect --document --id inspectedElement --result inspection
+
+eval nop {global:inspection|assert equals string unchanged}
+exit

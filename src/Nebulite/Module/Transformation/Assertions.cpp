@@ -191,12 +191,12 @@ bool Assertions::assertMatchRegex(Utility::Args::SegmentedStringView const& args
 
 // NOLINTNEXTLINE
 bool Assertions::assertEqualsString(Utility::Args::SegmentedStringView const& args, Data::JsonScope const& jsonDoc) {
-    auto const expected = args.size() < 2 ? "" : args.recombineSubspan(1);
+    auto const expected = args.subspan(1);
     if (jsonDoc.memberType(rootKey) != Data::JsonMetadata::KeyType::value) {
-        throw std::runtime_error(std::string(assertEqualsStringName) + ": Current JSON value is not a basic value, expected string: " + expected);
+        throw std::runtime_error(std::string(assertEqualsStringName) + ": Current JSON value is not a basic value, expected string: " + expected.recombine());
     }
-    if (auto const actual = jsonDoc.get<std::string>(rootKey).value_or("null"); actual != expected) {
-        throw std::runtime_error(std::string(assertEqualsStringName) + ": JSON value '" + actual + "' does not equal expected string '" + expected + "'");
+    if (auto const actual = jsonDoc.get<std::string>(rootKey).value_or("null"); expected != actual) {
+        throw std::runtime_error(std::string(assertEqualsStringName) + ": JSON value '" + actual + "' does not equal expected string '" + expected.recombine() + "'");
     }
     return true;
 }

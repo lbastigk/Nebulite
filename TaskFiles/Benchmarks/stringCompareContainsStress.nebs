@@ -1,0 +1,19 @@
+# A repeated-character haystack stresses an unsuccessful long substring search.
+
+rng off
+set-fps 5000
+set benchmark.iterations 30000
+set benchmark.text aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+wait 1
+
+eval nop {global:benchmark.text|strCompare contains aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab|assert false}
+
+eval set benchmark.start {global:time.runtime.t}
+for i 1 {global:benchmark.iterations} eval nop {global:benchmark.text|strCompare contains aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab}
+wait 1
+eval set benchmark.current $({global:time.runtime.t} - {global:benchmark.start})
+
+echo Implementation: current
+eval echo Stress comparisons: {global:benchmark.iterations}
+eval echo contains repeated characters: $.4f({global:benchmark.current}) seconds
+exit

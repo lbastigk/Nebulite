@@ -318,30 +318,44 @@ bool String::strcompareMembers(Utility::Args::SegmentedStringView const& args, D
 }
 
 bool String::strcompareEquals(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc) {
-    auto const compareStr = args.recombineSubspan(1);
     auto const str = jsonDoc.get<std::string>(rootKey).value_or("");
-    jsonDoc.set(rootKey, str == compareStr);
+    jsonDoc.set(rootKey, args.subspan(1) == str);
     return true;
 }
 
 bool String::strcompareContains(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc) {
-    auto const compareStr = args.size() > 1 ? args.recombineSubspan(1) : " ";
     auto const str = jsonDoc.get<std::string>(rootKey).value_or("");
-    jsonDoc.set(rootKey, str.contains(compareStr));
+    if (args.size() <= 1) {
+        jsonDoc.set(rootKey, str.contains(' '));
+    } else {
+        std::string_view const value(str);
+        Utility::Args::SegmentedStringView const view(&value, std::size_t{1});
+        jsonDoc.set(rootKey, view.contains(args.subspan(1)));
+    }
     return true;
 }
 
 bool String::strcompareStartsWith(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc) {
-    auto const compareStr = args.size() > 1 ? args.recombineSubspan(1) : " ";
     auto const str = jsonDoc.get<std::string>(rootKey).value_or("");
-    jsonDoc.set(rootKey, str.starts_with(compareStr));
+    if (args.size() <= 1) {
+        jsonDoc.set(rootKey, str.starts_with(' '));
+    } else {
+        std::string_view const value(str);
+        Utility::Args::SegmentedStringView const view(&value, std::size_t{1});
+        jsonDoc.set(rootKey, view.beginsWith(args.subspan(1)));
+    }
     return true;
 }
 
 bool String::strcompareEndsWith(Utility::Args::SegmentedStringView const& args, Data::JsonScope& jsonDoc) {
-    auto const compareStr = args.size() > 1 ? args.recombineSubspan(1) : " ";
     auto const str = jsonDoc.get<std::string>(rootKey).value_or("");
-    jsonDoc.set(rootKey, str.ends_with(compareStr));
+    if (args.size() <= 1) {
+        jsonDoc.set(rootKey, str.ends_with(' '));
+    } else {
+        std::string_view const value(str);
+        Utility::Args::SegmentedStringView const view(&value, std::size_t{1});
+        jsonDoc.set(rootKey, view.endsWith(args.subspan(1)));
+    }
     return true;
 }
 

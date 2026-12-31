@@ -77,7 +77,7 @@ public:
         "- <filenames>: Optional. One or more filenames to log the renderer state to.\n"
         "               If no filenames are provided, defaults to 'state.log.jsonc'.\n";
 
-    [[nodiscard]] static Constants::Event crash(Utility::Args::SegmentedStringView const& args, Interaction::Context const& ctx, Interaction::ContextScope& ctxScope);
+    [[noreturn]] static Constants::Event crash(Utility::Args::SegmentedStringView const& args, Interaction::Context const& ctx, Interaction::ContextScope& ctxScope);
     static auto constexpr crashName = "crash";
     static auto constexpr crashDesc = "Crashes the program, useful for checking if the testing suite can catch crashes.\n"
         "Usage: crash [<type>]\n"
@@ -86,7 +86,7 @@ public:
         "    - segfault   : Causes a segmentation fault (default)\n"
         "    - abort      : Calls std::abort()\n"
         "    - terminate  : Calls std::terminate()\n"
-        "    - throw      : Throws an uncaught exception\n";
+        "An unknown type defaults to a segmentation fault. If its signal handler returns, the program aborts.\n";
 
     [[nodiscard]] static Constants::Event waitForInput(Utility::Args::SegmentedStringView const& args, Interaction::Context const& ctx, Interaction::ContextScope& ctxScope);
     static auto constexpr waitForInputName = "input-wait";

@@ -14,5 +14,9 @@
     {
         "command": "task TaskFiles/Tests/Args/segmentedStringViewNamedArguments.nebs",
         "expected": { "cout": ["SegmentedStringView test passed."], "cerr": [] }
+    },
+    {
+        "command": "task TaskFiles/Tests/Args/segmentedStringViewArgumentValidation.nebs",
+        "expected": { "cout": ["SegmentedStringView test passed."], "cerr": [] }
     }
 ]

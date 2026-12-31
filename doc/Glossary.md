@@ -335,6 +335,21 @@ See also: [Context](#context--contextscope), [Invoke](#invoke), [RenderObject](#
 ## S
 
 -----------------
+### SegmentedStringView
+A non-owning token range supporting string operations without first recombining its contents.
+An unfiltered view includes every token. `getNamedArgument` returns another SegmentedStringView
+containing values from all matching `--name` groups; omitting the name selects leading anonymous
+values and values following bare `--`. Exclude the [FuncTree](#functree) command token first.
+
+Indexing, slicing, copying, comparisons and character iteration operate on the selected tokens.
+Slicing preserves the selection. Selected values have no remaining name markers, so selecting
+anonymous values again preserves them and a further named lookup is empty.
+`size()` is constant-time for raw views and traverses filtered views.
+`recombine()` joins values with spaces into an owning string without restoring quotes;
+`single()` returns a value only when exactly one token is present.
+Source token storage and strings must outlive the view and its iterators.
+
+-----------------
 ### ScopedKey
 A key with an attached scope. If any [JsonScope](#jsonscope) attempts to access a variable with a ScopedKey,
 it is first checked whether the scope matches the required scope. If not, the access fails and the program exits.

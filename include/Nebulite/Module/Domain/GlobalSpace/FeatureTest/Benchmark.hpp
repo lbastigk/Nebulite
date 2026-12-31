@@ -27,7 +27,7 @@ public:
 
     [[nodiscard]] Constants::Event segmentedStringViewBenchmark(Utility::Args::SegmentedStringView const& args) const;
     static auto constexpr segmentedStringViewBenchmarkName = "feature-test benchmark segmented-string-view";
-    static auto constexpr segmentedStringViewBenchmarkDesc = "Tests benchmark for segmented string-view, using compare and contains methods.\n"
+    static auto constexpr segmentedStringViewBenchmarkDesc = "Benchmarks segmented string-view comparison and substring methods.\n"
         "Prints the amount of milliseconds the test took.\n"
         "Usage: feature-test benchmark segmented-string-view <size>\n";
 
