@@ -1,0 +1,12 @@
+<rml>
+    <head>
+        <title>Element inspection regression test</title>
+        <link type="text/rcss" href="./Resources/Rcss/core.rcss"/>
+        <link type="text/rcss" href="./Resources/Rcss/window.rcss"/>
+    </head>
+    <body>
+        <span id="text" title="inspection title">inspected text</span>
+        <div id="empty" title=""></div>
+        <div id="markup"><b id="nested">nested text</b><br id="line-break"/></div>
+    </body>
+</rml>

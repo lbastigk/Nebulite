@@ -1,0 +1,24 @@
+# The element inspector reports serialized inner RML and child tag names
+set-fps 60
+rmlui document load inspection ./Resources/Rml/Tests/inspectElement.rml
+wait 1
+
+##########################################
+# Test 1: Inner RML includes child markup
+rmlui debug element inspect --document inspection --id markup --result markup
+eval nop {global:markup.innerRml|strCompare contains nested text|assert true}
+eval nop {global:markup.innerRml|strCompare contains <b|assert true}
+eval nop {global:markup.innerRml|strCompare contains <br|assert true}
+
+##########################################
+# Test 2: Child tag names and text are preserved
+rmlui debug element inspect --document inspection --id nested --result nested
+eval nop {global:nested.tagName|assert equals string b}
+eval nop {global:nested.innerRml|assert equals string nested text}
+rmlui debug element inspect --document inspection --id line-break --result lineBreak
+eval nop {global:lineBreak.tagName|assert equals string br}
+eval nop {global:lineBreak.innerRml|strLen|assert equals int 0}
+
+rmlui document remove inspection
+wait 2
+exit

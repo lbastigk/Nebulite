@@ -1,6 +1,18 @@
 [
     {
-        "command": "task TaskFiles/Tests/RmlUi/inspectElement.nebs",
+        "command": "task TaskFiles/Tests/RmlUi/inspectElementVisibility.nebs",
+        "expected": { "cout": [], "cerr": [] }
+    },
+    {
+        "command": "task TaskFiles/Tests/RmlUi/inspectElementContent.nebs",
+        "expected": { "cout": [], "cerr": [] }
+    },
+    {
+        "command": "task TaskFiles/Tests/RmlUi/inspectElementAttributes.nebs",
+        "expected": { "cout": [], "cerr": [] }
+    },
+    {
+        "command": "task TaskFiles/Tests/RmlUi/inspectElementMissing.nebs",
         "expected": { "cout": [], "cerr": [] }
     }
 ]
