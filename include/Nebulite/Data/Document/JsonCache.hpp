@@ -6,6 +6,7 @@
 
 // Standard library
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint> // NOLINT
 #include <memory>
@@ -70,7 +71,7 @@ public:
 };
 
 /**
- * @class CacheEntry
+ * @struct CacheEntry
  * @brief Represents a cached entry in the JSON document, including its value, state, and stable pointer for double values.
  */
 struct CacheEntry {
@@ -84,6 +85,8 @@ struct CacheEntry {
 
     explicit CacheEntry([[clang::lifetimebound]] CacheAllocator& allocator);
 
+    CacheEntry([[clang::lifetimebound]] CacheAllocator& allocator, std::string_view key);
+
     ~CacheEntry();
 
     //------------------------------------------
@@ -94,7 +97,17 @@ struct CacheEntry {
     CacheEntry(CacheEntry&&) = delete;
     CacheEntry& operator=(CacheEntry&&) = delete;
 
-    [[nodiscard]] bool stableDoublePointerWasModified() const ;
+    [[nodiscard]] bool stableDoublePointerWasModified() const {
+        // Detect signed-zero changes without repeatedly dirtying unchanged NaNs.
+        return std::bit_cast<std::uint64_t>(*stableDoublePointer) != std::bit_cast<std::uint64_t>(*lastDoubleValue);
+    }
+
+    /**
+     * @brief Rejects incompatible signatures while allowing paths without an available signature.
+     */
+    [[nodiscard]] bool mayMatchPathSignature(std::string_view const parentSignature) const {
+        return pathSignature.empty() || pathSignature.starts_with(parentSignature);
+    }
 
     void updateNumericValue();
 
@@ -133,6 +146,13 @@ struct CacheEntry {
     double* lastDoubleValue = nullptr;
     double* stableDoublePointer = nullptr; // Stable pointer to double value
     State state = State::dirty; // Default to dirty: each new entry needs flushing
+
+    /**
+     * @brief Cached conservative path filter, retained through value changes and deletion.
+     * @details An empty signature is a wildcard for root or unsupported paths, including
+     *          non-decimal index aliases. Exact string checks still determine their relationship.
+     */
+    std::string pathSignature;
 };
 
 class JsonCache {
@@ -185,6 +205,15 @@ public:
      * @param key The key of the cache entry to delete.
      */
     void deleteEntry(std::string_view key);
+
+    /**
+     * @brief Checks whether the cache contains no entries.
+     * @details Deleted entries remain cached and count as entries.
+     * @return True if the cache vector is empty.
+     */
+    [[nodiscard]] bool empty() const noexcept {
+        return cacheVector.empty();
+    }
 
     /**
      * @brief Returns an iterator to the beginning of the cache vector.

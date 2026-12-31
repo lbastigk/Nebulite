@@ -73,14 +73,18 @@ class Json {
      * @details For example, if parent_key is "config", it will sync
      *          "config.option1", "config.option2.suboption", etc.
      *          as well as "config[0]", "config[1].suboption", etc.
-     *          with the rapidjson values.
+     *          with the rapidjson values. Cached signatures reject unrelated paths before
+     *          the exact string relationship check.
      */
     void synchronizeChildren(std::string_view parentKey) const ;
 
     /**
      * @brief Flush all DIRTY entries in the cache back to the RapidJSON document.
      * @details This ensures that the RapidJSON document is always structurally valid
-     *          and up-to-date with the cached values.
+     *          and up-to-date with the cached values. Unchanged entries are skipped before
+     *          comparing paths; externally modified stable double pointers are still detected.
+     *          Cached signatures filter changed entries before exact path checks. The parent
+     *          signature is computed at most once, and never for root or unchanged-cache flushes.
      * @param key The key to flush. Finds the parent key and flushes all entries beginning with the parent key.
      * @throws std::runtime_error if setting a value in the RapidJSON document fails due to structural issues.
      */

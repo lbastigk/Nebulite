@@ -31,6 +31,7 @@ public:
         /**
          * @brief Converts a string to the requested type.
          * @tparam BooleanPolicy Whether to accept exact "true" and "false" inputs. Defaults to allow.
+         * @todo Support scientific notation for numeric targets with range checks and integrality checks where applicable.
          */
         template<typename NewType, BooleanString BooleanPolicy = BooleanString::allow>
         static std::optional<NewType> constexpr to(std::string_view const value) {

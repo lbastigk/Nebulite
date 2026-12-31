@@ -1,0 +1,109 @@
+# Run from the repository root with an optimized build:
+# ./bin/Nebulite --headless task TaskFiles/Benchmarks/jsonFlushLargeScale.nebs
+#
+# Real script-driven JSON operations, not the candidate-selection mock.
+# The default dataset caches 16,384 scalar members across 64 subtrees.
+# For scaling comparisons, change bucketCount to 4, 16, or 64:
+# 1,024 / 4,096 / 16,384 dataset entries, with 256 entries per selected subtree.
+# Engine and measurement keys add a small number of other cache entries.
+# Run each configuration in a fresh process; repeat runs to compare medians.
+# Timings include script parsing, transformation dispatch, and scalar JSON copies.
+# They are workload timings, not isolated measurements of Json::flush.
+
+rng off
+set-fps 5000
+set cacheFlush.settings.bucketCount 64
+set cacheFlush.settings.memberCount 256
+assign self:cacheFlush.settings.iterations = $i(99999)
+eval set cacheFlush.settings.lastBucket $i({global:cacheFlush.settings.bucketCount} - 1)
+eval set cacheFlush.settings.lastMember $i({global:cacheFlush.settings.memberCount} - 1)
+set cacheFlush.measure.start 0
+set cacheFlush.measure.baseline 0
+set cacheFlush.measure.cleanPartial 0
+set cacheFlush.measure.targetWrite 0
+set cacheFlush.measure.dirtyUnrelated 0
+set cacheFlush.measure.mixedWrite 0
+set cacheFlush.measure.cleanRoot 0
+set cacheFlushRootProbe 0
+
+echo Building large JSON cache outside the timed loops...
+for bucket 0 {global:cacheFlush.settings.lastBucket} for member 0 {global:cacheFlush.settings.lastMember} set cacheFlush.dataset.sharedPrefix.buckets[{bucket}].members.value{member} 0
+
+# A transformation forces getSubDoc/flush even for a cached scalar.
+# This top-level scalar selects the root flush scope without copying the dataset.
+eval nop {global:cacheFlushRootProbe|typeAsSimpleString|assert equals string value}
+eval nop {global:cacheFlush.dataset.sharedPrefix.buckets|length|assert equals int {global:cacheFlush.settings.bucketCount}}
+for bucket 0 {global:cacheFlush.settings.lastBucket} eval nop {global:cacheFlush.dataset.sharedPrefix.buckets[{bucket}].members|listMembers|length|assert equals int {global:cacheFlush.settings.memberCount}}
+wait 1
+
+# Expression/loop overhead reference. Do not subtract this as a pure flush cost:
+# it does not include the dispatch and JSON copies of the transformation cases.
+eval set cacheFlush.measure.start {global:time.runtime.t}
+for iteration 1 {global:cacheFlush.settings.iterations} eval nop value
+wait 1
+eval set cacheFlush.measure.baseline $({global:time.runtime.t} - {global:cacheFlush.measure.start})
+
+# Clean dataset: repeatedly flush the parent of one scalar, not the entire object.
+# Timing/engine entries may still be dirty outside the dataset.
+eval set cacheFlush.measure.start {global:time.runtime.t}
+for iteration 1 {global:cacheFlush.settings.iterations} eval nop {global:cacheFlush.dataset.sharedPrefix.buckets[0].members.value0|typeAsSimpleString}
+wait 1
+eval set cacheFlush.measure.cleanPartial $({global:time.runtime.t} - {global:cacheFlush.measure.start})
+
+# Each transformation flushes the previous setter write before incrementing.
+# Only bucket 0 has a changed dataset entry; the last write is drained afterward.
+eval set cacheFlush.measure.start {global:time.runtime.t}
+for iteration 1 {global:cacheFlush.settings.iterations} eval set cacheFlush.dataset.sharedPrefix.buckets[0].members.value0 {global:cacheFlush.dataset.sharedPrefix.buckets[0].members.value0|add 1}
+wait 1
+eval set cacheFlush.measure.targetWrite $({global:time.runtime.t} - {global:cacheFlush.measure.start})
+eval nop {global:cacheFlush.dataset.sharedPrefix.buckets[0].members.value0|assert equals int {global:cacheFlush.settings.iterations}}
+
+# Updating existing cached keys leaves them dirty without structural insertion.
+# These 63/64 subtrees stay dirty throughout BOTH following timed loops:
+# the selected parent is buckets[0].members, so unrelated writes are not flushed.
+# This exercises repeated signature rejection, not just a single dirty first pass.
+for bucket 1 {global:cacheFlush.settings.lastBucket} for member 0 {global:cacheFlush.settings.lastMember} set cacheFlush.dataset.sharedPrefix.buckets[{bucket}].members.value{member} 1
+
+eval set cacheFlush.measure.start {global:time.runtime.t}
+for iteration 1 {global:cacheFlush.settings.iterations} eval nop {global:cacheFlush.dataset.sharedPrefix.buckets[0].members.value0|typeAsSimpleString}
+wait 1
+eval set cacheFlush.measure.dirtyUnrelated $({global:time.runtime.t} - {global:cacheFlush.measure.start})
+
+# Same setter/transformation workload as targetWrite, now with unrelated dirt.
+eval set cacheFlush.measure.start {global:time.runtime.t}
+for iteration 1 {global:cacheFlush.settings.iterations} eval set cacheFlush.dataset.sharedPrefix.buckets[0].members.value0 {global:cacheFlush.dataset.sharedPrefix.buckets[0].members.value0|add 1}
+wait 1
+eval set cacheFlush.measure.mixedWrite $({global:time.runtime.t} - {global:cacheFlush.measure.start})
+
+# Drain all pending writes OUTSIDE timing, then measure clean root scans.
+# Root flushing bypasses path signatures; copying the probe remains scalar-sized.
+eval nop {global:cacheFlushRootProbe|typeAsSimpleString|assert equals string value}
+eval set cacheFlush.measure.start {global:time.runtime.t}
+for iteration 1 {global:cacheFlush.settings.iterations} eval nop {global:cacheFlushRootProbe|typeAsSimpleString}
+wait 1
+eval set cacheFlush.measure.cleanRoot $({global:time.runtime.t} - {global:cacheFlush.measure.start})
+
+# Verify selected writes, untouched siblings, and persisted unrelated writes.
+eval nop {global:cacheFlush.dataset.sharedPrefix.buckets[0].members.value0|assert equals int $i(2 * {global:cacheFlush.settings.iterations})}
+eval nop {global:cacheFlush.dataset.sharedPrefix.buckets[0].members.value{global:cacheFlush.settings.lastMember}|assert equals int 0}
+for bucket 1 {global:cacheFlush.settings.lastBucket} eval nop {global:cacheFlush.dataset.sharedPrefix.buckets[{bucket}].members.value0|assert equals int 1}
+for bucket 1 {global:cacheFlush.settings.lastBucket} eval nop {global:cacheFlush.dataset.sharedPrefix.buckets[{bucket}].members.value{global:cacheFlush.settings.lastMember}|assert equals int 1}
+
+echo ---------------------------------------------
+echo Large-scale JSON cache flush workload
+eval echo Dataset cached members: $i({global:cacheFlush.settings.bucketCount} * {global:cacheFlush.settings.memberCount})
+eval echo Selected subtree members: {global:cacheFlush.settings.memberCount}
+eval echo Unrelated dirty members: $i(({global:cacheFlush.settings.bucketCount} - 1) * {global:cacheFlush.settings.memberCount})
+eval echo Iterations per case: {global:cacheFlush.settings.iterations}
+echo
+eval echo ----------------------------------------------------
+eval echo Case                        total (s)    µs/it
+eval echo ----------------------------------------------------
+eval echo Loop reference:             $.6f({global:cacheFlush.measure.baseline}) $10.3f(1e6 * {global:cacheFlush.measure.baseline} / {global:cacheFlush.settings.iterations})
+eval echo Partial, clean dataset:     $.6f({global:cacheFlush.measure.cleanPartial}) $10.3f(1e6 * {global:cacheFlush.measure.cleanPartial} / {global:cacheFlush.settings.iterations})
+eval echo Partial, target write:      $.6f({global:cacheFlush.measure.targetWrite}) $10.3f(1e6 * {global:cacheFlush.measure.targetWrite} / {global:cacheFlush.settings.iterations})
+eval echo Partial, unrelated dirty:   $.6f({global:cacheFlush.measure.dirtyUnrelated}) $10.3f(1e6 * {global:cacheFlush.measure.dirtyUnrelated} / {global:cacheFlush.settings.iterations})
+eval echo Partial, mixed writes:      $.6f({global:cacheFlush.measure.mixedWrite}) $10.3f(1e6 * {global:cacheFlush.measure.mixedWrite} / {global:cacheFlush.settings.iterations})
+eval echo Root, clean dataset:        $.6f({global:cacheFlush.measure.cleanRoot}) $10.3f(1e6 * {global:cacheFlush.measure.cleanRoot} / {global:cacheFlush.settings.iterations})
+eval echo ----------------------------------------------------
+exit

@@ -31,6 +31,7 @@
 #include "Nebulite/Data/Document/JsonMetadata.hpp"
 #include "Nebulite/Data/Document/JsonScope.hpp"
 #include "Nebulite/Data/Document/JsonTransformer.hpp"
+#include "Nebulite/Data/Document/PathHasher.hpp"
 #include "Nebulite/Data/Document/RjDirectAccess.hpp"
 #include "Nebulite/Data/Document/RjDirectAccess.tpp" // NOLINT TODO: why is this required? Without it, clang-tidy says "no header providing xyz is directly included"
 #include "Nebulite/Data/Document/SimpleValue.hpp"
@@ -66,6 +67,12 @@ namespace Nebulite::Data {
 
 //------------------------------------------
 // Cache System
+
+//------------------------------------------
+//#define JSON_USE_OLD_FLUSH
+//------------------------------------------
+
+#ifdef JSON_USE_OLD_FLUSH
 
 void Json::synchronizeChildren(std::string_view const parentKey) const {
     auto cacheToSync = cache // NOLINT
@@ -106,6 +113,77 @@ void Json::flush(std::string_view const key) const {
         }
     }
 }
+
+#else // JSON_USE_OLD_FLUSH
+
+void Json::synchronizeChildren(std::string_view const parentKey) const {
+    if (cache.empty()) {
+        return;
+    }
+    auto const parentSignature = parentKey.empty() ? std::nullopt : PathHasher::tryHash(parentKey);
+    auto cacheToSync = cache // NOLINT
+        | std::views::filter([&](auto& pair) {
+            auto const& [entryKey, entry] = pair;
+            return (!parentSignature || entry->mayMatchPathSignature(*parentSignature))
+                && isRelatedToKey(entryKey, parentKey);
+        });
+
+    // Find all child keys and invalidate them
+    for (auto const& [key, entry] : cacheToSync) {
+        if (auto const variant = RjDirectAccess::getSimpleValue(key, doc); variant.has_value()) {
+            entry->setValueClean(variant.value());
+        }
+        else {
+            entry->markAsDeleted();
+        }
+    }
+}
+
+void Json::flush(std::string_view const key) const {
+    if (cache.empty()) {
+        return;
+    }
+    std::string_view parentKey;
+    std::optional<std::string> parentSignature;
+    bool parentComputed = false;
+
+    for (auto const& [entryKey, entry] : cache) {
+        if (entry->state == CacheEntry::State::malformed) {
+            continue;
+        }
+
+        // Most entries are unchanged; avoid comparing their paths on every flush.
+        if (entry->state != CacheEntry::State::dirty && !entry->stableDoublePointerWasModified()) {
+            continue;
+        }
+
+        // Delay parent lookup and encoding until a candidate needs flushing.
+        if (!parentComputed) {
+            parentKey = findParentKey(key);
+            if (!parentKey.empty()) {
+                parentSignature = PathHasher::tryHash(parentKey);
+            }
+            parentComputed = true;
+        }
+        if (parentSignature && !entry->mayMatchPathSignature(*parentSignature)) {
+            continue;
+        }
+        if (!isRelatedToKey(entryKey, parentKey)) {
+            continue;
+        }
+
+        // Every dirty entry is flushed back to the document and marked clean
+        entry->updateNumericValue();
+        if (entry->state == CacheEntry::State::dirty) {
+            if (!RjDirectAccess::set(entryKey, entry->value, doc, doc.GetAllocator())) {
+                throw std::runtime_error("Failed to flush key to document: " + std::string(entryKey));
+            }
+            entry->state = CacheEntry::State::clean;
+        }
+    }
+}
+
+#endif // JSON_USE_OLD_FLUSH
 
 //------------------------------------------
 // Return Value Transformation system
@@ -262,11 +340,6 @@ std::expected<SimpleValue, SimpleValueRetrievalError> Json::getVariant(std::stri
 Json Json::getSubDoc(std::string_view const key) const {
     std::scoped_lock const lockGuard(mtx);
 
-    // Handle integrity via flushing
-    // Makes sure we don't have to worry about cache and double pointers here
-    // Full access to the rapidjson document after this point
-    flush(key);
-
     // Check if a transformation is present
     if (key.contains(SpecialCharacter::transformationPipe)) {
         if (Json tmp; getSubDocWithTransformations(key, tmp)) {
@@ -274,6 +347,9 @@ Json Json::getSubDoc(std::string_view const key) const {
         }
         return Json{};
     }
+
+    // Transformation dispatch already flushes its base key through getSubDoc.
+    flush(key);
 
     if (rapidjson::Value const* keyVal = RjDirectAccess::traversePath(key, doc); keyVal != nullptr) {
         // turn keyVal to doc

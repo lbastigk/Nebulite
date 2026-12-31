@@ -1,5 +1,13 @@
 [
     {
+        "command": "feature-test json path-hashing",
+        "expected": { "cout": [], "cerr": [] }
+    },
+    {
+        "command": "feature-test json cache-flushing",
+        "expected": { "cout": [], "cerr": [] }
+    },
+    {
         "command": "task TaskFiles/Tests/JSON/Caching/invalidate_json_value_children.nebs",
         "expected": {
             "cout": [

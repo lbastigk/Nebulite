@@ -13,9 +13,10 @@ rng off
 
 # The setSubDoc bottleneck was removed, resulting in a x3 speedup for the transformation benchmark, but the JSON::flush() bottleneck remains.
 # JSON::flush() is needed to ensure member integrity,
-# but we could optimize to flush only relevant members or finding ways to speed up the cache iteration.
-# Perhaps storing references/pointers to each cache element inside a vector. Since partial deletion is very rare,
-# syncing the vector with the cache should be fast enough.
+# The flat iteration cache skips unchanged values before comparing paths.
+# Cached path signatures reject changed entries outside the relevant subtree before exact checks.
+# Parent keys and signatures are computed lazily; root flushes bypass the signature filter.
+# Transformation dispatch flushes the base key once, rather than also flushing the piped key.
 
 #############################################
 # Setup

@@ -21,6 +21,24 @@ namespace Nebulite::Module::Domain::GlobalSpace::FeatureTest {
 class Json final : public Base::DomainModule<Core::GlobalSpace> {
 public:
     /**
+     * @brief Tests JSON path signatures, prefix compatibility, and malformed-index rejection.
+     * @return Success if all path signature checks pass.
+     */
+    [[nodiscard]] static Constants::Event pathHashing();
+    static auto constexpr pathHashingName = "feature-test json path-hashing";
+    static auto constexpr pathHashingDesc = "Tests fixed-width JSON path signatures.\n"
+        "Usage: feature-test json path-hashing\n";
+
+    /**
+     * @brief Tests flushing of dirty values and stable pointers across cache growth and subtree replacement.
+     * @return Success if all cache flushing checks pass.
+     */
+    [[nodiscard]] static Constants::Event cacheFlushing();
+    static auto constexpr cacheFlushingName = "feature-test json cache-flushing";
+    static auto constexpr cacheFlushingDesc = "Tests JSON cache flushing and stable pointer synchronization.\n"
+        "Usage: feature-test json cache-flushing\n";
+
+    /**
      * @brief Tests JSON string ownership, conversion, and embedded NUL preservation.
      * @return Success if all string regression checks pass, or error with a captured diagnostic.
      */
@@ -48,6 +66,8 @@ public:
 
     explicit Json(ConstructorParams const& params) : DomainModule(params) {
         bindCategory("feature-test json", "Functions for testing JSON and scoped keys.\n");
+        bindFunction(&Json::pathHashing, pathHashingName, pathHashingDesc);
+        bindFunction(&Json::cacheFlushing, cacheFlushingName, cacheFlushingDesc);
         bindFunction(&Json::jsonStructArray, jsonStructArrayName, jsonStructArrayDesc);
         bindFunction(&Json::stringConversion, stringConversionName, stringConversionDesc);
         bindFunction(&Json::keyCombination, keyCombinationName, keyCombinationDesc);

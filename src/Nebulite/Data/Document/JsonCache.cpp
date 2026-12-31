@@ -2,7 +2,6 @@
 // Includes
 
 // Standard library
-#include <bit>
 #include <cstdint> // NOLINT
 #include <memory>
 #include <optional>
@@ -12,6 +11,7 @@
 
 // Nebulite
 #include "Nebulite/Data/Document/JsonCache.hpp"
+#include "Nebulite/Data/Document/PathHasher.hpp"
 #include "Nebulite/Data/Document/SimpleValue.hpp"
 
 //------------------------------------------
@@ -39,13 +39,13 @@ CacheEntry::CacheEntry([[clang::lifetimebound]] CacheAllocator& allocator) : sta
     lastDoubleValue = stableDoublePointer + 1;
 }
 
-CacheEntry::~CacheEntry() = default;
-
-bool CacheEntry::stableDoublePointerWasModified() const {
-    // Since on every clean write we set both values equal, this compare should be fine
-    // It detects any outside modification of the value of stableDoublePointer
-    return std::bit_cast<std::uint64_t>(*stableDoublePointer) != std::bit_cast<std::uint64_t>(*lastDoubleValue);
+CacheEntry::CacheEntry([[clang::lifetimebound]] CacheAllocator& allocator, std::string_view const key) : CacheEntry(allocator) {
+    if (auto signature = PathHasher::tryHash(key)) {
+        pathSignature = std::move(*signature);
+    }
 }
+
+CacheEntry::~CacheEntry() = default;
 
 void CacheEntry::updateNumericValue(){
     if (stableDoublePointerWasModified()) {
@@ -78,7 +78,7 @@ void CacheEntry::setValueDirty(SimpleValue const& newValue) {
 }
 
 CacheEntry& JsonCache::createNewCacheEntry(std::string_view const key) {
-    auto const newEntry = std::make_shared<CacheEntry>(allocator);
+    auto const newEntry = std::make_shared<CacheEntry>(allocator, key);
     cache[key] = newEntry;
     cacheVector.emplace_back(std::string(key), newEntry);
     return *newEntry.get();
