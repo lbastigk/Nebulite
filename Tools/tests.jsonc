@@ -102,6 +102,7 @@
         "Tools/Tests/RmlUi/conditions.json",    // Conditional attributes `if` and `data-if`
         "Tools/Tests/RmlUi/context.json",       // Domain context cleanup
         "Tools/Tests/RmlUi/debug.json",         // Debug commands
+        "Tools/Tests/RmlUi/expressions.json",   // Expression updates and element lifecycle
         //---------------------------------------
         // Documentation examples
         "Tools/Tests/DocExamples.json",

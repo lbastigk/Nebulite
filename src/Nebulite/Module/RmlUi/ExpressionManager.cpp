@@ -37,6 +37,10 @@ void ExpressionManager::OnElementDestroy(Rml::Element* element) {
 //----------------------------------------------
 
 void ExpressionManager::updateExpressions(){
+    // TODO: Add native cache-lifetime verification after child replacement and document closure:
+    //       assert destroyed elements have no cache entries and are never evaluated again.
+    //       Tools/Tests/RmlUi/expressions.json covers unchanged-child preservation, first-empty output,
+    //       replacement and reopening behavior, but scripts cannot inspect the private cache directly.
     for (auto const& document : interface.getOpenedDocuments()) {
         Graphics::RmlUi::Interface::updateElement(document, [&](Rml::Element* element, Rml::Element* /*parent*/) {
             if (!hasSupportedAttribute(element)) {

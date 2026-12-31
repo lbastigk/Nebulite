@@ -195,6 +195,8 @@ void Reflection::reflectElement(Rml::Element* element, std::unique_ptr<Reflectio
     // Get context and scope of this reflection
     auto const contextAndScope = [&](Rml::Element const* e) -> std::optional<Graphics::RmlUi::Interface::ContextAndScope> {
         if (Graphics::RmlUi::ElementIdentifier::hasElementIdentifier(e)) {
+            // TODO: Define nested-reflection scope/lifecycle semantics before supporting it;
+            //       until then, reject with a captured diagnostic rather than an exception.
             // If a reflection element already has an element identifier, it's likely that this is the result of a nested reflection.
             // At the moment, this is not supported.
             throw std::logic_error("Nested reflection is not supported. Use JSON-Transformations on the outer reflection to mimic the inner one.");
@@ -214,6 +216,8 @@ void Reflection::reflectElement(Rml::Element* element, std::unique_ptr<Reflectio
         capture.warning.println("Reflection expression '", entry->reflectionListExpression.getFullExpression() ,"' did not evaluate to an array. Skipping reflection.");
         capture.warning.println("Result: " + reflectionList.serialize());
         capture.warning.println("Self scope provided: ", contextAndScope.value().ctxScope.self.serialize() );
+        // TODO: Replace process termination with a captured error and safe rejection.
+        //       Add a non-array regression that verifies survival and subsequent valid updates.
         std::abort();
     }
 

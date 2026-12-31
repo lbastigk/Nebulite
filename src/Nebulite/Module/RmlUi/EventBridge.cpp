@@ -39,6 +39,7 @@ auto const& registeredAttributes() {
     };
     // TODO: Add onHover, onHoverEnter, onHoverLeave, onDoubleClick,
     //       onPress, onRelease, onFocus, onFocusEnter, and onFocusLeave.
+    //       Define bubbling/target semantics and add focused input regressions for each supported trigger.
     return attributes;
 }
 
@@ -53,7 +54,8 @@ void EventBridge::update() {
 }
 
 void EventBridge::processRmlUiEvent(SDL_Event const& event, int const keyModifiers, Rml::Element* focusElement){
-    // TODO: use RmlUi event listeners instead!
+    // TODO: Route triggers through RmlUi event listeners instead of interpreting SDL input here.
+    //       Preserve existing click/enter behavior and destruction cleanup; test focus and event propagation.
     for (auto const& attribute : registeredAttributes()) {
         attribute->onInput(interface, capture, event, keyModifiers, focusElement);
     }

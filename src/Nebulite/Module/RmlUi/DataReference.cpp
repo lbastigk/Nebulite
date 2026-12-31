@@ -52,6 +52,8 @@ void DataReference::OnElementCreate(Rml::Element* element) {
 }
 
 void DataReference::OnElementDestroy(Rml::Element* element) {
+    // TODO: Measure binding growth across document reopen cycles and define safe retirement.
+    //       registeredStrings backs RmlUi bindings; do not erase storage while bindings may reference it.
     if (Graphics::RmlUi::ElementIdentifier::hasElementIdentifier(element)) {
         Graphics::RmlUi::ElementIdentifier const id(element);
         registeredEntries.erase(id);
