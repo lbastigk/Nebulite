@@ -32,17 +32,6 @@ public:
      */
     [[nodiscard]] static std::expected<rapidjson::Document, std::string> parse(std::string_view source);
 
-    /**
-     * @brief Checks whether an element or attribute name is valid for RML conversion.
-     */
-    [[nodiscard]] static bool validName(std::string_view name);
-
-    /**
-     * @brief Rejects C0 control characters except tab, carriage return, and line feed.
-     * @details Does not validate UTF-8 or reject DEL and non-ASCII bytes.
-     */
-    [[nodiscard]] static bool validText(std::string_view text);
-
     void HandleElementStart(Rml::String const& name, Rml::XMLAttributes const& attributes) override;
     void HandleElementEnd(Rml::String const& name) override;
     void HandleData(Rml::String const& data, Rml::XMLDataType type) override;

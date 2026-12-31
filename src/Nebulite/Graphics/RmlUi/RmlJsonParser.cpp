@@ -18,50 +18,19 @@
 #include <rapidjson/rapidjson.h>
 
 // Nebulite
+#include "Nebulite/Data/Document/RjDirectAccess.hpp"
 #include "Nebulite/Graphics/RmlUi/RmlJsonParser.hpp"
-#include "Nebulite/Utility/StringHandler.hpp"
+#include "Nebulite/Graphics/RmlUi/RmlNodes.hpp"
 
 //------------------------------------------
 namespace Nebulite::Graphics::RmlUi {
-namespace {
-rapidjson::Value jsonString(std::string_view const text, rapidjson::Document::AllocatorType& allocator) {
-    return {text.data(), static_cast<rapidjson::SizeType>(text.size()), allocator};
-}
-
-bool invalidStart(std::string_view const name) {
-    return name.empty()
-        || Utility::StringHandler::isNumber(name.front())
-        || name.front() == '-'
-        || name.front() == '.';
-}
-
-} // namespace
-
-bool RmlJsonParser::validName(std::string_view const name) {
-    if (invalidStart(name)) {
-        return false;
-    }
-    return std::ranges::all_of(name, [](unsigned char const c) {
-        return Utility::StringHandler::isAlpha(c)
-            || !Utility::StringHandler::isAscii(c)
-            || c == '_'
-            || c == ':'
-            || Utility::StringHandler::isNumber(c)
-            || c == '-'
-            || c == '.';
-    });
-}
-
-bool RmlJsonParser::validText(std::string_view const text) {
-    return std::ranges::all_of(text, [](unsigned char const c) {
-        return !Utility::StringHandler::isC0Control(c) || c == '\t' || c == '\r' || c == '\n';
-    });
-}
-
 std::expected<rapidjson::Document, std::string> RmlJsonParser::parse(std::string_view source) {
-    if (!validText(source)) {
+    // Reject unsupported control characters before invoking the parser.
+    if (!RmlNodes::validText(source)) {
         return std::unexpected("RML contains invalid control characters.");
     }
+
+    // Remove an optional XML declaration before wrapping the fragment.
     auto const first = source.find_first_not_of(" \t\r\n");
     if (first != std::string_view::npos && source.substr(first).starts_with("<?xml")) {
         auto const end = source.find("?>", first);
@@ -83,11 +52,15 @@ std::expected<rapidjson::Document, std::string> RmlJsonParser::parse(std::string
         marker += '_';
     }
     std::string const wrapped = "<nebulite-fragment>" + std::string(source) + marker + "</nebulite-fragment>";
+
+    // Parse the wrapped input into owning nodes through RmlUi callbacks.
     Rml::StreamMemory stream;
     stream.Write(wrapped.data(), wrapped.size());
     stream.Seek(0, SEEK_SET);
     RmlJsonParser parser(std::move(marker));
     parser.Parse(&stream);
+
+    // Reject incomplete parsing before returning the node tree.
     if (!parser.complete()) {
         return std::unexpected("Malformed or incomplete RML.");
     }
@@ -108,19 +81,19 @@ void RmlJsonParser::HandleElementStart(Rml::String const& name, Rml::XMLAttribut
         started = true;
         return;
     }
-    if (!valid || finished || !validName(name)) {
+    if (!valid || finished || !RmlNodes::validName(name)) {
         valid = false;
         return;
     }
     auto& allocator = nodes.GetAllocator();
     rapidjson::Value node(rapidjson::kObjectType);
     node.AddMember("type", "element", allocator);
-    node.AddMember("tagName", jsonString(name, allocator), allocator);
+    node.AddMember("tagName", Data::RjDirectAccess::makeOwningString(name, allocator), allocator);
     rapidjson::Value members(rapidjson::kObjectType);
     std::vector<std::pair<std::string, std::string>> sortedAttributes;
     for (auto const& [key, attribute] : attributes) {
         Rml::String value;
-        if (!validName(key) || !attribute.GetInto(value) || !validText(value)) {
+        if (!attribute.GetInto(value) || !RmlNodes::validAttribute(key, value)) {
             valid = false;
             return;
         }
@@ -128,7 +101,8 @@ void RmlJsonParser::HandleElementStart(Rml::String const& name, Rml::XMLAttribut
     }
     std::ranges::sort(sortedAttributes);
     for (auto const& [key, value] : sortedAttributes) {
-        members.AddMember(jsonString(key, allocator), jsonString(value, allocator), allocator);
+        members.AddMember(Data::RjDirectAccess::makeOwningString(key, allocator),
+                          Data::RjDirectAccess::makeOwningString(value, allocator), allocator);
     }
     node.AddMember("attributes", std::move(members), allocator);
     node.AddMember("children", rapidjson::Value(rapidjson::kArrayType), allocator);
@@ -145,7 +119,7 @@ void RmlJsonParser::HandleElementEnd(Rml::String const& name) {
         return;
     }
     auto const& tagName = frames.back()["tagName"];
-    if (std::string_view(tagName.GetString(), tagName.GetStringLength()) != name) {
+    if (Data::RjDirectAccess::stringView(tagName) != name) {
         valid = false;
         return;
     }
@@ -169,14 +143,14 @@ void RmlJsonParser::HandleData(Rml::String const& data, Rml::XMLDataType const t
     auto const decoded = type == Rml::XMLDataType::CDATA
         ? std::string(text)
         : Rml::StringUtilities::DecodeRml(std::string(text));
-    if (!validText(decoded)) {
+    if (!RmlNodes::validText(decoded)) {
         valid = false;
         return;
     }
     auto& allocator = nodes.GetAllocator();
     rapidjson::Value node(rapidjson::kObjectType);
     node.AddMember("type", "text", allocator);
-    node.AddMember("text", jsonString(decoded, allocator), allocator);
+    node.AddMember("text", Data::RjDirectAccess::makeOwningString(decoded, allocator), allocator);
     append(std::move(node));
 }
 
