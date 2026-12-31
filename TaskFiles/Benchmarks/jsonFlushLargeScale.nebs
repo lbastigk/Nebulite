@@ -9,6 +9,8 @@
 # Run each configuration in a fresh process; repeat runs to compare medians.
 # Timings include script parsing, transformation dispatch, and scalar JSON copies.
 # They are workload timings, not isolated measurements of Json::flush.
+# Large caches memoize repeatedly used subtree membership; root scans remain flat.
+# Cached views inspect newly appended entries and retain deleted entries for pointer resurrection.
 
 rng off
 set-fps 5000

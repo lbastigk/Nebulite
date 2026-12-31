@@ -1,2 +1,0 @@
-# Run with an optimized build; compares clean and dirty root/partial flushes as the flat cache grows.
-feature-test benchmark json-flush

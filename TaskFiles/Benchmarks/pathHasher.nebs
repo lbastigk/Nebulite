@@ -1,8 +1,0 @@
-# Run with an optimized build. This measures candidate selection, not full JSON flushing.
-# Compares baseline, signature-before-numeric, and signature-after-numeric scans.
-# Includes parent signature construction, root bypass, clean/dirty/pointer-modified/mixed states,
-# selective subtrees, long/deep paths, array indices, deliberate collisions, and mock insertion costs.
-# Exact selected-entry identities are checked outside the timed loops.
-# Both variants use the current CacheEntry layout; insertion compares unencoded and encoded slots.
-# The mock eagerly encodes query parents; real flushes defer this until a changed entry is found.
-feature-test benchmark path-hasher

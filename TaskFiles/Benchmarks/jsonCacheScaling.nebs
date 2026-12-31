@@ -1,0 +1,7 @@
+# Optimized, real JSON operations; complements jsonFlushLargeScale.nebs's script timings.
+# Measures 16/128/1,024/16,384 entries, long shared prefixes with late array-index discrimination,
+# repeated/rotating parents, pointer/setter writes, scalar transformations,
+# persistently dirty unrelated values, clean roots, single/all-pointer root writes,
+# and growth with unique parents. Replaces the old jsonFlush and pathHasher wrappers.
+# Every run checks flushed values against the stable pointers.
+feature-test benchmark json-cache-scaling
