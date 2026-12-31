@@ -19,6 +19,7 @@
 #include "Nebulite/Interaction/Logic/Expression.hpp"
 #include "Nebulite/Interaction/Logic/ExpressionError.hpp"
 #include "Nebulite/Module/Domain/GlobalSpace/FeatureTest/General.hpp"
+#include "Nebulite/Module/Transformation/Assertions.hpp"
 #include "Nebulite/Module/Transformation/String.hpp"
 #include "Nebulite/Utility/Args/FuncTree.hpp"
 #include "Nebulite/Utility/Args/SegmentedStringView.hpp"
@@ -63,6 +64,20 @@ Constants::Event General::expressionNestedErrors() {
     }
     return Constants::Event::success;
 }
+
+namespace {
+void checkStringAssertionFailure(Utility::Args::SegmentedStringView const& args, Data::JsonScope const& scope, std::string_view const message) {
+    try {
+        (void) Transformation::Assertions::assertEqualsString(args, scope);
+    } catch (std::runtime_error const& exception) {
+        if (std::string_view(exception.what()) == message) {
+            return;
+        }
+        throw std::logic_error("String equality assertion reported an incorrect error");
+    }
+    throw std::logic_error("String equality assertion unexpectedly succeeded");
+}
+} // namespace
 
 Constants::Event General::stringTransformationArguments() {
     // Construct empty segments directly: command parsing does not preserve them.
@@ -121,7 +136,16 @@ Constants::Event General::stringTransformationArguments() {
             check(&Transform::strcompareStartsWith, value.starts_with(pattern));
             check(&Transform::strcompareEndsWith, value.ends_with(pattern));
         }
+        scope.set(rootKey, expected);
+        if (!Transformation::Assertions::assertEqualsString(args, scope)) {
+            throw std::logic_error("String equality assertion rejected a matching value");
+        }
     }
+    Args const args(multipleArgs);
+    scope.set(rootKey, "different");
+    checkStringAssertionFailure(args, scope, "assert equals string: JSON value 'different' does not equal expected string 'alpha beta'");
+    scope.setEmptyArray(rootKey);
+    checkStringAssertionFailure(args, scope, "assert equals string: Current JSON value is not a basic value, expected string: alpha beta");
     return Constants::Event::success;
 }
 
