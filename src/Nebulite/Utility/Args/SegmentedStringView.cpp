@@ -331,9 +331,7 @@ std::string SegmentedStringView::substring(std::size_t const startIndex, std::si
     auto const copyCount = std::min(count, length - startIndex);
     result.reserve(copyCount);
     auto it = SpanIterator{begin(), end()};
-    for (std::size_t i = 0; i < startIndex; ++i) {
-        ++it;
-    }
+    it.advanceBy(startIndex);
     for (std::size_t i = 0; i < copyCount; ++i) {
         result += it.get();
         ++it;
@@ -454,9 +452,7 @@ bool SegmentedStringView::endsWith(std::string_view const other) const {
     auto const itOther = StringViewIterator{other};
 
     auto const sizeDiff = characterCount() - other.size();
-    for (std::size_t i = 0; i < sizeDiff; ++i) {
-        ++itSelf;
-    }
+    itSelf.advanceBy(sizeDiff);
     return isEqual(itOther, itSelf);
 }
 
@@ -468,9 +464,7 @@ bool SegmentedStringView::endsWith(SegmentedStringView const& other) const {
     auto const itOther = SpanIterator{other.begin(), other.end()};
 
     auto const sizeDiff = characterCount() - other.characterCount();
-    for (std::size_t i = 0; i < sizeDiff; ++i) {
-        ++itSelf;
-    }
+    itSelf.advanceBy(sizeDiff);
     return isEqual(itOther, itSelf);
 }
 

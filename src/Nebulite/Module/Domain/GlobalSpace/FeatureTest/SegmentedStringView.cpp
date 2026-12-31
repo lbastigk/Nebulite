@@ -19,6 +19,7 @@
 #include "Nebulite/Core/GlobalSpace.hpp"
 #include "Nebulite/Module/Domain/GlobalSpace/FeatureTest/SegmentedStringView.hpp"
 #include "Nebulite/Utility/Args/SegmentedStringView.hpp"
+#include "Nebulite/Utility/Args/StringIterators.hpp"
 #include "Nebulite/Utility/StringHandler.hpp"
 #include "Nebulite/Utility/Testing.hpp"
 
@@ -111,10 +112,53 @@ std::array constexpr containsValues = {
     "whitespaces.",
     "ThisIsAStringWithoutWhitespaces",
 };
+
+void checkCharacterAdvancement(Utility::Args::SegmentedStringView const& view) {
+    auto const text = view.recombine();
+    auto const length = text.size();
+    auto start = Utility::Args::SpanIterator{view.begin(), view.end()};
+    for (std::size_t offset = 0; offset <= length; ++offset) {
+        auto reference = start;
+        for (std::size_t count = 0; count <= length - offset; ++count) {
+            auto advanced = start;
+            advanced.advanceBy(count);
+            Utility::Testing::assume(
+                advanced.endReached() == reference.endReached(),
+                "Character advancement reached the wrong boundary at ", offset, " + ", count
+            );
+            if (!reference.endReached()) {
+                Utility::Testing::assume(advanced.get() == reference.get(), "Character advancement skipped the wrong character at ", offset, " + ", count);
+                ++reference;
+            }
+        }
+
+        auto const suffix = std::string_view(text).substr(offset);
+        std::array<std::string_view, 1> const suffixTokens{suffix};
+        auto const suffixView = Utility::Args::SegmentedStringView(suffixTokens.data(), suffixTokens.size());
+        Utility::Testing::assume(view.endsWith(suffix), "String suffix did not match at ", offset);
+        Utility::Testing::assume(view.endsWith(suffixView), "View suffix did not match at ", offset);
+        Utility::Testing::assume(view.substring(offset, 3) == suffix.substr(0, 3), "Substring did not match at ", offset);
+        if (!start.endReached()) {
+            ++start;
+        }
+    }
+}
 } // namespace
 
 Constants::Event SegmentedStringView::segmentedStringViewCompare() const {
     try{
+        std::array<std::string_view, 6> constexpr boundaryTokens{"", "abc", "", "", "def ghi", ""};
+        checkCharacterAdvancement(Utility::Args::SegmentedStringView(boundaryTokens.data(), boundaryTokens.size()));
+        std::array<std::string_view, 1> constexpr emptyToken{""};
+        checkCharacterAdvancement(Utility::Args::SegmentedStringView(emptyToken.data(), emptyToken.size()));
+        checkCharacterAdvancement(Utility::Args::SegmentedStringView{});
+        std::array<std::string_view, 10> constexpr namedTokens{
+            "--selected", "", "abc", "--other", "ignored", "--selected", "", "", "def ghi", "",
+        };
+        auto const named = Utility::Args::SegmentedStringView(namedTokens.data(), namedTokens.size()).getNamedArgument<"--selected">();
+        checkCharacterAdvancement(named);
+        checkCharacterAdvancement(named.subspan(1, 3));
+
         // Use test data
         for (auto const* strRaw : strings) {
             auto const str = std::string_view(strRaw);

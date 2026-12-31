@@ -71,6 +71,34 @@ public:
         return (*it)[pos];
     }
 
+    /**
+     * @brief Advances by the given number of characters, including separators.
+     * @pre The number of characters does not exceed those remaining.
+     */
+    void advanceBy(std::size_t n) {
+        while (n > 0) {
+            assert(it != last);
+            if (atWhitespacePosition) {
+                advanceToNextWord();
+                --n;
+                continue;
+            }
+            auto const remaining = (*it).size() - pos;
+            if (n < remaining) {
+                pos += n;
+                return;
+            }
+            n -= remaining;
+            if (n == 0) {
+                atWhitespacePosition = true;
+                adjustIterator();
+            } else {
+                advanceToNextWord();
+                --n;
+            }
+        }
+    }
+
     void operator++() {
         if (atWhitespacePosition) {
             advanceToNextWord();

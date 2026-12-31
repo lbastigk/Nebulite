@@ -6,6 +6,7 @@
 #include <array>
 #include <bit>
 #include <cstddef>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -81,6 +82,14 @@ Constants::Event Benchmark::segmentedStringViewBenchmark(Utility::Args::Segmente
     auto const ssvArgs2 = Utility::StringHandler::split(strRaw, ' ');
     auto const ssv2 = Utility::Args::SegmentedStringView(ssvArgs2);
 
+    std::string const longText(2048, 'x');
+    std::array<std::string_view, 1> const longTokens{longText};
+    auto const longView = Utility::Args::SegmentedStringView(longTokens.data(), longTokens.size());
+    std::array<std::string_view, 6> const namedTokens{"--selected", longText, "--ignored", "ignored", "--selected", "tail"};
+    auto const namedView = Utility::Args::SegmentedStringView(namedTokens.data(), namedTokens.size()).getNamedArgument<"--selected">();
+    std::array<std::string_view, 1> constexpr suffixTokens{"tail"};
+    auto const suffixView = Utility::Args::SegmentedStringView(suffixTokens.data(), suffixTokens.size());
+
     std::array constexpr queries = {
         std::string_view{strRawContains},
         std::string_view{strRawMissing},
@@ -89,6 +98,10 @@ Constants::Event Benchmark::segmentedStringViewBenchmark(Utility::Args::Segmente
     Utility::Testing::timeBenchmark([&] { return ssv.contains(queries[0]); }, n, "SegmentedStringView contains (true)", domain.capture);
     Utility::Testing::timeBenchmark([&] { return ssv.contains(queries[1]); }, n, "SegmentedStringView contains (false)", domain.capture);
     Utility::Testing::timeBenchmark([&] { return ssv == ssv2; }, n, "SegmentedStringView equality", domain.capture); // NOLINT
+    Utility::Testing::timeBenchmark([&] { return ssv.endsWith("laborum."); }, n, "SegmentedStringView endsWith (many tokens)", domain.capture);
+    Utility::Testing::timeBenchmark([&] { return longView.endsWith("xxxx"); }, n, "SegmentedStringView endsWith (long token)", domain.capture);
+    Utility::Testing::timeBenchmark([&] { return namedView.endsWith(suffixView); }, n, "SegmentedStringView endsWith (filtered)", domain.capture);
+    Utility::Testing::timeBenchmark([&] { return longView.substring(2000, 8); }, n, "SegmentedStringView substring (long token)", domain.capture);
     return Constants::Event::success;
 }
 
