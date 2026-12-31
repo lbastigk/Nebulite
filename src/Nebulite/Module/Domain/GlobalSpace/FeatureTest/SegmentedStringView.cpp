@@ -229,6 +229,35 @@ Constants::Event SegmentedStringView::segmentedStringViewCompare() const {
 
 Constants::Event SegmentedStringView::segmentedStringViewContains() const {
     try {
+        using View = Utility::Args::SegmentedStringView;
+        auto const verify = [](View const& haystack, View const& needle) {
+            auto const haystackText = haystack.recombine();
+            auto const needleText = needle.recombine();
+            auto const expected = haystackText.contains(needleText);
+            Utility::Testing::assume(haystack.contains(needle) == expected, "View contains differs from recombined strings");
+            Utility::Testing::assume(haystack.contains(std::string_view(needleText)) == expected, "String-view contains differs from recombined strings");
+        };
+        std::array<std::string_view, 1> constexpr emptyToken{""};
+        std::array<std::string_view, 1> constexpr singleToken{std::string_view{"ab\0 cd", 6}};
+        std::array<std::string_view, 1> constexpr embeddedNull{std::string_view{"b\0 c", 4}};
+        std::array<std::string_view, 1> constexpr missingToken{"missing"};
+        std::array<std::string_view, 3> constexpr multipleTokens{"ab", "", "cd"};
+        std::array<std::string_view, 3> constexpr spanningNeedle{"b", "", "c"};
+        std::array<std::string_view, 5> constexpr selectedTokens{"--selected", "ab cd", "--ignored", "ignored", "--selected"};
+        std::array<std::string_view, 2> constexpr selectedNeedleTokens{"--selected", "b c"};
+        auto const selected = View(selectedTokens.data(), selectedTokens.size()).getNamedArgument<"--selected">();
+        auto const selectedNeedle = View(selectedNeedleTokens.data(), selectedNeedleTokens.size()).getNamedArgument<"--selected">();
+        verify(View{}, View{});
+        verify(View(emptyToken.data(), emptyToken.size()), View{});
+        verify(View(emptyToken.data(), emptyToken.size()), View(emptyToken.data(), emptyToken.size()));
+        verify(View(emptyToken.data(), emptyToken.size()), View(singleToken.data(), singleToken.size()));
+        verify(View(singleToken.data(), singleToken.size()), View{});
+        verify(View(singleToken.data(), singleToken.size()), View(emptyToken.data(), emptyToken.size()));
+        verify(View(singleToken.data(), singleToken.size()), View(embeddedNull.data(), embeddedNull.size()));
+        verify(View(singleToken.data(), singleToken.size()), View(missingToken.data(), missingToken.size()));
+        verify(View(multipleTokens.data(), multipleTokens.size()), View(spanningNeedle.data(), spanningNeedle.size()));
+        verify(selected, selectedNeedle);
+
         for (auto const* strRaw : strings) {
             auto const str = std::string_view(strRaw);
             auto const args = Utility::StringHandler::split(str, ' ');

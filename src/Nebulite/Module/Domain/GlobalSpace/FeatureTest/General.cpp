@@ -4,6 +4,7 @@
 // Standard library
 #include <array>
 #include <limits>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -91,6 +92,35 @@ Constants::Event General::stringTransformationArguments() {
     if (Transform::lPadNonNumeric(Args(padArgs.data(), padArgs.size()), scope)
         || Transform::rPadNonNumeric(Args(padArgs.data(), padArgs.size()), scope)) {
         throw std::logic_error("Conditional padding accepted an empty character on a no-op");
+    }
+
+    std::array<std::string_view, 1> constexpr noArgument{"name"};
+    std::array<std::string_view, 3> constexpr multipleArgs{"name", "alpha", "beta"};
+    std::array<std::string_view, 3> constexpr emptyFirst{"name", "", "alpha"};
+    std::array<std::string_view, 3> constexpr emptyLast{"name", "alpha", ""};
+    std::array<std::span<std::string_view const>, 5> const comparisonArgs{
+        noArgument, emptyArg, multipleArgs, emptyFirst, emptyLast,
+    };
+    std::array<std::string_view, 7> constexpr comparisonValues{
+        "", " ", "alpha", "alpha beta", " alpha beta ", "beta", "beta alpha",
+    };
+    Data::ScopedKey const rootKey("");
+    for (auto const arguments : comparisonArgs) {
+        Args const args(arguments);
+        auto const expected = args.recombineSubspan(1);
+        auto const pattern = args.size() > 1 ? expected : " ";
+        for (auto const value : comparisonValues) {
+            auto const check = [&](auto const transform, bool const expectedResult) {
+                scope.set(rootKey, std::string(value));
+                if (!transform(args, scope) || scope.get<bool>(rootKey) != expectedResult) {
+                    throw std::logic_error("String comparison did not match recombined argument semantics");
+                }
+            };
+            check(&Transform::strcompareEquals, value == expected);
+            check(&Transform::strcompareContains, value.contains(pattern));
+            check(&Transform::strcompareStartsWith, value.starts_with(pattern));
+            check(&Transform::strcompareEndsWith, value.ends_with(pattern));
+        }
     }
     return Constants::Event::success;
 }

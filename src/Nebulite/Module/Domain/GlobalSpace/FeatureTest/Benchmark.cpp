@@ -90,6 +90,29 @@ Constants::Event Benchmark::segmentedStringViewBenchmark(Utility::Args::Segmente
     std::array<std::string_view, 1> constexpr suffixTokens{"tail"};
     auto const suffixView = Utility::Args::SegmentedStringView(suffixTokens.data(), suffixTokens.size());
 
+    std::string const singleHaystackText(strRaw);
+    std::array<std::string_view, 1> const singleHaystackTokens{singleHaystackText};
+    auto const singleHaystack = Utility::Args::SegmentedStringView(singleHaystackTokens.data(), singleHaystackTokens.size());
+    std::string const singleNeedleText(strRawContains);
+    std::array<std::string_view, 1> const singleNeedleTokens{singleNeedleText};
+    auto const singleNeedle = Utility::Args::SegmentedStringView(singleNeedleTokens.data(), singleNeedleTokens.size());
+    std::string const shortText("hello world");
+    std::array<std::string_view, 1> const shortTokens{shortText};
+    auto const shortView = Utility::Args::SegmentedStringView(shortTokens.data(), shortTokens.size());
+    std::string const shortNeedleText("world");
+    std::array<std::string_view, 1> const shortNeedleTokens{shortNeedleText};
+    auto const shortNeedle = Utility::Args::SegmentedStringView(shortNeedleTokens.data(), shortNeedleTokens.size());
+    std::array<std::string_view, 2> constexpr multiNeedleTokens{"voluptate", "velit"};
+    auto const multiNeedle = Utility::Args::SegmentedStringView(multiNeedleTokens.data(), multiNeedleTokens.size());
+    std::string const repeatedText(192, 'a');
+    std::string const repeatedNeedle = std::string(31, 'a') + 'b';
+    std::array<std::string_view, 1> const repeatedTokens{repeatedText};
+    auto const repeatedView = Utility::Args::SegmentedStringView(repeatedTokens.data(), repeatedTokens.size());
+    std::array<std::string_view, 1> const repeatedNeedleTokens{repeatedNeedle};
+    auto const repeatedNeedleView = Utility::Args::SegmentedStringView(repeatedNeedleTokens.data(), repeatedNeedleTokens.size());
+    std::array<std::string_view, 5> const filteredTokens{"--selected", repeatedText, "--ignored", "ignored", "--selected"};
+    auto const filteredView = Utility::Args::SegmentedStringView(filteredTokens.data(), filteredTokens.size()).getNamedArgument<"--selected">();
+
     std::array constexpr queries = {
         std::string_view{strRawContains},
         std::string_view{strRawMissing},
@@ -97,6 +120,15 @@ Constants::Event Benchmark::segmentedStringViewBenchmark(Utility::Args::Segmente
 
     Utility::Testing::timeBenchmark([&] { return ssv.contains(queries[0]); }, n, "SegmentedStringView contains (true)", domain.capture);
     Utility::Testing::timeBenchmark([&] { return ssv.contains(queries[1]); }, n, "SegmentedStringView contains (false)", domain.capture);
+    Utility::Testing::timeBenchmark([&] { return singleHaystack.contains(queries[0]); }, n, "SegmentedStringView contains single token (string_view match)", domain.capture);
+    Utility::Testing::timeBenchmark([&] { return singleHaystack.contains(singleNeedle); }, n, "SegmentedStringView contains single token (view match)", domain.capture);
+    Utility::Testing::timeBenchmark([&] { return shortView.contains(shortNeedle); }, n, "SegmentedStringView contains short token (view match)", domain.capture);
+    Utility::Testing::timeBenchmark([&] { return shortView.contains("missing"); }, n, "SegmentedStringView contains short token (string_view miss)", domain.capture);
+    Utility::Testing::timeBenchmark([&] { return repeatedView.contains(repeatedNeedle); }, n, "SegmentedStringView contains single token (string_view repeated miss)", domain.capture);
+    Utility::Testing::timeBenchmark([&] { return repeatedView.contains(repeatedNeedleView); }, n, "SegmentedStringView contains single token (view repeated miss)", domain.capture);
+    Utility::Testing::timeBenchmark([&] { return filteredView.contains(repeatedNeedleView); }, n, "SegmentedStringView contains filtered token (view repeated miss)", domain.capture);
+    Utility::Testing::timeBenchmark([&] { return singleHaystack.contains(multiNeedle); }, n, "SegmentedStringView contains multi-token needle", domain.capture);
+    Utility::Testing::timeBenchmark([&] { return ssv.contains(multiNeedle); }, n, "SegmentedStringView contains across token boundary", domain.capture);
     Utility::Testing::timeBenchmark([&] { return ssv == ssv2; }, n, "SegmentedStringView equality", domain.capture); // NOLINT
     Utility::Testing::timeBenchmark([&] { return ssv.endsWith("laborum."); }, n, "SegmentedStringView endsWith (many tokens)", domain.capture);
     Utility::Testing::timeBenchmark([&] { return longView.endsWith("xxxx"); }, n, "SegmentedStringView endsWith (long token)", domain.capture);

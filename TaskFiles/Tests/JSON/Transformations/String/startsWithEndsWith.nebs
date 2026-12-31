@@ -7,4 +7,12 @@ eval nop {global:test.string|strCompare startsWith World|assert equals int 0}
 eval nop {global:test.string|strCompare endsWith World|assert equals int 1}
 eval nop {global:test.string|strCompare endsWith Hello|assert equals int 0}
 
+# Multi-token arguments and the default space retain their comparison direction.
+set test.words " alpha beta "
+eval nop {global:test.words|strCompare startsWith|assert true}
+eval nop {global:test.words|strCompare endsWith|assert true}
+eval nop {global:test.words|strCompare contains alpha beta|assert true}
+eval nop {global:test.words|strCompare startsWith alpha beta|assert false}
+eval nop {global:test.words|strCompare endsWith alpha beta|assert false}
+
 exit

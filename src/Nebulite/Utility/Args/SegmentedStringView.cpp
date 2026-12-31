@@ -475,6 +475,9 @@ bool SegmentedStringView::contains(char const c) const {
 }
 
 bool SegmentedStringView::contains(std::string_view const other) const {
+    if (auto const value = single(); value.has_value()) {
+        return value.value().contains(other);
+    }
     if (other.size() > characterCount()) {
         return false;
     }
@@ -497,6 +500,11 @@ bool SegmentedStringView::contains(std::string_view const other) const {
 }
 
 bool SegmentedStringView::contains(SegmentedStringView const& other) const {
+    if (auto const value = single(); value.has_value()) {
+        if (auto const needle = other.single(); needle.has_value()) {
+            return value.value().contains(needle.value());
+        }
+    }
     if (other.characterCount() > characterCount()) {
         return false;
     }

@@ -1,0 +1,57 @@
+# Compare the four strCompare transformations with short, multi-token,
+# absent and omitted arguments. Each iteration performs four comparisons.
+
+rng off
+set-fps 5000
+set benchmark.iterations 100000
+set benchmark.text "alpha beta gamma delta epsilon"
+wait 1
+
+eval nop {global:benchmark.text|strCompare equals alpha beta gamma delta epsilon|assert true}
+eval nop {global:benchmark.text|strCompare contains beta gamma delta|assert true}
+eval nop {global:benchmark.text|strCompare startsWith alpha beta gamma|assert true}
+eval nop {global:benchmark.text|strCompare endsWith gamma delta epsilon|assert true}
+
+eval set benchmark.start {global:time.runtime.t}
+for i 1 {global:benchmark.iterations} eval nop --- \
+    {global:benchmark.text|strCompare equals alpha beta gamma delta epsilon} \
+    {global:benchmark.text|strCompare equals alpha} \
+    {global:benchmark.text|strCompare equals missing value} \
+    {global:benchmark.text|strCompare equals}
+wait 1
+eval set benchmark.equals $({global:time.runtime.t} - {global:benchmark.start})
+
+eval set benchmark.start {global:time.runtime.t}
+for i 1 {global:benchmark.iterations} eval nop --- \
+    {global:benchmark.text|strCompare contains alpha} \
+    {global:benchmark.text|strCompare contains beta gamma delta} \
+    {global:benchmark.text|strCompare contains missing value} \
+    {global:benchmark.text|strCompare contains}
+wait 1
+eval set benchmark.contains $({global:time.runtime.t} - {global:benchmark.start})
+
+eval set benchmark.start {global:time.runtime.t}
+for i 1 {global:benchmark.iterations} eval nop --- \
+    {global:benchmark.text|strCompare startsWith alpha} \
+    {global:benchmark.text|strCompare startsWith alpha beta gamma} \
+    {global:benchmark.text|strCompare startsWith missing value} \
+    {global:benchmark.text|strCompare startsWith}
+wait 1
+eval set benchmark.startsWith $({global:time.runtime.t} - {global:benchmark.start})
+
+eval set benchmark.start {global:time.runtime.t}
+for i 1 {global:benchmark.iterations} eval nop --- \
+    {global:benchmark.text|strCompare endsWith epsilon} \
+    {global:benchmark.text|strCompare endsWith gamma delta epsilon} \
+    {global:benchmark.text|strCompare endsWith missing value} \
+    {global:benchmark.text|strCompare endsWith}
+wait 1
+eval set benchmark.endsWith $({global:time.runtime.t} - {global:benchmark.start})
+
+echo Implementation: current
+eval echo Iterations per method: {global:benchmark.iterations} '(four comparisons each)'
+eval echo equals: $.4f({global:benchmark.equals}) seconds
+eval echo contains: $.4f({global:benchmark.contains}) seconds
+eval echo startsWith: $.4f({global:benchmark.startsWith}) seconds
+eval echo endsWith: $.4f({global:benchmark.endsWith}) seconds
+exit
