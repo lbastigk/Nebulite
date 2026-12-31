@@ -2,7 +2,7 @@
 
 This documentation is automatically generated.
 
-Generated on: Mon Dec 28 22:46:12 CET 2026
+Generated on: Thu Dec 31 11:57:04 CET 2026
 
 ## Table of Contents
 
@@ -490,6 +490,7 @@ Available Functions
 | `general` | General feature-test functions. |
 | `help` | Show available commands and their descriptions |
 | `json` | Functions for testing JSON and scoped keys. |
+| `rmlui` | Functions for testing RmlUi. |
 | `segmented-string-view` | Functions for testing segmented string view functionality. |
 
 ##### `feature-test benchmark`
@@ -567,6 +568,7 @@ Available Functions
 | `help` | Show available commands and their descriptions |
 | `json-struct-array` | Tests mapped struct array insertion and cache synchronization. |
 | `key-combination` | Tests key-combinations for the ScopedKey class. |
+| `string-conversion` | Tests JSON string ownership and embedded NUL preservation. |
 
 ###### `feature-test json find-parent-key`
 
@@ -591,6 +593,29 @@ Usage: feature-test json key-combination <key1> <key2>
 Using <empty> as argument will treated as an empty key.
 ```
 
+###### `feature-test json string-conversion`
+
+```
+Tests JSON string ownership and embedded NUL preservation.
+Usage: feature-test json string-conversion
+```
+
+##### `feature-test rmlui`
+
+Available Functions
+
+| Function | Description |
+|----------|-------------|
+| `context-cleanup` | Tests RmlUi context fallback when a domain is removed. |
+| `help` | Show available commands and their descriptions |
+
+###### `feature-test rmlui context-cleanup`
+
+```
+Tests RmlUi context fallback when a domain is removed.
+Usage: feature-test rmlui context-cleanup
+```
+
 ##### `feature-test segmented-string-view`
 
 Available Functions
@@ -600,6 +625,7 @@ Available Functions
 | `compare` | Segmented string view comparison tests. |
 | `contains` | Tests the contains method of the SegmentedStringView class. |
 | `help` | Show available commands and their descriptions |
+| `named-arguments` | Tests the named argument retrieval of the SegmentedStringView class. |
 
 ###### `feature-test segmented-string-view compare`
 
@@ -613,6 +639,14 @@ Prints the message 'SegmentedStringView test passed.' or 'SegmentedStringView te
 ```
 Tests the contains method of the SegmentedStringView class.
 Prints the message 'SegmentedStringView test passed.' or 'SegmentedStringView test failed: <reason>'Usage: feature-test segmented-string-view contains
+```
+
+###### `feature-test segmented-string-view named-arguments`
+
+```
+Tests the named argument retrieval of the SegmentedStringView class.
+Prints the message 'SegmentedStringView test passed.' or 'SegmentedStringView test failed: <reason>'
+Usage: feature-test segmented-string-view named-arguments
 ```
 
 #### `fetch-container`
@@ -1065,8 +1099,38 @@ Available Functions
 
 | Function | Description |
 |----------|-------------|
+| `debug` | Functions for debugging RmlUI. |
 | `document` | Functions for managing RmlUI documents. |
 | `help` | Show available commands and their descriptions |
+
+##### `rmlui debug`
+
+Available Functions
+
+| Function | Description |
+|----------|-------------|
+| `element` | Functions for debugging RmlUI elements. |
+| `help` | Show available commands and their descriptions |
+
+###### `rmlui debug element`
+
+Available Functions
+
+| Function | Description |
+|----------|-------------|
+| `help` | Show available commands and their descriptions |
+| `inspect` | Writes a snapshot of an element in an owned document to a key in self. |
+
+###### `rmlui debug element inspect`
+
+```
+Writes a snapshot of an element in an owned document to a key in self.
+Fields: exists, tagName, innerRml, visible, selfVisible, display, inlineDisplay (only if set).
+With --attribute: attributeExists, attributeValue (only if present, as a string).
+Missing elements only write exists: false. Previous result fields are cleared.
+Inspection does not update RmlUi. Wait a frame after changing state.
+Usage: rmlui debug element inspect --document <name> --id <element-id> --result <key> [--attribute <name>]
+```
 
 ##### `rmlui document`
 
@@ -2330,6 +2394,7 @@ Available Functions
 | `replace` | Replaces all occurrences of a target substring with a replacement substring in the current JSON string value. |
 | `require` | Requirement transformations validate JSON values. If a requirement is not met, the transformation fails. |
 | `reverse` | Reverses the array in the current JSON value. |
+| `rml` | Transformations for inspecting and serializing RML without loading documents. |
 | `root` | Calculates the n-th root of the current JSON value. |
 | `round` | Rounds the current JSON numeric value to the nearest integer. |
 | `roundDown` | Rounds the current JSON numeric value down to the nearest integer. |
@@ -3553,6 +3618,34 @@ Reverses the array in the current JSON value.
 A non-null, non-array value is first wrapped into a single-element array.
 Null becomes an empty array.
 Usage: |reverse -> {array}
+```
+
+#### `rml`
+
+Available Functions
+
+| Function | Description |
+|----------|-------------|
+| `help` | Show available commands and their descriptions |
+| `toJson` | Parses an RML string into an array of owning JSON nodes. |
+| `toRml` | Serializes a JSON node or node array into an RML string. |
+
+##### `rml toJson`
+
+```
+Parses an RML string into an array of owning JSON nodes.
+Elements contain type, tagName, attributes, and children; text nodes contain type and text.
+Does not load documents or evaluate directives. Comments and XML declarations are omitted.
+Usage: |rml toJson -> {array of nodes}
+```
+
+##### `rml toRml`
+
+```
+Serializes a JSON node or node array into an RML string.
+Escapes text and attributes, preserves node order, and sorts attribute names.
+Returns markup without writing a file.
+Usage: |rml toRml -> {RML string}
 ```
 
 #### `root`
