@@ -1,5 +1,32 @@
 # Nebulite RmlUi integration
 
+## RML transformations
+
+`|rml toJson` converts RML to JSON nodes, and `|rml toRml` converts those nodes back to RML.
+These transformations do not create UI elements or load documents.
+
+An element node contains a tag name, attributes, and children:
+
+```json
+{
+    "type": "element",
+    "tagName": "span",
+    "attributes": { "id": "value", "title": "first" },
+    "children": [{ "type": "text", "text": "first" }]
+}
+```
+
+Text nodes contain `type: "text"` and `text`. Attribute values must be strings.
+Node and child order is preserved, and multiple roots are supported.
+
+```nebs
+set markup <span id= value title= first>first</span>
+assign global:nodes = {global:markup|rml toJson}
+eval nop {global:nodes[0].attributes.title|assert equals string first}
+set nodes[0].attributes.title second
+assign global:updatedRml = {global:nodes|rml toRml}
+```
+
 ## Nebulite Data/Conditional Attributes
 
 Nebulite offers support for various Rml-Attributes to use the context-provided data in meaningful ways:
@@ -7,6 +34,9 @@ please ensure that the body of your document has the `data-model="nebuliteDataSy
 as some of the attributes rely on the data synchronization between Rml and Nebulite to work properly.
 
 - `data-eval`: Evaluates the inner Rml of the element and replaces the content of the element with the result.
+The original template is retained per element; later evaluations use that template rather than the rendered content.
+Children are replaced only when the evaluated result changes, and evaluated content remains in place after rendering.
+Results are still interpreted as RML, including nested tags and attributes; this is not a plain-text binding.
 The syntax for the value is: `true/false`
 - `data-value`: Provides Rml with a variable from the context to sync. This is required for text inputs.
 The syntax for the value is: `context:key`.
@@ -51,17 +81,25 @@ Supported special commands are:
 
 ## Inspecting elements
 
-`rmlui debug element inspect --document <name> --id <element-id> --result <key>` writes the display state of an element
+`rmlui debug element inspect --document <name> --id <element-id> --result <key> [--attribute <name>]` writes a snapshot of an element
 into `self:<key>`. The document must be owned by the calling domain. The arguments may be given in any order.
 
 - `exists`: whether the element was found. The fields below are only written if it was.
+- `tagName`: the element's tag name.
+- `innerRml`: the serialized inner RML, including child markup; an empty element returns an empty string.
 - `visible`: neither the element nor any ancestor has `display: none`.
 - `selfVisible`: the element itself does not have `display: none`.
 - `display`: the element's `display` value.
 - `inlineDisplay`: the `display` override in the element's local style, only if set.
+- `attributeExists`: whether the selected attribute exists, only when `--attribute` is supplied.
+- `attributeValue`: the selected attribute converted to a string, only when it exists.
 
-Only `display` is considered, not `visibility` or clipping.
-Styles are refreshed once per frame, so `wait` after changing state before inspecting.
+An attribute with an empty value has `attributeExists: true` and `attributeValue: ""`.
+
+Previous result fields are cleared before writing the snapshot. A missing element returns only `exists: false`.
+Inspection does not modify or update RmlUi. For visibility, only `display` is considered, not `visibility` or clipping.
+RmlUi is updated once per rendered frame, so use `wait 1` after changing state before inspecting.
+Timer-limited directives may require additional frames.
 
 ### Examples
 
