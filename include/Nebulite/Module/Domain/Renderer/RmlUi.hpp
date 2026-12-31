@@ -53,10 +53,12 @@ public:
 
     [[nodiscard]] Constants::Event inspectElement(Utility::Args::SegmentedStringView const& args, Interaction::Context const& ctx, Interaction::ContextScope& ctxScope) const ;
     static auto constexpr inspectElementName = "rmlui debug element inspect";
-    static auto constexpr inspectElementDesc = "Writes the display state of an element in an owned document to a key in self.\n"
-        "Fields: exists, visible, selfVisible, display, inlineDisplay (only if set).\n"
-        "Styles are refreshed once per frame, so wait a frame after changing state.\n"
-        "Usage: rmlui debug element inspect --document <name> --id <element-id> --result <key>\n";
+    static auto constexpr inspectElementDesc = "Writes a snapshot of an element in an owned document to a key in self.\n"
+        "Fields: exists, tagName, innerRml, visible, selfVisible, display, inlineDisplay (only if set).\n"
+        "With --attribute: attributeExists, attributeValue (only if present, as a string).\n"
+        "Missing elements only write exists: false. Previous result fields are cleared.\n"
+        "Inspection does not update RmlUi. Wait a frame after changing state.\n"
+        "Usage: rmlui debug element inspect --document <name> --id <element-id> --result <key> [--attribute <name>]\n";
 
     //------------------------------------------
     // Categories

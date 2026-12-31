@@ -77,14 +77,38 @@ Constants::Event RmlUi::inspectElement(Utility::Args::SegmentedStringView const&
     if (args.size() < 7) {
         return Constants::StandardCapture::Warning::Functional::tooFewArgs(domain.capture);
     }
-    if (args.size() > 7) {
+    if (args.size() > 9) {
         return Constants::StandardCapture::Warning::Functional::tooManyArgs(domain.capture);
+    }
+
+    // TODO: this inspection should be wrapped in a method in Utility::Args::SegmentedStringView
+    //       it should verify that only the given arguments exist
+    //       with some way to flag certain args as optional
+    //       + a way of ensuring they aren't empty, if required
+    if (args.size() != 7 && args.size() != 9) {
+        domain.capture.warning.println("Failed to inspect element: each argument requires a name and a value.");
+        return Constants::Event::warning;
+    }
+    for (size_t i = 1; i < args.size(); i += 2) {
+        if (args[i] != "--document" && args[i] != "--id" && args[i] != "--result" && args[i] != "--attribute") {
+            domain.capture.warning.println("Failed to inspect element: unknown argument '", args[i], "'.");
+            return Constants::Event::warning;
+        }
+        if (args[i + 1].empty() || args[i + 1].starts_with("--")) {
+            domain.capture.warning.println("Failed to inspect element: argument '", args[i], "' requires a value.");
+            return Constants::Event::warning;
+        }
     }
     auto const name = args.getNamedArgument<"--document">();
     auto const elementId = args.getNamedArgument<"--id">();
     auto const resultKey = args.getNamedArgument<"--result">();
+    auto const attributeName = args.getNamedArgument<"--attribute">();
     if (name.empty() || elementId.empty() || resultKey.empty()) {
         domain.capture.warning.println("Failed to inspect element: --document, --id and --result each require a value.");
+        return Constants::Event::warning;
+    }
+    if (args.size() == 9 && attributeName.empty()) {
+        domain.capture.warning.println("Failed to inspect element: the optional argument must be --attribute <name>.");
         return Constants::Event::warning;
     }
     auto* const document = Graphics::RmlUi::Interface::instance().getDocument(ctx.self.getId(), name);
@@ -101,6 +125,20 @@ Constants::Event RmlUi::inspectElement(Utility::Args::SegmentedStringView const&
         return Constants::Event::success;
     }
 
+    ctxScope.self.set(key.addMember("tagName"), std::string(element->GetTagName()));
+    ctxScope.self.set(key.addMember("innerRml"), std::string(element->GetInnerRML()));
+    if (!attributeName.empty()) {
+        auto const* const attribute = element->GetAttribute(Rml::String(attributeName));
+        ctxScope.self.set(key.addMember("attributeExists"), attribute != nullptr);
+        if (attribute) {
+            Rml::String attributeValue;
+            if (!attribute->GetInto(attributeValue)) {
+                domain.capture.warning.println("Failed to inspect element: attribute '", attributeName, "' cannot be converted to a string.");
+                return Constants::Event::warning;
+            }
+            ctxScope.self.set(key.addMember("attributeValue"), std::string(attributeValue));
+        }
+    }
     ctxScope.self.set(key.addMember("visible"), Graphics::RmlUi::isElementDisplayed(*element));
     ctxScope.self.set(key.addMember("selfVisible"), element->GetComputedValues().display() != Rml::Style::Display::None);
     if (auto const* const display = element->GetProperty(Rml::PropertyId::Display)) {
