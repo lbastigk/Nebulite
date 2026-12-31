@@ -17,8 +17,8 @@ void ExpressionManager::update() {
     directive.update();
 }
 
-void ExpressionManager::postRenderUpdate() {
-    directive.postRenderUpdate();
+void ExpressionManager::OnElementDestroy(Rml::Element* element) {
+    directive.onElementDestroy(element);
 }
 
 } // namespace Nebulite::Module::RmlUi

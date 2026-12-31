@@ -4,6 +4,9 @@
 //------------------------------------------
 // Includes
 
+// Standard library
+#include <string_view>
+
 // External
 #include <RmlUi/Config/Config.h>
 #include <absl/container/flat_hash_map.h>
@@ -78,9 +81,10 @@ public:
     void update();
 
     /**
-     * @brief Restores original RML after rendering if expressions were evaluated.
+     * @brief Removes the cached template and result of a destroyed element.
+     * @param element The element being destroyed.
      */
-    void postRenderUpdate();
+    void onElementDestroy(Rml::Element* element);
 
 private:
     static auto constexpr evalAttribute = "data-eval";
@@ -88,26 +92,29 @@ private:
 
     Utility::Io::Capture& capture;
     Graphics::RmlUi::Interface& interface;
-    bool volatile expressionsWereEvaluated = false;
-    absl::flat_hash_map<Rml::String, Logic::Expression> expressions;
-    absl::flat_hash_map<Rml::Element*, Rml::String> rmlStrings;
+    /**
+     * @struct ExpressionEntry
+     * @brief Owns an element's original expression template and last rendered result.
+     */
+    struct ExpressionEntry {
+        explicit ExpressionEntry(std::string_view const source) : expression(source), lastResult(source) {}
+
+        Logic::Expression expression;
+        Rml::String lastResult;
+    };
+
+    absl::flat_hash_map<Rml::Element*, ExpressionEntry> expressions;
 
     /**
      * @brief Evaluates registered expression-bearing elements.
      */
     void updateExpressions();
 
-    /**
-     * @brief Restores the original RML of expression-bearing elements.
-     */
-    void resetExpressions();
-
     Utility::Coordination::TimedRoutine evaluationRoutine{
         [this] {
             updateExpressions();
-            expressionsWereEvaluated = true;
         },
-        // Evaluate before each render pass to avoid flicker from restored RML.
+        // Evaluate before each render pass so layout sees the current content.
         0,
         Utility::Coordination::TimedRoutine::ConstructionMode::startImmediately
     };

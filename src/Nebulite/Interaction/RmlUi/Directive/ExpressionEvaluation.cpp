@@ -2,7 +2,7 @@
 // Includes
 
 // Standard library
-#include <string>
+#include <utility>
 
 // External
 #include <RmlUi/Config/Config.h>
@@ -30,11 +30,8 @@ void ExpressionEvaluation::update() {
     evaluationRoutine.update();
 }
 
-void ExpressionEvaluation::postRenderUpdate() {
-    if (expressionsWereEvaluated) {
-        resetExpressions();
-        expressionsWereEvaluated = false;
-    }
+void ExpressionEvaluation::onElementDestroy(Rml::Element* element) {
+    expressions.erase(element);
 }
 
 //----------------------------------------------
@@ -42,36 +39,34 @@ void ExpressionEvaluation::postRenderUpdate() {
 void ExpressionEvaluation::updateExpressions(){
     for (auto const& document : interface.getOpenedDocuments()) {
         Graphics::RmlUi::Interface::updateElement(document, [&](Rml::Element* element, Rml::Element* /*parent*/) {
-            if (hasSupportedAttribute(element)) {
-                // On element creation, the inner rml is not set. So we create an empty ElementEntry that is populated later on.
-                Rml::String innerRml = element->GetInnerRML();
-                rmlStrings[element] = innerRml;
-                if (auto const it = expressions.find(innerRml); it == expressions.end()) {
-                    expressions.emplace(innerRml, Logic::Expression(innerRml));
-                }
-
-                Graphics::RmlUi::ElementIdentifier const elementId(element);
-                if (auto const context = interface.getRmlElementContextAndScope(elementId); context.has_value()) {
-                    if (context.value().ctxScope.hasDummyScope()) {
-                        capture.warning.println("Failed to evaluate expression, a context member has a dummy scope!");
-                        return;
-                    }
-                    if (auto const it = expressions.find(innerRml); it != expressions.end()) {
-                        std::string const& evaluated = it->second.eval(context.value().ctxScope);
-                        element->SetInnerRML(evaluated);
-                    }
-                }
+            if (!hasSupportedAttribute(element)) {
+                return;
             }
-        });
-    }
-}
 
-void ExpressionEvaluation::resetExpressions(){
-    for (auto const& document : interface.getOpenedDocuments()) {
-        Graphics::RmlUi::Interface::updateElement(document, [&](Rml::Element* element, Rml::Element* /*parent*/) {
-            if (hasSupportedAttribute(element)) {
-                // Reset
-                element->SetInnerRML(rmlStrings[element]);
+            Graphics::RmlUi::ElementIdentifier const elementId(element);
+            auto const context = interface.getRmlElementContextAndScope(elementId);
+            if (!context) {
+                return;
+            }
+            if (context->ctxScope.hasDummyScope()) {
+                capture.warning.println("Failed to evaluate expression, a context member has a dummy scope!");
+                return;
+            }
+
+            // Capture only after parsing has populated the element's children.
+            auto it = expressions.find(element);
+            if (it == expressions.end()) {
+                it = expressions.try_emplace(element, element->GetInnerRML()).first;
+            }
+            auto evaluated = it->second.expression.eval(context->ctxScope);
+            if (it->second.lastResult == evaluated) {
+                return;
+            }
+
+            element->SetInnerRML(evaluated);
+            // Destruction callbacks may modify the cache, so reacquire the entry.
+            if (auto const updated = expressions.find(element); updated != expressions.end()) {
+                updated->second.lastResult = std::move(evaluated);
             }
         });
     }

@@ -12,7 +12,7 @@
 namespace Nebulite::Module::RmlUi {
 /**
  * @class ExpressionManager
- * @brief Forwards RmlUi updates to the expression evaluation directive.
+ * @brief Forwards RmlUi updates and element destruction to the expression evaluation directive.
  */
 class ExpressionManager final : public Base::RmlUiModule {
 public:
@@ -20,7 +20,7 @@ public:
 
     void update() override;
 
-    void postRenderUpdate() override;
+    void OnElementDestroy(Rml::Element* element) override;
 
 private:
     Interaction::RmlUi::Directive::ExpressionEvaluation directive;
