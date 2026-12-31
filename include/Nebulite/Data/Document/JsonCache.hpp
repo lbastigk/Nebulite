@@ -11,6 +11,7 @@
 #include <cstdint> // NOLINT
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -174,6 +175,31 @@ class JsonCache {
     std::vector<KeyAndEntry> cacheVector;
 
     /**
+     * @struct RelatedView
+     * @brief Retains exact subtree membership by append-stable cache indices.
+     */
+    struct RelatedView {
+        std::vector<std::size_t> indices;
+        std::size_t inspected = 0;
+        std::size_t lastUsed = 0;
+        std::uint8_t warmupRequestsRemaining = 2;
+        bool admitted = false;
+    };
+
+    /**
+     * @struct RelatedViews
+     * @brief Lazily allocated query metadata, kept out of small and temporary documents.
+     */
+    struct RelatedViews {
+        absl::flat_hash_map<std::string, RelatedView> entries;
+        std::size_t clock = 0;
+    };
+
+    mutable std::unique_ptr<RelatedViews> relatedViews;
+    static auto constexpr maximumRelatedViews = 64UZ;
+    static auto constexpr minimumCacheSizeForRelatedViews = 256UZ;
+
+    /**
      * @brief Creates a new cache entry for the given key and returns a reference to it.
      * @param key The key for which to create a new cache entry.
      * @return A reference to the newly created cache entry.
@@ -214,6 +240,35 @@ public:
     [[nodiscard]] bool empty() const noexcept {
         return cacheVector.empty();
     }
+
+    /**
+     * @brief Enables memoized subtree scans only for sufficiently large caches.
+     */
+    [[nodiscard]] bool useRelatedViews() const noexcept {
+        return cacheVector.size() >= minimumCacheSizeForRelatedViews;
+    }
+
+    /**
+     * @brief Returns exact subtree membership on the third request for a parent.
+     * @details The first two requests return std::nullopt so cold scopes (parents without an
+     *          admitted membership view) use the normal scan.
+     *          Retains at most 64 views and inspects only newly appended entries.
+     *          Deleted entries keep their indices and membership.
+     *          The returned span is valid until the next relatedIndices call or clear.
+     */
+    [[nodiscard]] std::optional<std::span<std::size_t const>> relatedIndices(std::string_view parentKey) const [[clang::lifetimebound]];
+
+    /**
+     * @brief Accesses an entry using an index returned by relatedIndices.
+     */
+    [[nodiscard]] auto const& entryAt(std::size_t const index) const [[clang::lifetimebound]] {
+        return cacheVector[index];
+    }
+
+    /**
+     * @brief Checks the original dot/bracket subtree relationship, including root.
+     */
+    [[nodiscard]] static bool isRelatedToKey(std::string_view key, std::string_view parentKey);
 
     /**
      * @brief Returns an iterator to the beginning of the cache vector.

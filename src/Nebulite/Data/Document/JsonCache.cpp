@@ -2,9 +2,12 @@
 // Includes
 
 // Standard library
+#include <algorithm>
+#include <cstddef>
 #include <cstdint> // NOLINT
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -35,11 +38,11 @@ CacheAllocator& CacheAllocator::operator=(CacheAllocator&& other) noexcept {
 
 CacheAllocator::~CacheAllocator() = default;
 
-CacheEntry::CacheEntry([[clang::lifetimebound]] CacheAllocator& allocator) : stableDoublePointer(allocator.allocate<2>()) {
+CacheEntry::CacheEntry(CacheAllocator& allocator) : stableDoublePointer(allocator.allocate<2>()) {
     lastDoubleValue = stableDoublePointer + 1;
 }
 
-CacheEntry::CacheEntry([[clang::lifetimebound]] CacheAllocator& allocator, std::string_view const key) : CacheEntry(allocator) {
+CacheEntry::CacheEntry(CacheAllocator& allocator, std::string_view const key) : CacheEntry(allocator) {
     if (auto signature = PathHasher::tryHash(key)) {
         pathSignature = std::move(*signature);
     }
@@ -96,8 +99,56 @@ JsonCache::~JsonCache() {
 }
 
 void JsonCache::clear() {
+    relatedViews.reset();
     cache.clear();
     cacheVector.clear();
+}
+
+bool JsonCache::isRelatedToKey(std::string_view const key, std::string_view const parentKey) {
+    if (parentKey.empty()) {
+        return true;
+    }
+    if (!key.starts_with(parentKey) || key.size() == parentKey.size()) {
+        return false;
+    }
+    char const next = key[parentKey.size()];
+    return next == '.' || next == '[';
+}
+
+std::optional<std::span<std::size_t const>> JsonCache::relatedIndices(std::string_view const parentKey) const {
+    if (!relatedViews) {
+        relatedViews = std::make_unique<RelatedViews>();
+    }
+    auto& views = relatedViews->entries;
+    auto it = views.find(parentKey);
+    if (it == views.end()) {
+        if (views.size() == maximumRelatedViews) {
+            auto oldest = std::ranges::find_if(views, [](auto const& pair) {
+                return !pair.second.admitted;
+            });
+            if (oldest == views.end()) {
+                oldest = std::ranges::min_element(views,{}, [](auto const& pair) {
+                    return pair.second.lastUsed;
+                });
+            }
+            views.erase(oldest);
+        }
+        it = views.try_emplace(std::string(parentKey)).first;
+    }
+    auto& view = it->second;
+    view.lastUsed = ++relatedViews->clock;
+    if (view.warmupRequestsRemaining > 0) {
+        --view.warmupRequestsRemaining;
+        return std::nullopt;
+    }
+    view.admitted = true;
+    while (view.inspected < cacheVector.size()) {
+        if (isRelatedToKey(cacheVector[view.inspected].first, parentKey)) {
+            view.indices.push_back(view.inspected);
+        }
+        ++view.inspected;
+    }
+    return std::span<std::size_t const>(view.indices);
 }
 
 void JsonCache::deleteEntry(std::string_view const key) {
@@ -114,7 +165,7 @@ void JsonCache::deleteEntry(std::string_view const key) {
     return cacheVector.end();
 }
 
-[[nodiscard]] std::optional<CacheEntry&> JsonCache::find(std::string_view const key) const [[clang::lifetimebound]] {
+[[nodiscard]] std::optional<CacheEntry&> JsonCache::find(std::string_view const key) const {
     if (auto const it = cache.find(key); it != cache.end()) {
         return *it->second;
     }

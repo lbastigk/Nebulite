@@ -42,79 +42,10 @@
 #include "Nebulite/Utility/StringHandler.hpp"
 
 //------------------------------------------
-namespace {
-bool isRelatedToKey(std::string_view const key, std::string_view const parentKey) {
-    // If the parent key is empty, all keys are considered related
-    if (parentKey.empty()) {
-        return true;
-    }
-
-    // If the key does not start with the parent key, or if they are equal, they are not related
-    if (!key.starts_with(parentKey) || key.length() == parentKey.length()) {
-        return false;
-    }
-
-    // At this point, we know that the key starts with the parent key and is longer than it.
-    // If the next character after the parent key is a dot or an array open bracket, then the key is related to the parent key.
-    char const next = key[parentKey.length()];
-    return next == Nebulite::Data::Json::SpecialCharacter::dot
-        || next == Nebulite::Data::Json::SpecialCharacter::arrayOpen;
-}
-} // namespace
-
-//------------------------------------------
 namespace Nebulite::Data {
 
 //------------------------------------------
 // Cache System
-
-//------------------------------------------
-//#define JSON_USE_OLD_FLUSH
-//------------------------------------------
-
-#ifdef JSON_USE_OLD_FLUSH
-
-void Json::synchronizeChildren(std::string_view const parentKey) const {
-    auto cacheToSync = cache // NOLINT
-        | std::views::filter([&](auto& pair) {
-            auto const& [entryKey, entry] = pair;
-            return isRelatedToKey(entryKey, parentKey);
-        });
-
-    // Find all child keys and invalidate them
-    for (auto const& [key, entry] : cacheToSync) {
-        if (auto const variant = RjDirectAccess::getSimpleValue(key, doc); variant.has_value()) {
-            entry->setValueClean(variant.value());
-        }
-        else {
-            entry->markAsDeleted();
-        }
-    }
-}
-
-void Json::flush(std::string_view const key) const {
-    auto const parentKey = findParentKey(key);
-
-    auto cacheToSync = cache // NOLINT
-        | std::views::filter([&](auto& pair) {
-            auto const& [entryKey, entry] = pair;
-            return entry->state != CacheEntry::State::malformed
-                && isRelatedToKey(entryKey, parentKey);
-        });
-
-    for (auto const& [entryKey, entry] : cacheToSync) {
-        // Every dirty entry is flushed back to the document and marked clean
-        entry->updateNumericValue();
-        if (entry->state == CacheEntry::State::dirty) {
-            if (!RjDirectAccess::set(entryKey, entry->value, doc, doc.GetAllocator())) {
-                throw std::runtime_error("Failed to flush key to document: " + std::string(entryKey));
-            }
-            entry->state = CacheEntry::State::clean;
-        }
-    }
-}
-
-#else // JSON_USE_OLD_FLUSH
 
 void Json::synchronizeChildren(std::string_view const parentKey) const {
     if (cache.empty()) {
@@ -125,7 +56,7 @@ void Json::synchronizeChildren(std::string_view const parentKey) const {
         | std::views::filter([&](auto& pair) {
             auto const& [entryKey, entry] = pair;
             return (!parentSignature || entry->mayMatchPathSignature(*parentSignature))
-                && isRelatedToKey(entryKey, parentKey);
+                && JsonCache::isRelatedToKey(entryKey, parentKey);
         });
 
     // Find all child keys and invalidate them
@@ -147,43 +78,58 @@ void Json::flush(std::string_view const key) const {
     std::optional<std::string> parentSignature;
     bool parentComputed = false;
 
-    for (auto const& [entryKey, entry] : cache) {
-        if (entry->state == CacheEntry::State::malformed) {
-            continue;
-        }
-
-        // Most entries are unchanged; avoid comparing their paths on every flush.
-        if (entry->state != CacheEntry::State::dirty && !entry->stableDoublePointerWasModified()) {
-            continue;
-        }
-
-        // Delay parent lookup and encoding until a candidate needs flushing.
-        if (!parentComputed) {
-            parentKey = findParentKey(key);
-            if (!parentKey.empty()) {
-                parentSignature = PathHasher::tryHash(parentKey);
+    auto const flushEntries = [&](auto const& entries) {
+        for (auto const& [entryKey, entry] : entries) {
+            // Most entries are unchanged; avoid comparing their paths on every flush.
+            if (entry->state == CacheEntry::State::malformed || (entry->state != CacheEntry::State::dirty && !entry->stableDoublePointerWasModified())) {
+                continue;
             }
-            parentComputed = true;
-        }
-        if (parentSignature && !entry->mayMatchPathSignature(*parentSignature)) {
-            continue;
-        }
-        if (!isRelatedToKey(entryKey, parentKey)) {
-            continue;
-        }
 
-        // Every dirty entry is flushed back to the document and marked clean
-        entry->updateNumericValue();
-        if (entry->state == CacheEntry::State::dirty) {
-            if (!RjDirectAccess::set(entryKey, entry->value, doc, doc.GetAllocator())) {
-                throw std::runtime_error("Failed to flush key to document: " + std::string(entryKey));
+            // Delay parent lookup and encoding until a candidate needs flushing.
+            if (!parentComputed) {
+                parentKey = findParentKey(key);
+                if (!parentKey.empty()) {
+                    parentSignature = PathHasher::tryHash(parentKey);
+                }
+                parentComputed = true;
             }
-            entry->state = CacheEntry::State::clean;
+            if ((parentSignature && !entry->mayMatchPathSignature(*parentSignature)) || !JsonCache::isRelatedToKey(entryKey, parentKey)) {
+                continue;
+            }
+
+            flushEntry(entryKey, *entry);
         }
+    };
+
+    if (cache.useRelatedViews()) {
+        parentKey = findParentKey(key);
+        parentComputed = true;
+        if (parentKey.empty()) {
+            flushEntries(cache);
+            return;
+        }
+        if (auto const indices = cache.relatedIndices(parentKey)) {
+            auto const entries = indices.value()
+                | std::views::transform([&](std::size_t const index) -> auto const& {
+                    return cache.entryAt(index);
+                });
+            flushEntries(entries);
+            return;
+        }
+        parentComputed = false;
     }
+    flushEntries(cache);
 }
 
-#endif // JSON_USE_OLD_FLUSH
+void Json::flushEntry(std::string_view const key, CacheEntry& entry) const {
+    entry.updateNumericValue();
+    if (entry.state == CacheEntry::State::dirty) {
+        if (!RjDirectAccess::set(key, entry.value, doc, doc.GetAllocator())) {
+            throw std::runtime_error("Failed to flush key to document: " + std::string(key));
+        }
+        entry.state = CacheEntry::State::clean;
+    }
+}
 
 //------------------------------------------
 // Return Value Transformation system
@@ -488,7 +434,7 @@ void Json::setVariant(std::string_view const key, SimpleValue const& val) {
 }
 
 void Json::setSubDoc(std::string_view const key, Json const& child, std::string_view const childKey) {
-    std::scoped_lock const lockGuard(mtx);
+    std::scoped_lock const lockGuard(mtx, child.mtx);
 
     // Delete cache entry
     cache.deleteEntry(key);

@@ -83,12 +83,20 @@ class Json {
      * @details This ensures that the RapidJSON document is always structurally valid
      *          and up-to-date with the cached values. Unchanged entries are skipped before
      *          comparing paths; externally modified stable double pointers are still detected.
+     *          Large caches reuse exact membership for frequently flushed non-root subtrees;
+     *          root, small-cache, and cold-subtree scans retain the flat iteration path.
      *          Cached signatures filter changed entries before exact path checks. The parent
      *          signature is computed at most once, and never for root or unchanged-cache flushes.
      * @param key The key to flush. Finds the parent key and flushes all entries beginning with the parent key.
      * @throws std::runtime_error if setting a value in the RapidJSON document fails due to structural issues.
      */
     void flush(std::string_view key) const ;
+
+    /**
+     * @brief Synchronizes a selected cache entry's numeric value and writes pending changes.
+     * @throws std::runtime_error if writing the entry to the document fails.
+     */
+    void flushEntry(std::string_view key, CacheEntry& entry) const;
 
     //------------------------------------------
     // Return Value Transformation system
