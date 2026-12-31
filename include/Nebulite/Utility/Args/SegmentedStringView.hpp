@@ -16,6 +16,7 @@
 
 // Nebulite
 #include "Nebulite/Data/OptionalFixedString.hpp"
+#include "Nebulite/Utility/Args/ArgumentView.hpp"
 #include "Nebulite/Utility/Args/StringIterators.hpp"
 #include "Nebulite/Utility/Convert/Cast.hpp"
 #include "Nebulite/Utility/Coordination/LazyInit.hpp"
@@ -65,24 +66,6 @@ class SegmentedStringView {
     mutable Coordination::LazyInitOptional<CharacterCount, FoundationalType> charCount;
 
     friend class ArgsTransitionCompatibilityLayer;
-
-    /**
-     * @brief Finds a given named argument and returns it.
-     * @details If the name is provided multiple times, the first given value is returned.
-     * @param name The name of the argument. Must start with "--"
-     * @return The argument. If the given argument name is not in the list, or is not followed by a value,
-     *         an empty string_view is returned.
-     */
-    std::string_view getNamedArgumentImpl(std::string_view name) const ;
-
-    /**
-     * @brief Returns a subspan of arguments starting from a named argument.
-     * @details The subspan goes until the next '--' or until the end.
-     * @param name The name of the argument. Must start with "--"
-     * @return The subspan of arguments. If the given argument name is not in the list,
-     *         an empty SegmentedStringView is returned.
-     */
-    SegmentedStringView getNamedSpannedArgumentImpl(std::string_view name) const ;
 
 public:
     SegmentedStringView();
@@ -185,34 +168,21 @@ public:
     }
 
     /**
-     * @brief Finds a given named argument and returns it.
-     * @details Only the single token following the name is returned.
-     *          If the name is provided multiple times, the first given value is returned.
-     * @todo Return last given value instead
-     * @tparam Name The name of the argument. Must start with "--"
-     * @return The argument. If the given argument name is not in the list, or is not followed by a value,
-     *         an empty string_view is returned.
+     * @brief Returns all values belonging to the given name across repeated argument groups.
+     * @details Use args.subspan(1) to exclude a FuncTree command token before selecting anonymous values.
+     *          Bare "--" resets the active name to anonymous; later named groups are still recognized.
+     * @tparam Name Argument name starting with "--". Omit it, or use "--", to select anonymous values.
+     * @return A non-owning view of zero, one or multiple matching values.
      */
     template<Data::OptionalFixedString Name = Data::FixedStringState::noFixedStringProvided>
-    std::string_view getNamedArgument() const {
-        static_assert(Name.hasValue(), "Please provide a name via template argument");
-        static_assert(Name.startsWith("--"), "Name must start with \"--\"");
-        return getNamedArgumentImpl(Name.view());
-    }
-
-    /**
-     * @brief Finds a given named argument and returns it as a SegmentedStringView.
-     * @details If the name is provided multiple times, the first given value is returned.
-     * @todo Return last given value instead
-     * @tparam Name The name of the argument. Must start with "--"
-     * @return The argument. If the given argument name is not in the list,
-     *         an empty SegmentedStringView is returned.
-     */
-    template<Data::OptionalFixedString Name = Data::FixedStringState::noFixedStringProvided>
-    SegmentedStringView getNamedSpannedArgument() const {
-        static_assert(Name.hasValue(), "Please provide a name via template argument");
-        static_assert(Name.startsWith("--"), "Name must start with \"--\"");
-        return getNamedSpannedArgumentImpl(Name.view());
+    [[nodiscard]] ArgumentView getNamedArgument() const {
+        static_assert(!Name.requiresExternalValue(), "External argument names are not supported");
+        if constexpr (Name.hasValue()) {
+            static_assert(Name.startsWith("--"), "Name must start with \"--\"");
+            return {data, Name.view().substr(2)};
+        } else {
+            return {data, {}};
+        }
     }
 
     //------------------------------------------
@@ -281,4 +251,5 @@ public:
 };
 
 } // namespace Nebulite::Utility::Args
+
 #endif // NEBULITE_UTILITY_ARGS_SEGMENTEDSTRINGVIEW_HPP

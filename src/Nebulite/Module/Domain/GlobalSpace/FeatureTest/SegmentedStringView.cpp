@@ -2,10 +2,12 @@
 // Includes
 
 // Standard library
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <initializer_list>
 #include <optional>
+#include <ranges>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -15,6 +17,7 @@
 #include "Nebulite/Constants/Event.hpp"
 #include "Nebulite/Core/GlobalSpace.hpp"
 #include "Nebulite/Module/Domain/GlobalSpace/FeatureTest/SegmentedStringView.hpp"
+#include "Nebulite/Utility/Args/ArgumentView.hpp"
 #include "Nebulite/Utility/Args/SegmentedStringView.hpp"
 #include "Nebulite/Utility/StringHandler.hpp"
 #include "Nebulite/Utility/Testing.hpp"
@@ -233,33 +236,91 @@ Constants::Event SegmentedStringView::segmentedStringViewContains() const {
 }
 
 Constants::Event SegmentedStringView::segmentedStringViewNamedArguments() const {
-    try {
-        // The returned views point into these arrays
-        std::array<std::string_view, 9> constexpr tokens{"cmd", "--first", "a", "--list", "-1", "2", "--first", "b", "--last"};
-        auto const ssv = Utility::Args::SegmentedStringView(tokens.data(), tokens.size());
+    using View = Utility::Args::SegmentedStringView;
+    static_assert(std::ranges::forward_range<Utility::Args::ArgumentView>);
+    static_assert(std::ranges::borrowed_range<Utility::Args::ArgumentView>);
+    static_assert(!std::ranges::sized_range<Utility::Args::ArgumentView>);
+    auto const check = [&](bool const condition, std::string_view const message) {
+        if (!condition) {
+            domain.capture.error.println("SegmentedStringView named arguments failed: ", message);
+        }
+        return condition;
+    };
 
-        Utility::Testing::assume(ssv.getNamedArgument<"--first">() == "a", "Expected the first given value of a repeated name");
-        Utility::Testing::assume(ssv.getNamedArgument<"--list">() == "-1", "Expected a value with a single dash to be returned");
-        Utility::Testing::assume(ssv.getNamedArgument<"--last">().empty(), "Expected no value for a name at the end");
-        Utility::Testing::assume(ssv.getNamedArgument<"--missing">().empty(), "Expected no value for a missing name");
-
-        auto const list = ssv.getNamedSpannedArgument<"--list">();
-        Utility::Testing::assume(list.size() == 2 && list[0] == "-1" && list[1] == "2", "Expected the values up to the next name");
-        Utility::Testing::assume(ssv.getNamedSpannedArgument<"--last">().empty(), "Expected no values for a name at the end");
-        Utility::Testing::assume(ssv.getNamedSpannedArgument<"--missing">().empty(), "Expected no values for a missing name");
-
-        std::array<std::string_view, 3> constexpr adjacentTokens{"--first", "--second", "value"};
-        auto const adjacent = Utility::Args::SegmentedStringView(adjacentTokens.data(), adjacentTokens.size());
-        Utility::Testing::assume(adjacent.getNamedArgument<"--first">().empty(), "Expected a following name to not be returned as value");
-        Utility::Testing::assume(adjacent.getNamedArgument<"--second">() == "value", "Expected the value of the following name");
-        Utility::Testing::assume(adjacent.getNamedSpannedArgument<"--first">().empty(), "Expected no values between adjacent names");
-
-        domain.capture.log.println("SegmentedStringView test passed.");
-        return Constants::Event::success;
-    } catch (std::runtime_error& e) {
-        domain.capture.log.println("SegmentedStringView test failed: ", e.what());
+    // Repeated names combine all matching values, without including other groups.
+    std::array<std::string_view, 9> constexpr tokens{"cmd", "--first", "a", "--list", "-1", "2", "--first", "b", "--last"};
+    auto const args = View(tokens.data(), tokens.size()).subspan(1);
+    auto const first = args.getNamedArgument<"--first">();
+    auto const list = args.getNamedArgument<"--list">();
+    if (!check(std::ranges::equal(first, std::array<std::string_view, 2>{"a", "b"}), "Repeated names must preserve value order")
+        || !check(first.size() == 2 && first.recombine() == "a b" && !first.single(), "Multiple values must not be silently reduced to one")
+        || !check(list.size() == 2 && list.recombine() == "-1 2", "Single-dash values must not start a group")
+        || !check(args.getNamedArgument<"--last">().empty(), "A trailing name has no values")
+        || !check(args.getNamedArgument<"--missing">().empty(), "A missing name has no values")
+        || !check(!args.getNamedArgument<"--missing">().single(), "A missing name has no single value")) {
         return Constants::Event::error;
     }
+
+    // Implicit anonymous values and explicit "--" groups are joined, even between repeated names.
+    std::array<std::string_view, 10> constexpr example{
+        "myFoo", "implicitlyNoName", "--myName", "hasName", "hasNameAsWell",
+        "--", "explicitlyNoName", "alsoNoName", "--myName", "hasNameAgain",
+    };
+    auto const exampleArgs = View(example.data(), example.size()).subspan(1);
+    auto const anonymous = exampleArgs.getNamedArgument();
+    if (!check(exampleArgs.getNamedArgument<"--myName">().recombine() == "hasName hasNameAsWell hasNameAgain", "All repeated named groups must be collected")
+        || !check(anonymous.size() == 3 && anonymous.recombine() == "implicitlyNoName explicitlyNoName alsoNoName", "Anonymous groups must exclude the command and named values")
+        || !check(exampleArgs.getNamedArgument<"--">().recombine() == anonymous.recombine(), "Bare '--' must select anonymous values")) {
+        return Constants::Event::error;
+    }
+
+    // Consecutive markers create empty groups; a later marker can select the same name again.
+    std::array<std::string_view, 10> constexpr adjacent{
+        "--first", "--", "anonymous", "--second", "--first", "value", "--", "--", "tail", "--",
+    };
+    auto const adjacentArgs = View(adjacent.data(), adjacent.size());
+    auto const single = adjacentArgs.getNamedArgument<"--first">().single();
+    if (!check(single && single.value() == "value", "Later values must be found after an empty occurrence")
+        || !check(adjacentArgs.getNamedArgument<"--second">().empty(), "Adjacent names must not be returned as values")
+        || !check(adjacentArgs.getNamedArgument().recombine() == "anonymous tail", "Consecutive anonymous markers must not create values")
+        || !check(View().getNamedArgument().empty(), "Empty input has no anonymous values")) {
+        return Constants::Event::error;
+    }
+
+    // Empty string tokens remain values; recombination preserves separators and spaces within tokens.
+    std::array<std::string_view, 6> constexpr emptyTokens{"--value", "", "--", "ignored", "--value", "text with spaces"};
+    auto const emptyArgs = View(emptyTokens.data(), emptyTokens.size());
+    auto const emptySingle = emptyArgs.subspan(0, 2).getNamedArgument<"--value">().single();
+    if (!check(emptySingle && emptySingle.value().empty(), "One empty token is distinct from no value")
+        || !check(!emptyArgs.subspan(0, 2).getNamedArgument<"--value">().empty(), "An empty string token still belongs to the view")
+        || !check(emptyArgs.getNamedArgument<"--value">().recombine() == " text with spaces", "Recombination must preserve empty values and token content")) {
+        return Constants::Event::error;
+    }
+
+    // Each iterator keeps its own state, so repeated/interleaved iteration cannot lose groups.
+    auto iterator = first.begin();
+    auto copy = iterator;
+    ++iterator;
+    if (!check(*copy == "a" && *iterator == "b", "Iterator copies must advance independently")) {
+        return Constants::Event::error;
+    }
+    auto const previous = copy++;
+    if (!check(*previous == "a" && copy == iterator, "Post-increment must preserve the previous iterator")
+        || !check(first.recombine() == "a b", "Traversing a view must not consume it")) {
+        return Constants::Event::error;
+    }
+
+    std::string text = "value";
+    std::array<std::string_view, 2> const borrowedTokens{"--value", text};
+    auto const borrowed = View(borrowedTokens.data(), borrowedTokens.size()).getNamedArgument<"--value">();
+    text[0] = 'V';
+    auto const borrowedSingle = borrowed.single();
+    if (!check(borrowedSingle && borrowedSingle.value() == "Value", "Argument views must reference the original strings")) {
+        return Constants::Event::error;
+    }
+
+    domain.capture.log.println("SegmentedStringView test passed.");
+    return Constants::Event::success;
 }
 
 Constants::Event SegmentedStringView::segmentedStringViewArgumentValidation() const {

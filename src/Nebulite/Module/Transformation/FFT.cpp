@@ -70,9 +70,9 @@ bool Fft::applyTransferFunctionFrequencyDomain(Utility::Args::SegmentedStringVie
     auto constexpr tryDoubleConvert = [](std::string_view const arg) -> std::optional<double> {
         return Utility::Convert::Cast::String::to<double>(arg);
     };
-    auto const num = args.getNamedSpannedArgument<"--num">()
+    auto const num = args.getNamedArgument<"--num">()
         | Utility::Ranges::tryTransform(tryDoubleConvert);
-    auto const den = args.getNamedSpannedArgument<"--den">()
+    auto const den = args.getNamedArgument<"--den">()
         | Utility::Ranges::tryTransform(tryDoubleConvert);
     if (!num || !den) {
         return false;

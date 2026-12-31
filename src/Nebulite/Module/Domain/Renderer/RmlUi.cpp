@@ -86,19 +86,23 @@ Constants::Event RmlUi::inspectElement(Utility::Args::SegmentedStringView const&
         domain.capture.warning.println("Failed to inspect element: ", validation.error());
         return Constants::Event::warning;
     }
-    auto const name = args.getNamedArgument<"--document">();
-    auto const elementId = args.getNamedArgument<"--id">();
-    auto const resultKey = args.getNamedArgument<"--result">();
-    auto const attributeName = args.getNamedArgument<"--attribute">();
-    auto* const document = Graphics::RmlUi::Interface::instance().getDocument(ctx.self.getId(), name);
+    auto const name = args.getNamedArgument<"--document">().single();
+    auto const elementId = args.getNamedArgument<"--id">().single();
+    auto const resultKey = args.getNamedArgument<"--result">().single();
+    auto const attributeName = args.getNamedArgument<"--attribute">().single().value_or(std::string_view{});
+    if (!name || !elementId || !resultKey) {
+        domain.capture.warning.println("Failed to inspect element: --document, --id and --result each require exactly one value.");
+        return Constants::Event::warning;
+    }
+    auto* const document = Graphics::RmlUi::Interface::instance().getDocument(ctx.self.getId(), name.value());
     if (!document) {
-        domain.capture.warning.println("Failed to inspect element: the context self does not own a document named '", name, "'.");
+        domain.capture.warning.println("Failed to inspect element: the context self does not own a document named '", name.value(), "'.");
         return Constants::Event::warning;
     }
 
-    auto const key = ctxScope.self.getRootScope().addMember(resultKey);
+    auto const key = ctxScope.self.getRootScope().addMember(resultKey.value());
     ctxScope.self.removeMember(key); // Drop fields of a previous inspection
-    auto* const element = document->GetElementById(Rml::String(elementId));
+    auto* const element = document->GetElementById(Rml::String(elementId.value()));
     ctxScope.self.set(key.addMember("exists"), element != nullptr);
     if (!element) {
         return Constants::Event::success;

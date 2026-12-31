@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <expected>
 #include <iterator>
+#include <ranges>
 #include <span>
 #include <string>
 #include <string_view>
@@ -261,46 +262,6 @@ std::expected<void, std::string> SegmentedStringView::validateNamedArguments(std
     return {};
 }
 
-std::string_view SegmentedStringView::getNamedArgumentImpl(std::string_view const name) const{
-    assert(name.starts_with("--"));
-    assert(name.size() > 2);
-    if (auto it = std::ranges::find(data, name); it != data.end()) {
-        std::advance(it, 1);
-        // Another named argument is not a value
-        if (it != data.end() && !it->starts_with("--")) {
-            return *it;
-        }
-    }
-    return {};
-}
-
-SegmentedStringView SegmentedStringView::getNamedSpannedArgumentImpl(std::string_view const name) const {
-    assert(name.starts_with("--"));
-    assert(name.size() > 2);
-
-    auto const it = std::ranges::find(data, name);
-    if (it == data.end()) {
-        return {};
-    }
-
-    // The named argument itself is not part of the returned span.
-    auto const first = std::next(it);
-    if (first == data.end()) {
-        return SegmentedStringView{};
-    }
-
-    // Find the next named argument.
-    auto const last = std::ranges::find_if(
-        first,
-        data.end(),
-        [](std::string_view const arg) {
-            return arg.starts_with("--");
-        }
-    );
-
-    return SegmentedStringView{std::span{first, last}};
-}
-
 //------------------------------------------
 // Substring
 
@@ -360,25 +321,13 @@ void SegmentedStringView::copySubspan(std::vector<std::string>& other, std::size
 
 namespace {
 std::string recombineAny(FoundationalType const& args, std::size_t const startIndex, std::size_t const count) {
-    auto const max = std::min( args.size(), startIndex+count);
-    std::string result;
-    if (startIndex >= max) {
-        return result;
+    if (startIndex >= args.size()) {
+        return {};
     }
-    for (std::size_t i = startIndex; i < max; ++i) {
-        // TODO: consider adding back quotes if any arg has a whitespace
-        //       if arg.contains(' ')
-        //         if arg.contains('"')
-        //           result += '\'' + arg + '\''
-        //         else
-        //           result += '"' + arg + '"'
-        result += args[i];
-        // Don't add a whitespace if it's the last argument
-        if (i < max - 1) {
-            result += ' ';
-        }
-    }
-    return result;
+    // TODO: Consider restoring quotes around values containing whitespace.
+    return args.subspan(startIndex, std::min(count, args.size() - startIndex))
+        | std::views::join_with(' ')
+        | std::ranges::to<std::string>();
 }
 } // namespace
 
