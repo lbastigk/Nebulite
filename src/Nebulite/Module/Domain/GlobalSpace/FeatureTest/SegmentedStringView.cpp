@@ -4,6 +4,9 @@
 // Standard library
 #include <array>
 #include <cstddef>
+#include <initializer_list>
+#include <optional>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -257,6 +260,73 @@ Constants::Event SegmentedStringView::segmentedStringViewNamedArguments() const 
         domain.capture.log.println("SegmentedStringView test failed: ", e.what());
         return Constants::Event::error;
     }
+}
+
+Constants::Event SegmentedStringView::segmentedStringViewArgumentValidation() const {
+    using View = Utility::Args::SegmentedStringView;
+    using NamedArgument = View::NamedArgument;
+    std::array constexpr specifications{
+        NamedArgument{.name = "--first"},
+        NamedArgument{.name = "--second"},
+        NamedArgument{.name = "--optional", .requirement = NamedArgument::Requirement::optional},
+    };
+    auto const check = [&](std::span<NamedArgument const> const rules,
+                           std::initializer_list<std::string_view> const tokens,
+                           std::optional<std::string_view> const expectedError = std::nullopt) {
+        auto const validation = View(tokens.begin(), tokens.size()).validateNamedArguments(rules);
+        if ((validation && !expectedError) || (!validation && expectedError && validation.error() == expectedError.value())) {
+            return true;
+        }
+        domain.capture.error.println(
+            "Named argument validation failed: expected '", expectedError.value_or("no error"),
+            "', got '", validation ? "no error" : std::string_view(validation.error()), "'.");
+        return false;
+    };
+
+    // Required arguments accept arbitrary order, optional presence, spaces and single-dash values.
+    if (!check(specifications, {"--first", "a", "--second", "b"})
+        || !check(specifications, {"--optional", "text with spaces", "--second", "-1", "--first", "a"})
+        || !check(specifications, {}, "missing required argument '--first'.")
+        || !check(specifications, {"--first", "a"}, "missing required argument '--second'.")) {
+        return Constants::Event::error;
+    }
+
+    // Reject unknown/positional tokens, duplicate names and missing or empty value tokens.
+    if (!check(specifications, {"--unknown", "a"}, "unknown argument '--unknown'.")
+        || !check(specifications, {"positional"}, "unknown argument 'positional'.")
+        || !check(specifications, {"--first", "a", "--second", "b", "extra"}, "unknown argument 'extra'.")
+        || !check(specifications, {"--first", "a", "--first", "b"}, "duplicate argument '--first'.")
+        || !check(specifications, {"--optional", "a", "--optional", "b"}, "duplicate argument '--optional'.")
+        || !check(specifications, {"--first"}, "argument '--first' requires a value.")
+        || !check(specifications, {"--first", "--second", "b"}, "argument '--first' requires a value.")
+        || !check(specifications, {"--first", ""}, "argument '--first' requires a non-empty value.")
+        || !check(specifications, {"--first", "a", "--second", "b", "--optional"}, "argument '--optional' requires a value.")
+        || !check(specifications, {"--first", "a", "--second", "b", "--optional", ""}, "argument '--optional' requires a non-empty value.")) {
+        return Constants::Event::error;
+    }
+
+    // Empty values are allowed only when specified, even for a required name.
+    std::array constexpr emptyValueSpecifications{NamedArgument{.name = "--value", .allowEmpty = true}};
+    std::array constexpr optionalSpecifications{NamedArgument{.name = "--value", .requirement = NamedArgument::Requirement::optional, .allowEmpty = true}};
+    if (!check(emptyValueSpecifications, {"--value", ""})
+        || !check(emptyValueSpecifications, {}, "missing required argument '--value'.")
+        || !check(emptyValueSpecifications, {"--value"}, "argument '--value' requires a value.")
+        || !check(optionalSpecifications, {})
+        || !check(optionalSpecifications, {"--value", ""})
+        || !check({}, {})
+        || !check({}, {"--value", "a"}, "unknown argument '--value'.")) {
+        return Constants::Event::error;
+    }
+
+    std::array constexpr invalidSpecifications{NamedArgument{.name = "value"}};
+    std::array constexpr duplicateSpecifications{NamedArgument{.name = "--value"}, NamedArgument{.name = "--value"}};
+    if (!check(invalidSpecifications, {}, "invalid argument specification 'value'.")
+        || !check(duplicateSpecifications, {}, "duplicate argument specification '--value'.")) {
+        return Constants::Event::error;
+    }
+
+    domain.capture.log.println("SegmentedStringView test passed.");
+    return Constants::Event::success;
 }
 
 } // namespace Nebulite::Module::Domain::GlobalSpace::FeatureTest

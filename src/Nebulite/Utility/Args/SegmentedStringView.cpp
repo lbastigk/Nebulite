@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
+#include <expected>
 #include <iterator>
 #include <span>
 #include <string>
@@ -220,6 +221,44 @@ SegmentedStringView SegmentedStringView::subspan(std::size_t const index) const 
 
 SegmentedStringView SegmentedStringView::subspan(std::size_t const startIndex, std::size_t const count) const {
     return SegmentedStringView(data.subspan(startIndex, count));
+}
+
+std::expected<void, std::string> SegmentedStringView::validateNamedArguments(std::span<NamedArgument const> const specifications) const {
+    for (std::size_t i = 0; i < specifications.size(); ++i) {
+        auto const name = specifications[i].name;
+        if (!name.starts_with("--") || name.size() <= 2) {
+            return std::unexpected("invalid argument specification '" + std::string(name) + "'.");
+        }
+        if (std::ranges::find(specifications.first(i), name, &NamedArgument::name) != specifications.first(i).end()) {
+            return std::unexpected("duplicate argument specification '" + std::string(name) + "'.");
+        }
+    }
+
+    std::vector seen(specifications.size(), false);
+    for (std::size_t i = 0; i < data.size(); i += 2) {
+        auto const specification = std::ranges::find(specifications, data[i], &NamedArgument::name);
+        if (specification == specifications.end()) {
+            return std::unexpected("unknown argument '" + std::string(data[i]) + "'.");
+        }
+        auto const index = static_cast<std::size_t>(std::distance(specifications.begin(), specification));
+        if (seen[index]) {
+            return std::unexpected("duplicate argument '" + std::string(data[i]) + "'.");
+        }
+        if (i + 1 == data.size() || data[i + 1].starts_with("--")) {
+            return std::unexpected("argument '" + std::string(data[i]) + "' requires a value.");
+        }
+        if (!specification->allowEmpty && data[i + 1].empty()) {
+            return std::unexpected("argument '" + std::string(data[i]) + "' requires a non-empty value.");
+        }
+        seen[index] = true;
+    }
+
+    for (std::size_t i = 0; i < specifications.size(); ++i) {
+        if (specifications[i].requirement == NamedArgument::Requirement::required && !seen[i]) {
+            return std::unexpected("missing required argument '" + std::string(specifications[i].name) + "'.");
+        }
+    }
+    return {};
 }
 
 std::string_view SegmentedStringView::getNamedArgumentImpl(std::string_view const name) const{

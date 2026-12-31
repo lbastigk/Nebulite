@@ -6,6 +6,7 @@
 
 // Standard library
 #include <cstddef>
+#include <expected>
 #include <functional>
 #include <optional>
 #include <span>
@@ -144,6 +145,36 @@ public:
 
     //------------------------------------------
     // Argument handling
+
+    /**
+     * @struct NamedArgument
+     * @brief Specifies an accepted named argument and its presence/value requirements.
+     */
+    struct NamedArgument {
+        /**
+         * @brief Whether the argument must be present.
+         */
+        enum class Requirement : bool {
+            optional = false,
+            required = true,
+        };
+
+        std::string_view name;
+        Requirement requirement = Requirement::required;
+        bool allowEmpty = false;
+    };
+
+    /**
+     * @brief Validates single-value named arguments against the given specifications.
+     * @details Validate only argument tokens, excluding the command token, for example
+     *          args.subspan(1).validateNamedArguments(specifications).
+     *          Arguments may appear in any order, but unknown names, duplicates and
+     *          positional tokens are rejected. Every present name requires one value token.
+     *          Values starting with "--" are treated as names, not values.
+     * @param specifications Unique accepted names starting with "--", with at least one following character.
+     * @return Success without a value when all requirements are met, or an error diagnostic on failure.
+     */
+    [[nodiscard]] std::expected<void, std::string> validateNamedArguments(std::span<NamedArgument const> specifications) const;
 
     template<typename T>
     std::optional<T> tryGetAs(std::size_t const index) const {

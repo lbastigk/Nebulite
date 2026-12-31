@@ -1,0 +1,3 @@
+# Validate required/optional names, value requirements and invalid argument diagnostics.
+feature-test segmented-string-view argument-validation
+exit
