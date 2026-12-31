@@ -33,13 +33,23 @@ public:
 
     [[nodiscard]] Constants::Event segmentedStringViewNamedArguments() const;
     static auto constexpr segmentedStringViewNamedArgumentsName = "feature-test segmented-string-view named-arguments";
-    static auto constexpr segmentedStringViewNamedArgumentsDesc = "Tests the named argument retrieval of the SegmentedStringView class.\n"
+    static auto constexpr segmentedStringViewNamedArgumentsDesc = "Tests named/anonymous SegmentedStringView selections and their token/string operations.\n"
         "Prints the message 'SegmentedStringView test passed.' or 'SegmentedStringView test failed: <reason>'\n"
         "Usage: feature-test segmented-string-view named-arguments\n";
+
+    /**
+     * @brief Tests required, optional and invalid single-value named arguments.
+     * @return Success if validation and diagnostics match expectations, otherwise error.
+     */
+    [[nodiscard]] Constants::Event segmentedStringViewArgumentValidation() const;
+    static auto constexpr segmentedStringViewArgumentValidationName = "feature-test segmented-string-view argument-validation";
+    static auto constexpr segmentedStringViewArgumentValidationDesc = "Tests named argument validation and diagnostics.\n"
+        "Usage: feature-test segmented-string-view argument-validation\n";
 
     explicit SegmentedStringView(ConstructorParams const& params) : DomainModule(params) {
         bindCategory("feature-test segmented-string-view", "Functions for testing segmented string view functionality.\n");
         bindFunction(&SegmentedStringView::segmentedStringViewNamedArguments, segmentedStringViewNamedArgumentsName, segmentedStringViewNamedArgumentsDesc);
+        bindFunction(&SegmentedStringView::segmentedStringViewArgumentValidation, segmentedStringViewArgumentValidationName, segmentedStringViewArgumentValidationDesc);
         bindFunction(&SegmentedStringView::segmentedStringViewCompare, segmentedStringViewCompareName, segmentedStringViewCompareDesc);
         bindFunction(&SegmentedStringView::segmentedStringViewContains, segmentedStringViewContainsName, segmentedStringViewContainsDesc);
     }

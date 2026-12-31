@@ -5,12 +5,10 @@
 // Includes
 
 // Standard library
-#include <algorithm>
 #include <cassert>
 #include <concepts>
 #include <cstddef>
-#include <memory>
-#include <span>
+#include <iterator>
 #include <string_view>
 
 //------------------------------------------
@@ -24,93 +22,88 @@ concept StringIteratorLike = requires(T t) {
     { t.get() } -> std::convertible_to<char>;
     { t.endReached() } -> std::convertible_to<bool>;
     t.operator++();
-    { t.contiguousMemoryAvailable() } -> std::convertible_to<std::size_t>;
-    { t.contiguousData() } -> std::convertible_to<char const*>;
-    t.advanceBy(std::size_t{});
 };
 
 //------------------------------------------
 namespace Nebulite::Utility::Args {
 /**
- * @brief Allows for continuous iteration through a span of string_views.
- * @details Assumes one whitespace inbetween each of the string_views
+ * @class SpanIterator
+ * @brief Allows for continuous character iteration through a range of string_views.
+ * @details Assumes one whitespace in between each of the string_views
+ * @tparam Iterator Forward iterator over string_views.
  */
+template<std::forward_iterator Iterator>
 class SpanIterator {
-    std::span<std::string_view const> data;
-    std::span<std::string_view const>::iterator it;
+    Iterator it;
+    Iterator last;
     std::size_t pos = 0;
     bool atWhitespacePosition = false;
 
     void adjustIterator() {
-        if (it+1 == data.end()) {
-            it = data.end();
+        if (std::next(it) == last) {
+            it = last;
         }
     }
 
     void advanceToNextWord() {
         ++it;
         pos = 0;
-        atWhitespacePosition = it != data.end() && it->empty();
+        atWhitespacePosition = it != last && (*it).empty();
         if (atWhitespacePosition) {
             adjustIterator();
         }
     }
 
 public:
-    explicit SpanIterator([[clang::lifetimebound]] std::span<std::string_view const> d) : data(d), it(d.begin()) {
-        if (it != data.end() && it->empty()) {
+    SpanIterator(Iterator first, Iterator end) : it(first), last(end) {
+        if (it != last && (*it).empty()) {
             atWhitespacePosition = true;
-        }
-    }
-
-    [[nodiscard]] std::size_t contiguousMemoryAvailable() const {
-        if (atWhitespacePosition) {
-            return 0;
-        }
-        return it->size() - pos;
-    }
-
-    [[nodiscard]] char const* contiguousData() const {
-        assert(!atWhitespacePosition);
-        return it->data() + pos;
-    }
-
-    void advanceBy(std::size_t n) {
-        while (n > 0) {
-            if (atWhitespacePosition) {
-                advanceToNextWord();
-                --n;
-                return;
-            }
-            assert(it->size() - pos > 0);
-            if (auto const available = it->size() - pos - 1; available == 0) {
-                atWhitespacePosition = true;
-                adjustIterator();
-                --n;
-            }
-            else {
-                auto const advance = std::min(n, available);
-                pos += advance;
-                n -= advance;
-            }
+            adjustIterator();
         }
     }
 
     [[nodiscard]] char get() const {
-        assert(it != data.end());
+        assert(it != last);
         if (atWhitespacePosition) {
             return ' ';
         }
-        assert(pos < it->size());
-        assert(it->at(pos) != ' ');
+        assert(pos < (*it).size());
         return (*it)[pos];
+    }
+
+    /**
+     * @brief Advances by the given number of characters, including separators.
+     * @pre The number of characters does not exceed those remaining.
+     */
+    void advanceBy(std::size_t n) {
+        while (n > 0) {
+            assert(it != last);
+            if (atWhitespacePosition) {
+                advanceToNextWord();
+                --n;
+                continue;
+            }
+            auto const remaining = (*it).size() - pos;
+            if (n < remaining) {
+                pos += n;
+                return;
+            }
+            n -= remaining;
+            if (n == 0) {
+                atWhitespacePosition = true;
+                adjustIterator();
+            } else {
+                advanceToNextWord();
+                --n;
+            }
+        }
     }
 
     void operator++() {
         if (atWhitespacePosition) {
             advanceToNextWord();
         }
-        else if (pos + 1 == it->size()) {
+        else if (pos + 1 == (*it).size()) {
             atWhitespacePosition = true;
             adjustIterator();
         }
@@ -120,7 +113,7 @@ public:
     }
 
     [[nodiscard]] bool endReached() const {
-        return it == data.end();
+        return it == last;
     }
 };
 
@@ -133,18 +126,6 @@ class StringViewIterator {
 
 public:
     explicit StringViewIterator([[clang::lifetimebound]] std::string_view const d) : data(d), it(d.begin()) {}
-
-    [[nodiscard]] std::size_t contiguousMemoryAvailable() const {
-        return static_cast<std::size_t>(data.end() - it);
-    }
-
-    [[nodiscard]] char const* contiguousData() const {
-        return std::to_address(it);
-    }
-
-    void advanceBy(std::size_t const n) {
-        it += n;
-    }
 
     [[nodiscard]] char get() const {
         return *it;

@@ -5,8 +5,12 @@
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
+#include <expected>
 #include <iterator>
+#include <optional>
+#include <ranges>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -14,15 +18,6 @@
 // Nebulite
 #include "Nebulite/Utility/Args/SegmentedStringView.hpp"
 #include "Nebulite/Utility/Args/StringIterators.hpp"
-
-//------------------------------------------
-// Defines
-
-/**
- * @brief Will use memcmp if contiguous memory is available
- * @details Still slower than character-by-character-comparisons.
- */
-//#define NEBULITE_UTILITY_ARGS_SEGMENTEDSTRINGVIEW_COMPARE_BATCHED
 
 //------------------------------------------
 
@@ -40,98 +35,32 @@ std::size_t countCharacters(Nebulite::Utility::Args::FoundationalType const stri
 }
 
 template<StringIteratorLike A, StringIteratorLike B>
-bool constexpr bothAreStringViewIterators() {
-    return std::is_same_v<A, Nebulite::Utility::Args::StringViewIterator>
-        && std::is_same_v<B, Nebulite::Utility::Args::StringViewIterator>;
-}
-
-template<StringIteratorLike A, StringIteratorLike B>
 bool isEqual(A itA, B itB) {
-    if constexpr (bothAreStringViewIterators<A, B>()) {
-        auto lA = itA.contiguousMemoryAvailable();
-        auto lB = itB.contiguousMemoryAvailable();
-        if (lA != lB) {
+    while (!itA.endReached() && !itB.endReached()) {
+        if (itA.get() != itB.get()) {
             return false;
         }
-        return std::__memcmp(itA.contiguousData(), itB.contiguousData(), lA) == 0;
+        ++itA;
+        ++itB;
     }
-    else {
-        while (!itA.endReached() && !itB.endReached()) {
-#ifdef NEBULITE_UTILITY_ARGS_SEGMENTEDSTRINGVIEW_COMPARE_BATCHED
-            auto n = std::min(
-                itA.contiguousMemoryAvailable(),
-                itB.contiguousMemoryAvailable()
-            );
-            if (n > 0) {
-                if (std::__memcmp(itA.contiguousData(), itB.contiguousData(), n) != 0) {
-                    return false;
-                }
-                itA.advanceBy(n);
-                itB.advanceBy(n);
-            }
-            else {
-#endif // NEBULITE_UTILITY_ARGS_SEGMENTEDSTRINGVIEW_COMPARE_BATCHED
-                if (itA.get() != itB.get()) {
-                    return false;
-                }
-                ++itA;
-                ++itB;
-#ifdef NEBULITE_UTILITY_ARGS_SEGMENTEDSTRINGVIEW_COMPARE_BATCHED
-            }
-#endif // NEBULITE_UTILITY_ARGS_SEGMENTEDSTRINGVIEW_COMPARE_BATCHED
-        }
-        return itA.endReached() && itB.endReached();
-    }
+    return itA.endReached() && itB.endReached();
 }
 
 template<StringIteratorLike A, StringIteratorLike B>
 bool compareUntilOneEnds(A itA, B itB) {
-    if constexpr (bothAreStringViewIterators<A, B>()) {
-        auto n = std::min(
-            itA.contiguousMemoryAvailable(),
-            itB.contiguousMemoryAvailable()
-        );
-        return std::__memcmp(itA.contiguousData(), itB.contiguousData(), n) == 0;
-    }
-    else {
-        while (!itA.endReached() && !itB.endReached()) {
-#ifdef NEBULITE_UTILITY_ARGS_SEGMENTEDSTRINGVIEW_COMPARE_BATCHED
-            auto n = std::min(
-                itA.contiguousMemoryAvailable(),
-                itB.contiguousMemoryAvailable()
-            );
-            if (n > 0) {
-                if (std::__memcmp(itB.contiguousData(), itA.contiguousData(), n) != 0) {
-                    return false;
-                }
-                itA.advanceBy(n);
-                itB.advanceBy(n);
-            }
-            else {
-#endif // NEBULITE_UTILITY_ARGS_SEGMENTEDSTRINGVIEW_COMPARE_BATCHED
-                if (itA.get() != itB.get()) {
-                    return false;
-                }
-                ++itA;
-                ++itB;
-#ifdef NEBULITE_UTILITY_ARGS_SEGMENTEDSTRINGVIEW_COMPARE_BATCHED
-            }
-#endif // NEBULITE_UTILITY_ARGS_SEGMENTEDSTRINGVIEW_COMPARE_BATCHED
+    while (!itA.endReached() && !itB.endReached()) {
+        if (itA.get() != itB.get()) {
+            return false;
         }
-        return true;
+        ++itA;
+        ++itB;
     }
+    return true;
 }
 
 } // namespace
 
 namespace Nebulite::Utility::Args {
-
-//------------------------------------------
-// CharacterCount helper struct
-
-CharacterCount::CharacterCount(FoundationalType const args) : count(countCharacters(args)) {}
-
-CharacterCount::CharacterCount(std::size_t const c) : count(c) {}
 
 //------------------------------------------
 // Constructor etc.
@@ -140,16 +69,63 @@ SegmentedStringView::SegmentedStringView() = default;
 
 SegmentedStringView::SegmentedStringView(FoundationalType const args) : data(args) {}
 
+SegmentedStringView::SegmentedStringView(FoundationalType const args, std::optional<std::string_view> const argumentName, bool const startsInSelectedGroup)
+    : data(args), name(argumentName), startsSelected(startsInSelectedGroup) {}
+
+//------------------------------------------
+// Iterator
+
+SegmentedStringView::Iterator::Iterator(FoundationalType const args, std::optional<std::string_view> const argumentName, bool const startsInSelectedGroup, bool const atEnd)
+    : it(atEnd ? args.end() : args.begin()), last(args.end()), name(argumentName),
+      activeName(startsInSelectedGroup && argumentName ? argumentName.value() : std::string_view{}) {
+    seek();
+}
+
+void SegmentedStringView::Iterator::seek() {
+    if (!name) {
+        return;
+    }
+    while (it != last) {
+        if ((*it).starts_with("--")) {
+            activeName = (*it).substr(2);
+        } else if (activeName == name.value()) {
+            return;
+        }
+        ++it;
+    }
+}
+
+SegmentedStringView::Iterator::reference SegmentedStringView::Iterator::operator*() const {
+    return *it;
+}
+
+SegmentedStringView::Iterator& SegmentedStringView::Iterator::operator++() {
+    ++it;
+    seek();
+    return *this;
+}
+
+SegmentedStringView::Iterator SegmentedStringView::Iterator::operator++(int) {
+    auto previous = *this;
+    ++*this;
+    return previous;
+}
+
+bool SegmentedStringView::Iterator::operator==(Iterator const& other) const {
+    return it == other.it && last == other.last && name == other.name;
+}
+
 //------------------------------------------
 // Operators
 
 bool SegmentedStringView::operator==(SegmentedStringView const& other) const {
+    if (name || other.name) {
+        return std::ranges::equal(*this, other);
+    }
     if (data.size() != other.data.size()) {
         return false;
     }
     for (std::size_t index = 0; index < data.size(); ++index) {
-        assert(!data[index].contains(' ')  && "All strings must be split properly by whitespaces!");
-        assert(!other.data[index].contains(' ') && "All strings must be split properly by whitespaces!");
         if (data[index] != other[index]) {
             return false;
         }
@@ -157,128 +133,208 @@ bool SegmentedStringView::operator==(SegmentedStringView const& other) const {
     return true;
 }
 
-bool SegmentedStringView::operator!=(SegmentedStringView const& other) const{
+bool SegmentedStringView::operator!=(SegmentedStringView const& other) const {
     return !(*this == other); // NOLINT(readability-redundant-parentheses)
 }
 
 bool SegmentedStringView::operator==(std::string_view const other) const {
-    return isEqual(SpanIterator{data}, StringViewIterator{other});
+    return isEqual(SpanIterator{begin(), end()}, StringViewIterator{other});
 }
 
-bool SegmentedStringView::operator!=(std::string_view const other) const{
+bool SegmentedStringView::operator!=(std::string_view const other) const {
     return !(*this == other); // NOLINT(readability-redundant-parentheses)
 }
 
 [[nodiscard]] std::string_view SegmentedStringView::operator[](std::size_t const index) const {
-    return data[index];
+    return name ? at(index) : data[index];
 }
 
 //------------------------------------------
 // Range
 
-[[nodiscard]] decltype(SegmentedStringView::data.at(0)) SegmentedStringView::at(std::size_t const index) const {
-    return data.at(index);
+std::string_view const& SegmentedStringView::at(std::size_t const index) const {
+    if (!name) {
+        return data.at(index);
+    }
+    auto it = begin();
+    auto const last = end();
+    std::size_t skipped = 0;
+    while (skipped < index && it != last) {
+        ++it;
+        ++skipped;
+    }
+    if (it == last) {
+        throw std::out_of_range("SegmentedStringView::at index exceeds the selected token count");
+    }
+    return *it;
 }
 
-[[nodiscard]] decltype(SegmentedStringView::data.begin()) SegmentedStringView::begin() const {
-    return data.begin();
+SegmentedStringView::Iterator SegmentedStringView::begin() const {
+    return {data, name, startsSelected, false};
 }
 
-[[nodiscard]] decltype(SegmentedStringView::data.end()) SegmentedStringView::end() const {
-    return data.end();
+SegmentedStringView::Iterator SegmentedStringView::end() const {
+    return {data, name, startsSelected, true};
 }
 
-[[nodiscard]] decltype(SegmentedStringView::data.front()) SegmentedStringView::front() const {
-    return data.front();
+std::string_view const& SegmentedStringView::front() const {
+    return name ? *begin() : data.front();
 }
 
-[[nodiscard]] decltype(SegmentedStringView::data.back()) SegmentedStringView::back() const {
-    return data.back();
+std::string_view const& SegmentedStringView::back() const {
+    if (!name) {
+        return data.back();
+    }
+    auto it = begin();
+    auto const last = end();
+    assert(it != last);
+    auto const* result = &*it;
+    for (++it; it != last; ++it) {
+        result = &*it;
+    }
+    return *result;
 }
 
 //------------------------------------------
 // Size
 
 bool SegmentedStringView::empty() const {
-    return data.empty();
+    return name ? begin() == end() : data.empty();
 }
 
 std::size_t SegmentedStringView::characterCount() const {
-    return charCount.get(data).count;
+    if (!charCount) {
+        if (!name) {
+            charCount = countCharacters(data);
+        } else {
+            std::size_t count = 0;
+            bool first = true;
+            for (auto const value : *this) {
+                count += value.size() + (first ? 0 : 1);
+                first = false;
+            }
+            charCount = count;
+        }
+    }
+    return charCount.value();
 }
 
 std::size_t SegmentedStringView::size() const {
-    return data.size();
+    return name ? static_cast<std::size_t>(std::ranges::distance(begin(), end())) : data.size();
 }
 
 //------------------------------------------
 // Span
 
 SegmentedStringView SegmentedStringView::subspan(std::size_t const index) const {
-    return SegmentedStringView(data.subspan(index));
+    if (!name) {
+        return SegmentedStringView(data.subspan(index));
+    }
+    auto it = begin();
+    auto const last = end();
+    std::size_t skipped = 0;
+    while (skipped < index && it != last) {
+        ++it;
+        ++skipped;
+    }
+    if (skipped != index) {
+        throw std::out_of_range("SegmentedStringView::subspan index exceeds the selected token count");
+    }
+    return {FoundationalType{it.it, data.end()}, name, true};
 }
 
 SegmentedStringView SegmentedStringView::subspan(std::size_t const startIndex, std::size_t const count) const {
-    return SegmentedStringView(data.subspan(startIndex, count));
+    if (!name) {
+        return SegmentedStringView(data.subspan(startIndex, count));
+    }
+    auto const tail = subspan(startIndex);
+    auto it = tail.begin();
+    auto const last = tail.end();
+    std::size_t taken = 0;
+    while (taken < count && it != last) {
+        ++it;
+        ++taken;
+    }
+    if (taken != count) {
+        throw std::out_of_range("SegmentedStringView::subspan count exceeds the selected token count");
+    }
+    return {FoundationalType{tail.data.begin(), it.it}, name, true};
 }
 
-std::string_view SegmentedStringView::getNamedArgumentImpl(std::string_view const name) const{
-    assert(name.starts_with("--"));
-    assert(name.size() > 2);
-    if (auto it = std::ranges::find(data, name); it != data.end()) {
-        std::advance(it, 1);
-        // Another named argument is not a value
-        if (it != data.end() && !it->starts_with("--")) {
-            return *it;
+std::expected<void, std::string> SegmentedStringView::validateNamedArguments(std::span<NamedArgument const> const specifications) const {
+    for (std::size_t i = 0; i < specifications.size(); ++i) {
+        auto const argumentName = specifications[i].name;
+        if (!argumentName.starts_with("--") || argumentName.size() <= 2) {
+            return std::unexpected("invalid argument specification '" + std::string(argumentName) + "'.");
+        }
+        if (std::ranges::find(specifications.first(i), argumentName, &NamedArgument::name) != specifications.first(i).end()) {
+            return std::unexpected("duplicate argument specification '" + std::string(argumentName) + "'.");
+        }
+    }
+
+    std::vector seen(specifications.size(), false);
+    auto it = begin();
+    auto const last = end();
+    while (it != last) {
+        auto const argument = *it;
+        ++it;
+        auto const specification = std::ranges::find(specifications, argument, &NamedArgument::name);
+        if (specification == specifications.end()) {
+            return std::unexpected("unknown argument '" + std::string(argument) + "'.");
+        }
+        auto const index = static_cast<std::size_t>(std::distance(specifications.begin(), specification));
+        if (seen[index]) {
+            return std::unexpected("duplicate argument '" + std::string(argument) + "'.");
+        }
+        if (it == last || (*it).starts_with("--")) {
+            return std::unexpected("argument '" + std::string(argument) + "' requires a value.");
+        }
+        if (!specification->allowEmpty && (*it).empty()) {
+            return std::unexpected("argument '" + std::string(argument) + "' requires a non-empty value.");
+        }
+        ++it;
+        seen[index] = true;
+    }
+
+    for (std::size_t i = 0; i < specifications.size(); ++i) {
+        if (specifications[i].requirement == NamedArgument::Requirement::required && !seen[i]) {
+            return std::unexpected("missing required argument '" + std::string(specifications[i].name) + "'.");
         }
     }
     return {};
 }
 
-SegmentedStringView SegmentedStringView::getNamedSpannedArgumentImpl(std::string_view const name) const {
-    assert(name.starts_with("--"));
-    assert(name.size() > 2);
-
-    auto const it = std::ranges::find(data, name);
-    if (it == data.end()) {
-        return {};
+std::optional<std::string_view> SegmentedStringView::single() const {
+    if (!name) {
+        return data.size() == 1 ? std::optional{data.front()} : std::nullopt;
     }
-
-    // The named argument itself is not part of the returned span.
-    auto const first = std::next(it);
-    if (first == data.end()) {
-        return SegmentedStringView{};
+    auto it = begin();
+    if (it == end()) {
+        return std::nullopt;
     }
-
-    // Find the next named argument.
-    auto const last = std::ranges::find_if(
-        first,
-        data.end(),
-        [](std::string_view const arg) {
-            return arg.starts_with("--");
-        }
-    );
-
-    return SegmentedStringView{std::span{first, last}};
+    auto const value = *it;
+    if (++it != end()) {
+        return std::nullopt;
+    }
+    return value;
 }
 
 //------------------------------------------
 // Substring
 
 std::string SegmentedStringView::substring(std::size_t const startIndex, std::size_t const count) const {
-    if (count == 0 || startIndex > characterCount()) {
+    auto const length = characterCount();
+    if (count == 0 || startIndex >= length) {
         return "";
     }
     std::string result;
-    result.reserve(characterCount() - startIndex);
-    auto it = SpanIterator{data};
-    for (std::size_t i = 0; i < startIndex + count && !it.endReached(); ++i) {
-        if (i < startIndex) {
-            ++it;
-        }
-        else {
-            result += it.get();
-        }
+    auto const copyCount = std::min(count, length - startIndex);
+    result.reserve(copyCount);
+    auto it = SpanIterator{begin(), end()};
+    it.advanceBy(startIndex);
+    for (std::size_t i = 0; i < copyCount; ++i) {
+        result += it.get();
+        ++it;
     }
     return result;
 }
@@ -286,34 +342,34 @@ std::string SegmentedStringView::substring(std::size_t const startIndex, std::si
 //------------------------------------------
 // Copy
 
-void SegmentedStringView::copy(std::vector<std::string_view>& other) const{
-    std::ranges::copy(data, std::back_inserter(other));
+void SegmentedStringView::copy(std::vector<std::string_view>& other) const {
+    if (!name) {
+        std::ranges::copy(data, std::back_inserter(other));
+    } else {
+        std::ranges::copy(*this, std::back_inserter(other));
+    }
 }
 
 void SegmentedStringView::copySubspan(std::vector<std::string_view>& other, std::size_t const startIndex) const {
-    std::ranges::copy(data.subspan(startIndex), std::back_inserter(other));
+    subspan(startIndex).copy(other);
 }
 
-void SegmentedStringView::copySubspan(std::vector<std::string_view>& other, std::size_t const startIndex, std::size_t const count) const{
-    std::ranges::copy(data.subspan(startIndex, count), std::back_inserter(other));
+void SegmentedStringView::copySubspan(std::vector<std::string_view>& other, std::size_t const startIndex, std::size_t const count) const {
+    subspan(startIndex, count).copy(other);
 }
 
-void SegmentedStringView::copy(std::vector<std::string>& other) const{
-    for (auto const& arg : data) {
+void SegmentedStringView::copy(std::vector<std::string>& other) const {
+    for (auto const& arg : *this) {
         other.emplace_back(arg);
     }
 }
 
 void SegmentedStringView::copySubspan(std::vector<std::string>& other, std::size_t const startIndex) const {
-    for (auto const& arg : data.subspan(startIndex)) {
-        other.emplace_back(arg);
-    }
+    subspan(startIndex).copy(other);
 }
 
-void SegmentedStringView::copySubspan(std::vector<std::string>& other, std::size_t const startIndex, std::size_t const count) const{
-    for (auto const& arg : data.subspan(startIndex, count)) {
-        other.emplace_back(arg);
-    }
+void SegmentedStringView::copySubspan(std::vector<std::string>& other, std::size_t const startIndex, std::size_t const count) const {
+    subspan(startIndex, count).copy(other);
 }
 
 //------------------------------------------
@@ -321,82 +377,84 @@ void SegmentedStringView::copySubspan(std::vector<std::string>& other, std::size
 
 namespace {
 std::string recombineAny(FoundationalType const& args, std::size_t const startIndex, std::size_t const count) {
-    auto const max = std::min( args.size(), startIndex+count);
-    std::string result;
-    if (startIndex >= max) {
-        return result;
+    if (startIndex >= args.size()) {
+        return {};
     }
-    for (std::size_t i = startIndex; i < max; ++i) {
-        // TODO: consider adding back quotes if any arg has a whitespace
-        //       if arg.contains(' ')
-        //         if arg.contains('"')
-        //           result += '\'' + arg + '\''
-        //         else
-        //           result += '"' + arg + '"'
-        result += args[i];
-        // Don't add a whitespace if it's the last argument
-        if (i < max - 1) {
-            result += ' ';
-        }
-    }
-    return result;
+    // TODO: Consider restoring quotes around values containing whitespace.
+    return args.subspan(startIndex, std::min(count, args.size() - startIndex))
+        | std::views::join_with(' ')
+        | std::ranges::to<std::string>();
 }
 } // namespace
 
 std::string SegmentedStringView::recombine() const {
-    return recombineAny(data, 0, data.size());
+    if (!name) {
+        return recombineAny(data, 0, data.size());
+    }
+    return *this
+        | std::views::join_with(' ')
+        | std::ranges::to<std::string>();
 }
 
 std::string SegmentedStringView::recombineSubspan(std::size_t const startIndex) const {
-    return recombineAny(data, startIndex, data.size());
+    if (!name) {
+        return recombineAny(data, startIndex, data.size());
+    }
+    return startIndex >= size() ? std::string{} : subspan(startIndex).recombine();
 }
 
 std::string SegmentedStringView::recombineSubspan(std::size_t const startIndex, std::size_t const count) const {
-    return recombineAny(data, startIndex, count);
+    if (!name) {
+        return recombineAny(data, startIndex, count);
+    }
+    auto const length = size();
+    return startIndex >= length
+        ? std::string{}
+        : subspan(startIndex, std::min(count, length - startIndex)).recombine();
 }
 
 //------------------------------------------
 // Compare
 
-bool SegmentedStringView::beginsWith(char const c) const{
+bool SegmentedStringView::beginsWith(char const c) const {
     if (empty()) {
         return false;
     }
-    return data.begin()->starts_with(c);
+    auto const first = front();
+    return first.empty() ? c == ' ' && size() > 1 : first.starts_with(c);
 }
 
 bool SegmentedStringView::beginsWith(std::string_view const other) const {
     if (other.size() > characterCount()) {
         return false;
     }
-    return compareUntilOneEnds(SpanIterator{data}, StringViewIterator{other});
+    return compareUntilOneEnds(SpanIterator{begin(), end()}, StringViewIterator{other});
 }
 
 bool SegmentedStringView::beginsWith(SegmentedStringView const& other) const {
     if (other.characterCount() > characterCount()) {
         return false;
     }
-    return compareUntilOneEnds(SpanIterator{data}, SpanIterator{other.data});
+    return compareUntilOneEnds(SpanIterator{begin(), end()}, SpanIterator{other.begin(), other.end()});
 }
 
 bool SegmentedStringView::endsWith(char const c) const {
     if (empty()) {
         return false;
     }
-    return data.back().ends_with(c);
+    auto const last = back();
+    return last.empty() ? c == ' ' && size() > 1 : last.ends_with(c);
 }
 
 bool SegmentedStringView::endsWith(std::string_view const other) const {
     if (other.size() > characterCount()) {
         return false;
     }
-    auto itSelf = SpanIterator{data};
+    auto itSelf = SpanIterator{begin(), end()};
     auto const itOther = StringViewIterator{other};
 
     auto const sizeDiff = characterCount() - other.size();
-    for (std::size_t i = 0; i < sizeDiff; ++i) {
-        ++itSelf;
-    }
+    itSelf.advanceBy(sizeDiff);
     return isEqual(itOther, itSelf);
 }
 
@@ -404,30 +462,31 @@ bool SegmentedStringView::endsWith(SegmentedStringView const& other) const {
     if (other.characterCount() > characterCount()) {
         return false;
     }
-    auto itSelf = SpanIterator{data};
-    auto const itOther = SpanIterator{other.data};
+    auto itSelf = SpanIterator{begin(), end()};
+    auto const itOther = SpanIterator{other.begin(), other.end()};
 
     auto const sizeDiff = characterCount() - other.characterCount();
-    for (std::size_t i = 0; i < sizeDiff; ++i) {
-        ++itSelf;
-    }
+    itSelf.advanceBy(sizeDiff);
     return isEqual(itOther, itSelf);
 }
 
-bool SegmentedStringView::contains(char const c) const{
+bool SegmentedStringView::contains(char const c) const {
     return checkEachCharacter([c](char const ch) {
         return ch == c;
     });
 }
 
 bool SegmentedStringView::contains(std::string_view const other) const {
+    if (auto const value = single(); value.has_value()) {
+        return value.value().contains(other);
+    }
     if (other.size() > characterCount()) {
         return false;
     }
     if (other.empty()){
         return true;
     }
-    auto itSelf = SpanIterator{data};
+    auto itSelf = SpanIterator{begin(), end()};
     auto const itOther = StringViewIterator{other};
     auto const sizeDiff = characterCount() - other.size();
     if (sizeDiff == 0) {
@@ -443,14 +502,19 @@ bool SegmentedStringView::contains(std::string_view const other) const {
 }
 
 bool SegmentedStringView::contains(SegmentedStringView const& other) const {
+    if (auto const value = single(); value.has_value()) {
+        if (auto const needle = other.single(); needle.has_value()) {
+            return value.value().contains(needle.value());
+        }
+    }
     if (other.characterCount() > characterCount()) {
         return false;
     }
     if (other.empty()) {
         return true;
     }
-    auto itSelf = SpanIterator{data};
-    auto const itOther = SpanIterator{other.data};
+    auto itSelf = SpanIterator{begin(), end()};
+    auto const itOther = SpanIterator{other.begin(), other.end()};
     auto const sizeDiff = characterCount() - other.characterCount();
     if (sizeDiff == 0) {
         return isEqual(itOther, itSelf);

@@ -83,6 +83,8 @@ Supported special commands are:
 
 `rmlui debug element inspect --document <name> --id <element-id> --result <key> [--attribute <name>]` writes a snapshot of an element
 into `self:<key>`. The document must be owned by the calling domain. The arguments may be given in any order.
+Only the listed argument names are accepted, each at most once and with a non-empty value.
+`--document`, `--id`, and `--result` are required; `--attribute` is optional.
 
 - `exists`: whether the element was found. The fields below are only written if it was.
 - `tagName`: the element's tag name.

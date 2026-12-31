@@ -6,8 +6,11 @@
 
 // Standard library
 #include <cstddef>
+#include <expected>
 #include <functional>
+#include <iterator>
 #include <optional>
+#include <ranges>
 #include <span>
 #include <string>
 #include <string_view>
@@ -17,7 +20,6 @@
 #include "Nebulite/Data/OptionalFixedString.hpp"
 #include "Nebulite/Utility/Args/StringIterators.hpp"
 #include "Nebulite/Utility/Convert/Cast.hpp"
-#include "Nebulite/Utility/Coordination/LazyInit.hpp"
 
 //------------------------------------------
 namespace Nebulite::Utility::Args {
@@ -27,63 +29,55 @@ namespace Nebulite::Utility::Args {
 using FoundationalType = std::span<std::string_view const>;
 
 /**
- * @brief Helper wrapper for LazyInit of CharacterCount
- * @details Instead of expanding LazyInit with get()-overloads that accept lambdas for custom initialization,
- *          We just use a wrapper type with constructors.
- */
-struct CharacterCount {
-    std::size_t count;
-
-    /**
-     * @brief Gets size from the given foundational arguments
-     * @param args The arguments
-     */
-    explicit CharacterCount(FoundationalType args);
-
-    /**
-     * @brief Forces a character count
-     * @param c The count to set
-     */
-    explicit CharacterCount(std::size_t c);
-};
-
-class ArgsTransitionCompatibilityLayer;
-
-/**
  * @class SegmentedStringView
  * @brief Provides basic string functionality for a split string
  * @details The comparison functions offer a more complex functionality, as they ignore
  *          any quotes marks and just compare the content;
  *          `My name is "Bjarne Stroustrup"` is equal to `My name is Bjarne Stroustrup`
+ *          Named selections combine repeated groups; anonymous selections include leading values
+ *          and values following bare "--". All operations use the selected tokens.
+ *          Source token storage and strings must outlive the view and its iterators.
  * @todo Using this class in any FuncTree related parsing could be more powerful, as we avoid recombining
  *       for simple string comparison checks.
  */
-class SegmentedStringView {
+class SegmentedStringView : public std::ranges::view_base {
     FoundationalType data;
+    std::optional<std::string_view> name;
+    bool startsSelected = false;
+    mutable std::optional<std::size_t> charCount;
 
-    mutable Coordination::LazyInitOptional<CharacterCount, FoundationalType> charCount;
-
-    friend class ArgsTransitionCompatibilityLayer;
-
-    /**
-     * @brief Finds a given named argument and returns it.
-     * @details If the name is provided multiple times, the first given value is returned.
-     * @param name The name of the argument. Must start with "--"
-     * @return The argument. If the given argument name is not in the list, or is not followed by a value,
-     *         an empty string_view is returned.
-     */
-    std::string_view getNamedArgumentImpl(std::string_view name) const ;
-
-    /**
-     * @brief Returns a subspan of arguments starting from a named argument.
-     * @details The subspan goes until the next '--' or until the end.
-     * @param name The name of the argument. Must start with "--"
-     * @return The subspan of arguments. If the given argument name is not in the list,
-     *         an empty SegmentedStringView is returned.
-     */
-    SegmentedStringView getNamedSpannedArgumentImpl(std::string_view name) const ;
+    SegmentedStringView(FoundationalType args, std::optional<std::string_view> argumentName, bool startsInSelectedGroup);
 
 public:
+    /**
+     * @class Iterator
+     * @brief Forward iterator over raw tokens or all values matching a selected argument name.
+     * @details Each iterator maintains its own active-name state.
+     */
+    class Iterator {
+        FoundationalType::iterator it;
+        FoundationalType::iterator last;
+        std::optional<std::string_view> name;
+        std::string_view activeName;
+
+        friend class SegmentedStringView;
+        Iterator(FoundationalType args, std::optional<std::string_view> argumentName, bool startsInSelectedGroup, bool atEnd);
+        void seek();
+
+    public:
+        using iterator_concept = std::forward_iterator_tag;
+        using iterator_category = std::forward_iterator_tag;
+        using value_type = std::string_view;
+        using difference_type = std::ptrdiff_t;
+        using reference = std::string_view const&;
+
+        Iterator() = default;
+        [[nodiscard]] reference operator*() const;
+        Iterator& operator++();
+        Iterator operator++(int);
+        [[nodiscard]] bool operator==(Iterator const& other) const;
+    };
+
     SegmentedStringView();
 
     // TODO: remove, only construct from string_view via algorithm defined in StringHandler::parseQuotedArguments
@@ -117,21 +111,24 @@ public:
     //------------------------------------------
     // Range
 
-    [[nodiscard]] decltype(data.at(0)) at(std::size_t index) const ;
+    [[nodiscard]] std::string_view const& at(std::size_t index) const ;
 
-    [[nodiscard]] decltype(data.begin()) begin() const ;
+    [[nodiscard]] Iterator begin() const ;
 
-    [[nodiscard]] decltype(data.end()) end() const ;
+    [[nodiscard]] Iterator end() const ;
 
-    [[nodiscard]] decltype(data.front()) front() const ;
+    [[nodiscard]] std::string_view const& front() const ;
 
-    [[nodiscard]] decltype(data.back()) back() const ;
+    [[nodiscard]] std::string_view const& back() const ;
 
     //------------------------------------------
     // Size
 
     [[nodiscard]] bool empty() const ;
 
+    /**
+     * @brief Returns the token count in constant time for raw views, by traversal for named selections.
+     */
     [[nodiscard]] std::size_t size() const ;
 
     [[nodiscard]] std::size_t characterCount() const ;
@@ -139,50 +136,80 @@ public:
     //------------------------------------------
     // Span
 
+    /**
+     * @brief Slices logical tokens, preserving any name selection.
+     */
     [[nodiscard]] SegmentedStringView subspan(std::size_t index) const ;
     [[nodiscard]] SegmentedStringView subspan(std::size_t startIndex, std::size_t count) const ;
 
     //------------------------------------------
     // Argument handling
 
+    /**
+     * @struct NamedArgument
+     * @brief Specifies an accepted named argument and its presence/value requirements.
+     */
+    struct NamedArgument {
+        /**
+         * @brief Whether the argument must be present.
+         */
+        enum class Requirement : bool {
+            optional = false,
+            required = true,
+        };
+
+        std::string_view name;
+        Requirement requirement = Requirement::required;
+        bool allowEmpty = false;
+    };
+
+    /**
+     * @brief Validates single-value named arguments against the given specifications.
+     * @details Validate only argument tokens, excluding the command token, for example
+     *          args.subspan(1).validateNamedArguments(specifications).
+     *          Arguments may appear in any order, but unknown names, duplicates and
+     *          positional tokens are rejected. Every present name requires one value token.
+     *          Values starting with "--" are treated as names, not values.
+     * @param specifications Unique accepted names starting with "--", with at least one following character.
+     * @return Success without a value when all requirements are met, or an error diagnostic on failure.
+     */
+    [[nodiscard]] std::expected<void, std::string> validateNamedArguments(std::span<NamedArgument const> specifications) const;
+
     template<typename T>
     std::optional<T> tryGetAs(std::size_t const index) const {
         if (index >= size()) {
             return std::nullopt;
         }
-        return Convert::Cast::String::to<T>(data[index]);
+        return Convert::Cast::String::to<T>((*this)[index]);
     }
 
     /**
-     * @brief Finds a given named argument and returns it.
-     * @details Only the single token following the name is returned.
-     *          If the name is provided multiple times, the first given value is returned.
-     * @todo Return last given value instead
-     * @tparam Name The name of the argument. Must start with "--"
-     * @return The argument. If the given argument name is not in the list, or is not followed by a value,
-     *         an empty string_view is returned.
+     * @brief Returns all values belonging to the given name across repeated argument groups.
+     * @details Use args.subspan(1) to exclude a FuncTree command token before selecting anonymous values.
+     *          Bare "--" resets the active name to anonymous; later named groups are still recognized.
+     *          Already selected values have no name markers: anonymous selection preserves them,
+     *          while a further named selection is empty.
+     * @tparam Name Argument name starting with "--". Omit it, or use "--", to select anonymous values.
+     * @return A non-owning view of zero, one or multiple matching values.
      */
     template<Data::OptionalFixedString Name = Data::FixedStringState::noFixedStringProvided>
-    std::string_view getNamedArgument() const {
-        static_assert(Name.hasValue(), "Please provide a name via template argument");
-        static_assert(Name.startsWith("--"), "Name must start with \"--\"");
-        return getNamedArgumentImpl(Name.view());
+    [[nodiscard]] SegmentedStringView getNamedArgument() const {
+        static_assert(!Name.requiresExternalValue(), "External argument names are not supported");
+        std::string_view argumentName;
+        if constexpr (Name.hasValue()) {
+            static_assert(Name.startsWith("--"), "Name must start with \"--\"");
+            argumentName = Name.view().substr(2);
+        }
+        if (name) {
+            return argumentName.empty() ? *this : SegmentedStringView{};
+        }
+        return {data, argumentName, false};
     }
 
     /**
-     * @brief Finds a given named argument and returns it as a SegmentedStringView.
-     * @details If the name is provided multiple times, the first given value is returned.
-     * @todo Return last given value instead
-     * @tparam Name The name of the argument. Must start with "--"
-     * @return The argument. If the given argument name is not in the list,
-     *         an empty SegmentedStringView is returned.
+     * @brief Returns the value only when exactly one token is present, including an empty string.
      */
-    template<Data::OptionalFixedString Name = Data::FixedStringState::noFixedStringProvided>
-    SegmentedStringView getNamedSpannedArgument() const {
-        static_assert(Name.hasValue(), "Please provide a name via template argument");
-        static_assert(Name.startsWith("--"), "Name must start with \"--\"");
-        return getNamedSpannedArgumentImpl(Name.view());
-    }
+    [[nodiscard]] std::optional<std::string_view> single() const;
 
     //------------------------------------------
     // Substring
@@ -226,19 +253,19 @@ public:
     // Iterate
 
     template<typename F>
-    void forEachCharacter(F&& f) const {
-        static_assert(std::is_invocable_v<F, char>);
-        auto it = SpanIterator{data};
+    void forEachCharacter(F&& f) const { // NOLINT(cppcoreguidelines-missing-std-forward): The callback is invoked repeatedly.
+        static_assert(std::is_invocable_v<F&, char>);
+        auto it = SpanIterator{begin(), end()};
         while (!it.endReached()) {
-            std::invoke(std::forward<F>(f), it.get());
+            std::invoke(f, it.get());
             ++it;
         }
     }
 
     template<typename F>
-    bool checkEachCharacter(F&& f) const { // NOLINT
+    bool checkEachCharacter(F&& f) const { // NOLINT(cppcoreguidelines-missing-std-forward): The callback is invoked repeatedly.
         static_assert(std::is_invocable_v<F, char>);
-        auto it = SpanIterator{data};
+        auto it = SpanIterator{begin(), end()};
         while (!it.endReached()) {
             if (std::invoke(f, it.get())) {
                 return true;
@@ -250,4 +277,11 @@ public:
 };
 
 } // namespace Nebulite::Utility::Args
+
+template<>
+inline bool constexpr std::ranges::enable_borrowed_range<Nebulite::Utility::Args::SegmentedStringView> = true;
+
+template<>
+inline bool constexpr std::ranges::disable_sized_range<Nebulite::Utility::Args::SegmentedStringView> = true;
+
 #endif // NEBULITE_UTILITY_ARGS_SEGMENTEDSTRINGVIEW_HPP

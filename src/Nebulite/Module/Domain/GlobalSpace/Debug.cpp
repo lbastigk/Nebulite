@@ -10,7 +10,6 @@
 #include <ios>
 #include <iostream>
 #include <limits>
-#include <stdexcept>
 #include <string>
 
 // Nebulite
@@ -251,30 +250,21 @@ Constants::Event Debug::clearConsole(Utility::Args::SegmentedStringView const& /
 }
 
 Constants::Event Debug::crash(Utility::Args::SegmentedStringView const& args, Interaction::Context const& ctx, Interaction::ContextScope& /*ctxScope*/) {
-    // If an argument is provided, use it to select crash type
     if (args.size() > 1) {
-        if (auto const& crashType = args.recombineSubspan(1); crashType == "segfault") {
-            // Cause a segmentation fault
-            raise(SIGSEGV); // NOLINT
-        } else if (crashType == "abort") {
-            // Abort the program
+        auto const crashType = args.subspan(1);
+        if (crashType == "abort") {
             std::abort();
-        } else if (crashType == "terminate") {
-            // Terminate with std::terminate
+        }
+        if (crashType == "terminate") {
             std::terminate();
-        } else if (crashType == "throw") {
-            // Throw an uncaught exception
-            throw std::runtime_error("Intentional crash: uncaught exception");
-        } else {
-            ctx.self.capture.error.println("Unknown crash type requested: ", crashType);
+        }
+        if (crashType != "segfault") {
+            ctx.self.capture.error.println("Unknown crash type requested: ", crashType.recombine());
             ctx.self.capture.error.println("Defaulting to segmentation fault");
         }
-    } else {
-        // Default: segmentation fault
-        raise(SIGSEGV); // NOLINT
     }
-    // Should never reach here
-    return Constants::Event::success;
+    raise(SIGSEGV); // NOLINT
+    std::abort();
 }
 
 Constants::Event Debug::waitForInput(Utility::Args::SegmentedStringView const& args, Interaction::Context const& ctx, Interaction::ContextScope& /*ctxScope*/) {
