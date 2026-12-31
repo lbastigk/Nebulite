@@ -20,15 +20,6 @@
 #include "Nebulite/Utility/Args/StringIterators.hpp"
 
 //------------------------------------------
-// Defines
-
-/**
- * @brief Will use memcmp if contiguous memory is available
- * @details Still slower than character-by-character-comparisons.
- */
-//#define NEBULITE_UTILITY_ARGS_SEGMENTEDSTRINGVIEW_COMPARE_BATCHED
-
-//------------------------------------------
 
 namespace {
 
@@ -44,86 +35,27 @@ std::size_t countCharacters(Nebulite::Utility::Args::FoundationalType const stri
 }
 
 template<StringIteratorLike A, StringIteratorLike B>
-bool constexpr bothAreStringViewIterators() {
-    return std::is_same_v<A, Nebulite::Utility::Args::StringViewIterator>
-        && std::is_same_v<B, Nebulite::Utility::Args::StringViewIterator>;
-}
-
-template<StringIteratorLike A, StringIteratorLike B>
 bool isEqual(A itA, B itB) {
-    if constexpr (bothAreStringViewIterators<A, B>()) {
-        auto lA = itA.contiguousMemoryAvailable();
-        auto lB = itB.contiguousMemoryAvailable();
-        if (lA != lB) {
+    while (!itA.endReached() && !itB.endReached()) {
+        if (itA.get() != itB.get()) {
             return false;
         }
-        return std::__memcmp(itA.contiguousData(), itB.contiguousData(), lA) == 0;
+        ++itA;
+        ++itB;
     }
-    else {
-        while (!itA.endReached() && !itB.endReached()) {
-#ifdef NEBULITE_UTILITY_ARGS_SEGMENTEDSTRINGVIEW_COMPARE_BATCHED
-            auto n = std::min(
-                itA.contiguousMemoryAvailable(),
-                itB.contiguousMemoryAvailable()
-            );
-            if (n > 0) {
-                if (std::__memcmp(itA.contiguousData(), itB.contiguousData(), n) != 0) {
-                    return false;
-                }
-                itA.advanceBy(n);
-                itB.advanceBy(n);
-            }
-            else {
-#endif // NEBULITE_UTILITY_ARGS_SEGMENTEDSTRINGVIEW_COMPARE_BATCHED
-                if (itA.get() != itB.get()) {
-                    return false;
-                }
-                ++itA;
-                ++itB;
-#ifdef NEBULITE_UTILITY_ARGS_SEGMENTEDSTRINGVIEW_COMPARE_BATCHED
-            }
-#endif // NEBULITE_UTILITY_ARGS_SEGMENTEDSTRINGVIEW_COMPARE_BATCHED
-        }
-        return itA.endReached() && itB.endReached();
-    }
+    return itA.endReached() && itB.endReached();
 }
 
 template<StringIteratorLike A, StringIteratorLike B>
 bool compareUntilOneEnds(A itA, B itB) {
-    if constexpr (bothAreStringViewIterators<A, B>()) {
-        auto n = std::min(
-            itA.contiguousMemoryAvailable(),
-            itB.contiguousMemoryAvailable()
-        );
-        return std::__memcmp(itA.contiguousData(), itB.contiguousData(), n) == 0;
-    }
-    else {
-        while (!itA.endReached() && !itB.endReached()) {
-#ifdef NEBULITE_UTILITY_ARGS_SEGMENTEDSTRINGVIEW_COMPARE_BATCHED
-            auto n = std::min(
-                itA.contiguousMemoryAvailable(),
-                itB.contiguousMemoryAvailable()
-            );
-            if (n > 0) {
-                if (std::__memcmp(itB.contiguousData(), itA.contiguousData(), n) != 0) {
-                    return false;
-                }
-                itA.advanceBy(n);
-                itB.advanceBy(n);
-            }
-            else {
-#endif // NEBULITE_UTILITY_ARGS_SEGMENTEDSTRINGVIEW_COMPARE_BATCHED
-                if (itA.get() != itB.get()) {
-                    return false;
-                }
-                ++itA;
-                ++itB;
-#ifdef NEBULITE_UTILITY_ARGS_SEGMENTEDSTRINGVIEW_COMPARE_BATCHED
-            }
-#endif // NEBULITE_UTILITY_ARGS_SEGMENTEDSTRINGVIEW_COMPARE_BATCHED
+    while (!itA.endReached() && !itB.endReached()) {
+        if (itA.get() != itB.get()) {
+            return false;
         }
-        return true;
+        ++itA;
+        ++itB;
     }
+    return true;
 }
 
 } // namespace

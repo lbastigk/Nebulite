@@ -5,12 +5,10 @@
 // Includes
 
 // Standard library
-#include <algorithm>
 #include <cassert>
 #include <concepts>
 #include <cstddef>
 #include <iterator>
-#include <memory>
 #include <string_view>
 
 //------------------------------------------
@@ -24,9 +22,6 @@ concept StringIteratorLike = requires(T t) {
     { t.get() } -> std::convertible_to<char>;
     { t.endReached() } -> std::convertible_to<bool>;
     t.operator++();
-    { t.contiguousMemoryAvailable() } -> std::convertible_to<std::size_t>;
-    { t.contiguousData() } -> std::convertible_to<char const*>;
-    t.advanceBy(std::size_t{});
 };
 
 //------------------------------------------
@@ -67,39 +62,6 @@ public:
         }
     }
 
-    [[nodiscard]] std::size_t contiguousMemoryAvailable() const {
-        if (atWhitespacePosition) {
-            return 0;
-        }
-        return (*it).size() - pos;
-    }
-
-    [[nodiscard]] char const* contiguousData() const {
-        assert(!atWhitespacePosition);
-        return (*it).data() + pos;
-    }
-
-    void advanceBy(std::size_t n) {
-        while (n > 0) {
-            if (atWhitespacePosition) {
-                advanceToNextWord();
-                --n;
-                return;
-            }
-            assert((*it).size() - pos > 0);
-            if (auto const available = (*it).size() - pos - 1; available == 0) {
-                atWhitespacePosition = true;
-                adjustIterator();
-                --n;
-            }
-            else {
-                auto const advance = std::min(n, available);
-                pos += advance;
-                n -= advance;
-            }
-        }
-    }
-
     [[nodiscard]] char get() const {
         assert(it != last);
         if (atWhitespacePosition) {
@@ -136,18 +98,6 @@ class StringViewIterator {
 
 public:
     explicit StringViewIterator([[clang::lifetimebound]] std::string_view const d) : data(d), it(d.begin()) {}
-
-    [[nodiscard]] std::size_t contiguousMemoryAvailable() const {
-        return static_cast<std::size_t>(data.end() - it);
-    }
-
-    [[nodiscard]] char const* contiguousData() const {
-        return std::to_address(it);
-    }
-
-    void advanceBy(std::size_t const n) {
-        it += n;
-    }
 
     [[nodiscard]] char get() const {
         return *it;
