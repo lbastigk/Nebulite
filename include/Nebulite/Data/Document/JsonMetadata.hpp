@@ -33,7 +33,7 @@ enum class KeyType : std::uint8_t {
  * @param type The key type to name.
  * @return "null", "value", "array", or "object".
  */
-[[nodiscard]] constexpr std::string_view toString(KeyType const type) noexcept {
+[[nodiscard]] std::string_view constexpr toString(KeyType const type) noexcept {
     switch (type) {
         case KeyType::null: return "null";
         case KeyType::value: return "value";
