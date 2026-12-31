@@ -14,5 +14,18 @@
     {
         "command": "task TaskFiles/Tests/RmlUi/inspectElementMissing.nebs",
         "expected": { "cout": [], "cerr": [] }
+    },
+    {
+        "command": "task TaskFiles/Tests/RmlUi/inspectElementInvalidArguments.nebs",
+        "expected": {
+            "cout": [],
+            "cerr": [
+                "Failed to inspect element: unknown argument '--unknown'.",
+                "Failed to inspect element: duplicate argument '--id'.",
+                "Failed to inspect element: missing required argument '--result'.",
+                "Failed to inspect element: argument '--attribute' requires a value.",
+                "Failed to inspect element: argument '--document' requires a value."
+            ]
+        }
     }
 ]
