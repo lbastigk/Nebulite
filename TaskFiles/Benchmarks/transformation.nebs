@@ -17,12 +17,17 @@ rng off
 # Cached path signatures reject changed entries outside the relevant subtree before exact checks.
 # Parent keys and signatures are computed lazily; root flushes bypass the signature filter.
 # Transformation dispatch flushes the base key once, rather than also flushing the piped key.
+# Both loops begin each access with |nop to share the transformation access path.
+# The test loop adds the measured transformations after these common no-op operations.
+# Covers arithmetic, casting, comparison, boolean, string, array, generation, filtering,
+# collection, sorting, object editing, statistics, types, requirements, assertions, FFT, complex, and RML.
+# Debug output and script injection are excluded to avoid I/O dominating the measurements.
 
 #############################################
 # Setup
 
 # Values needed for the benchmark
-set var "TestValue"
+set var "  Alpha,Beta,Alpha  "
 set num 1
 set arr[0] 0
 set arr[1] 9
@@ -38,6 +43,40 @@ set obj.key1 value1
 set obj.key2 value2
 set obj.key3 value3
 set obj.key4 value4
+assign global:signal = {global:num|iota 0 8}
+set markup <div><span>text</span></div>
+
+# Check every chain once before timing, so a failed transformation cannot look like a speedup.
+echo Checking arithmetic chain...
+assign global:benchmark.check = {global:num|nop|add 5|mul 3|sub 4|div 2|pow 2|sqrt|abs|mod 5|round|toInt|gt 1|not|toBoolString}
+eval nop {global:benchmark.check|assert equals string false}
+echo Checking string chain...
+assign global:benchmark.check = {global:var|nop|strip|toLower|replace alpha gamma|toUpper|capitalize|lPad 24 _|rPad 28 _|substring 2 20|strCountAppearance a|add 1|formatNumber .2f|toDouble}
+eval nop {global:benchmark.check|assert equals int 5}
+echo Checking array chain...
+assign global:benchmark.check = {global:arr|nop|subspan 1 8|stride 2|reverse|batch 2|flatten|pushNumber 4|dedupe|sort numerically|head 4|tail 3|map add 1|mean}
+eval nop {global:benchmark.check|sub 6.333333333333333|abs|lt 0.000000001|assert true}
+echo Checking generation/filtering chain...
+assign global:benchmark.check = {global:num|nop|iotaMod 4 0 12|dedupe|iotaStep 0 2 10|map mul 2|filterCustom (geq({1!self:},4))|enumerate|map get [1]|sort numerically|min|toDouble|require type numeric}
+eval nop {global:benchmark.check|assert equals int 4}
+echo Checking object-editing chain...
+assign global:benchmark.check = {global:obj|nop|copyMember key1 copied|moveMember key2 moved|setInt count 7|setBool enabled true|removeMember key4|serialize|deserialize|exists moved|assert true|booleanToSigned|toString}
+eval nop {global:benchmark.check|assert equals string 1}
+echo Checking collection chain...
+assign global:benchmark.check = {global:obj|nop|listMembersAndValues|map get value|bind first second third fourth|bundle first third|filterGlobValue value*|sort case-sensitive|recombine ,|split ,|enumerate|first|get [1]|strLen|eq 6}
+eval nop {global:benchmark.check|assert true}
+echo Checking boolean chain...
+assign global:benchmark.check = {global:arr|nop|map gt 4|and|not|ensureArray|push false|or|not|booleanToSigned|toInt|eq -1|assert true|toBoolString}
+eval nop {global:benchmark.check|assert equals string true}
+echo Checking statistics chain...
+assign global:benchmark.check = {global:arr|nop|median|add 1 2 3|sum|add 0 1 2|product|add -1 0 1|range|add 0 1 2|stddev|roundUp|toInt|formatNumber .1f|toDouble|geq 0}
+eval nop {global:benchmark.check|assert true}
+echo Checking FFT/complex chain...
+assign global:benchmark.check = {global:signal|nop|fft|ifft|map get re|sum|complexAbs|complexArg|abs|add 4|root 2|numberToComplex|complexToString .2f|formatComplexNumberString .1f|strLen|gt 0}
+eval nop {global:benchmark.check|assert true}
+echo Checking RML/type chain...
+assign global:benchmark.check = {global:markup|nop|rml toJson|rml toRml|rml toJson|serialize|deserialize|first|listMembers|sort case-sensitive|length|gt 0|require true|toBoolString}
+eval nop {global:benchmark.check|assert equals string true}
 
 #############################################
 # Start renderer for time measurement
@@ -48,26 +87,26 @@ wait 1
 # Settings
 
 set benchmark.totalIterationCount 300000
-set benchmark.transformationCount 10 # Manually set number of transformations per iteration, see code below
+set benchmark.transformationCount 124 # Additional top-level transformations per iteration, excluding shared |nop and nested map operations
 
 #############################################
 # Baseline for all iterations
-# Iterate without transformations
+# Iterate with one shared no-op transformation per access
 
 # Benchmark:
 wait 1
 eval set benchmark.baseline.start {global:time.runtime.t}
 for i 1 {global:benchmark.totalIterationCount} eval nop --- Add operations below: \
-    {global:num} \
-    {global:arr} \
-    {global:time} \
-    {global:arr[0]} \
-    {global:obj} \
-    {global:arr} \
-    {global:arr} \
-    {global:arr} \
-    {global:arr} \
-    {global:var}
+    {global:num|nop} \
+    {global:var|nop} \
+    {global:arr|nop} \
+    {global:num|nop} \
+    {global:obj|nop} \
+    {global:obj|nop} \
+    {global:arr|nop} \
+    {global:arr|nop} \
+    {global:signal|nop} \
+    {global:markup|nop}
 wait 1
 eval set benchmark.baseline.end {global:time.runtime.t}
 eval set benchmark.baseline.delta $({global:benchmark.baseline.end} - {global:benchmark.baseline.start})
@@ -81,19 +120,21 @@ wait 10000 # Wait some time to ensure the renderer is fully running
 echo
 
 # Benchmark
+# Chain order: scalar arithmetic, strings, arrays, generation/filtering, object editing,
+# collections, booleans, statistics, FFT/complex numbers, and RML/type round trips.
 wait 1
 eval set benchmark.test.start {global:time.runtime.t}
 for i 1 {global:benchmark.totalIterationCount} eval nop --- Add operations below: \
-    {global:num|add 1} \
-    {global:arr|subspan 2 2} \
-    {global:time|get runtime.dt} \
-    {global:arr[0]|toBoolString} \
-    {global:obj|listMembers} \
-    {global:arr|map add 1} \
-    {global:arr|typeAsString} \
-    {global:arr|sort numerically} \
-    {global:arr|average} \
-    {global:var|typeAsString}
+    {global:num|nop|add 5|mul 3|sub 4|div 2|pow 2|sqrt|abs|mod 5|round|toInt|gt 1|not|toBoolString} \
+    {global:var|nop|strip|toLower|replace alpha gamma|toUpper|capitalize|lPad 24 _|rPad 28 _|substring 2 20|strCountAppearance a|add 1|formatNumber .2f|toDouble} \
+    {global:arr|nop|subspan 1 8|stride 2|reverse|batch 2|flatten|pushNumber 4|dedupe|sort numerically|head 4|tail 3|map add 1|mean} \
+    {global:num|nop|iotaMod 4 0 12|dedupe|iotaStep 0 2 10|map mul 2|filterCustom (geq({1!self:},4))|enumerate|map get [1]|sort numerically|min|toDouble|require type numeric} \
+    {global:obj|nop|copyMember key1 copied|moveMember key2 moved|setInt count 7|setBool enabled true|removeMember key4|serialize|deserialize|exists moved|assert true|booleanToSigned|toString} \
+    {global:obj|nop|listMembersAndValues|map get value|bind first second third fourth|bundle first third|filterGlobValue value*|sort case-sensitive|recombine ,|split ,|enumerate|first|get [1]|strLen|eq 6} \
+    {global:arr|nop|map gt 4|and|not|ensureArray|push false|or|not|booleanToSigned|toInt|eq -1|assert true|toBoolString} \
+    {global:arr|nop|median|add 1 2 3|sum|add 0 1 2|product|add -1 0 1|range|add 0 1 2|stddev|roundUp|toInt|formatNumber .1f|toDouble|geq 0} \
+    {global:signal|nop|fft|ifft|map get re|sum|complexAbs|complexArg|abs|add 4|root 2|numberToComplex|complexToString .2f|formatComplexNumberString .1f|strLen|gt 0} \
+    {global:markup|nop|rml toJson|rml toRml|rml toJson|serialize|deserialize|first|listMembers|sort case-sensitive|length|gt 0|require true|toBoolString}
 wait 1
 eval set benchmark.test.end {global:time.runtime.t}
 eval set benchmark.test.delta $({global:benchmark.test.end} - {global:benchmark.test.start})
@@ -119,7 +160,7 @@ eval echo Benchmark took $6.4f({global:benchmark.test.delta}) seconds
 eval echo Average time per iteration:      $06.4f(1e6 * {global:benchmark.result.timePerIteration}) µs
 eval echo Average time per transformation: $06.4f(1e6 * {global:benchmark.result.timePerTransformation}) µs
 echo
-eval echo Estimation just for transformations (subtracting baseline time for {global:benchmark.totalIterationCount} eval iterations: {global:benchmark.baseline.delta} seconds):
+eval echo Estimation for additional transformations (subtracting nop baseline time for {global:benchmark.totalIterationCount} eval iterations: {global:benchmark.baseline.delta} seconds):
 eval echo Benchmark took $6.4f({global:benchmark.result.adjusted.time}) seconds
 eval echo Average time per iteration:      $06.4f(1e6 * {global:benchmark.result.adjusted.timePerIteration}) µs
 eval echo Average time per transformation: $06.4f(1e6 * {global:benchmark.result.adjusted.timePerTransformation}) µs
@@ -128,4 +169,5 @@ eval echo $.2f(1 / {global:benchmark.result.adjusted.timePerTransformation} / 1e
 eval echo Possible transformations at 144fps: $05i((1.0/144.0) / {global:benchmark.result.adjusted.timePerTransformation}) transformations per frame
 eval echo Possible transformations at  60fps: $05i((1.0/60.0) / {global:benchmark.result.adjusted.timePerTransformation}) transformations per frame
 echo
+
 exit

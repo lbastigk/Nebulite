@@ -26,7 +26,7 @@ echo "Starting profiling.nebs"
 # - parsing
 # - fft
 # - ssv
-set settings.profilingTask fft
+set settings.profilingTask transformations
 ####################################################
 
 ###################
