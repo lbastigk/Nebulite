@@ -21,14 +21,16 @@ namespace Nebulite::Module::Domain::GlobalSpace::FeatureTest {
 class Benchmark final : public Base::DomainModule<Core::GlobalSpace> {
 public:
     /**
-     * @brief Measures real cache flushing, setter writes, transformations, and insertion growth.
-     * @details Covers tiny and large caches, deep paths, and repeated or rotating parents.
+     * @brief Measures real cache flushing, writes, transformations, growth, and JSON lifetimes.
+     * @details Covers tiny and large caches, deep paths, repeated or rotating parents,
+     *          construction, scalar copy/move, batches of empty documents, and object sizes.
+     *          Includes admission thresholds, phase shifts, scope pressure, overlaps, and synchronization.
      * @return Success if the workloads preserve all writes.
      */
     [[nodiscard]] Constants::Event jsonCacheScalingBenchmark() const;
     static auto constexpr jsonCacheScalingBenchmarkName = "feature-test benchmark json-cache-scaling";
-    static auto constexpr jsonCacheScalingBenchmarkDesc = "Measures JSON caches with selective and root writes, setters, scalar transformations, rotating scopes, deep paths, and cache growth.\n"
-        "Usage: feature-test benchmark json-cache-scaling\n";
+    static auto constexpr jsonCacheScalingBenchmarkDesc = "Measures JSON caches with selective and root writes, setters, scalar transformations, rotating scopes, deep paths, cache growth, and JSON lifetimes.\n"
+                                                          "Usage: feature-test benchmark json-cache-scaling\n";
 
     [[nodiscard]] Constants::Event largeFft(Utility::Args::SegmentedStringView const& args) const;
     static auto constexpr largeFftName = "feature-test benchmark large-fft";
