@@ -190,7 +190,104 @@ void testSignatureFallback() {
     }
 }
 
+void testRelatedViewPhaseShift() {
+    Data::JsonCache cache;
+    for (std::size_t i = 0; i < 128; ++i) {
+        cache.insert("scope" + std::to_string(i) + ".value", [](Data::CacheEntry& entry) { entry.setValueClean(1.0); });
+    }
+    for (std::size_t i = 0; i < 64; ++i) {
+        for (std::size_t request = 0; request < 3; ++request) {
+            (void)cache.relatedIndices("scope" + std::to_string(i));
+        }
+    }
+    for (std::size_t pass = 0; pass < 8; ++pass) {
+        for (std::size_t i = 64; i < 128; ++i) {
+            (void)cache.relatedIndices("scope" + std::to_string(i));
+        }
+    }
+    for (std::size_t i = 64; i < 128; ++i) {
+        auto const indices = cache.existingRelatedIndices("scope" + std::to_string(i));
+        if (!indices || indices->size() != 1 || cache.entryAt(indices->front()).first != "scope" + std::to_string(i) + ".value") {
+            throw std::logic_error("Stale admitted scopes starved the replacement working set");
+        }
+    }
+}
+
+void testRelatedViewBudget() {
+    Data::Json json;
+    for (std::size_t i = 0; i < 4097; ++i) {
+        json.set("large.value" + std::to_string(i), 0.0);
+    }
+    auto* const last = json.getStableDoublePointer("large.value4096");
+    *last = 7.0;
+    if (json.getSubDoc("large.value4096").get<double>("") != 7.0) {
+        throw std::logic_error("Oversized membership fallback lost a tail pointer write");
+    }
+    Data::JsonCache cache;
+    for (std::size_t i = 0; i < 4097; ++i) {
+        cache.insert("large.value" + std::to_string(i), [](Data::CacheEntry& entry) { entry.setValueClean(0.0); });
+    }
+    for (std::size_t i = 0; i < 4; ++i) {
+        if (cache.relatedIndices("large")) {
+            throw std::logic_error("An oversized scope retained an indexed membership view");
+        }
+    }
+}
+
+void testRelatedViewReturningScopes() {
+    Data::JsonCache cache;
+    for (std::size_t i = 0; i < 64; ++i) {
+        auto const parent = "scope" + std::to_string(i);
+        cache.insert(parent + ".value", [](Data::CacheEntry& entry) { entry.setValueClean(1.0); });
+        for (std::size_t request = 0; request < 3; ++request) {
+            (void)cache.relatedIndices(parent);
+        }
+    }
+    for (std::size_t request = 0; request < 256; ++request) {
+        (void)cache.relatedIndices("scope0");
+    }
+    (void)cache.relatedIndices("new");
+    (void)cache.relatedIndices("scope1");
+    if (!cache.existingRelatedIndices("scope2")) {
+        throw std::logic_error("Returning scopes caused cascading stale-view evictions");
+    }
+}
+
+void testCachedRawPrefix() {
+    Data::Json json;
+    for (std::size_t i = 0; i < 256; ++i) {
+        json.set("other.value" + std::to_string(i), 0.0);
+    }
+    json.set("scope.nodeExtra", 1.0);
+    (void)json.getStableDoublePointer("scope.node");
+    for (std::size_t i = 0; i < 3; ++i) {
+        (void)json.memberType("scope.nodeExtra");
+    }
+    if (json.get<double>("scope.node")) {
+        throw std::logic_error("Indexed descendant checks narrowed raw member-prefix semantics");
+    }
+    *json.getStableDoublePointer("scope.nodeExtra") = 2.0;
+    if (json.get<double>("scope.node") != 0.0) {
+        throw std::logic_error("Indexed descendant checks included externally modified descendants");
+    }
+}
+
+void testEmptyRelatedView() {
+    Data::JsonCache const cache;
+    (void)cache.relatedIndices("empty");
+    (void)cache.relatedIndices("empty");
+    auto const indices = cache.relatedIndices("empty");
+    if (!indices || !indices->empty() || !cache.existingRelatedIndices("empty")) {
+        throw std::logic_error("An empty related view was not retained for existing-only lookup");
+    }
+}
+
 void testRelatedViews() {
+    testRelatedViewPhaseShift();
+    testRelatedViewBudget();
+    testRelatedViewReturningScopes();
+    testCachedRawPrefix();
+    testEmptyRelatedView();
     Data::JsonCache cache;
     auto const insert = [&](std::string_view const key) {
         cache.insert(key, [](Data::CacheEntry& entry) { entry.setValueClean(1.0); });
@@ -208,6 +305,11 @@ void testRelatedViews() {
     insert("branch.value");
     insert("branchExtra.value");
     insert("branch[0]");
+    for (std::size_t i = 0; i < 3; ++i) {
+        if (cache.existingRelatedIndices("branch")) {
+            throw std::logic_error("Existing-only lookup admitted a cold scope");
+        }
+    }
     if (cache.relatedIndices("branch")) {
         throw std::logic_error("A cold subtree request eagerly built a related view");
     }
@@ -290,7 +392,7 @@ void testRelatedViews() {
 } // namespace
 
 Constants::Event Json::pathHashing() {
-    using Data::PathHasher;
+    namespace PathHasher = Data::PathHasher;
     std::array<std::pair<std::string_view, std::string_view>, 8> constexpr cases{
         {
             {"", ""},
