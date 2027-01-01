@@ -9,16 +9,18 @@
 #include <bit>
 #include <cstddef>
 #include <cstdint> // NOLINT
+#include <functional>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
 // External
-#include <absl/container/flat_hash_map.h>
+#include <absl/hash/hash.h>
 
 // Nebulite
 #include "Nebulite/Data/Document/SimpleValue.hpp"
@@ -121,6 +123,14 @@ struct CacheEntry {
     template <typename NewType>
     std::optional<NewType> convertTo();
 
+    /**
+     * @brief Checks dirty state and externally modified numeric storage, excluding malformed keys.
+     */
+    [[nodiscard]] bool needsFlush() const {
+        return state != State::malformed
+            && (state == State::dirty || stableDoublePointerWasModified());
+    }
+
     //------------------------------------------
     // Data members
 
@@ -158,6 +168,19 @@ struct CacheEntry {
 
 class JsonCache {
     /**
+     * @struct KeyHasher
+     * @brief Retains fast heterogeneous Abseil hashing in exception-safe lookup containers.
+     */
+    struct KeyHasher {
+        using is_transparent = void;
+
+        // Omitting noexcept lets libstdc++ retain hashes rather than rehash long paths.
+        [[nodiscard]] std::size_t operator()(std::string_view const key) const {
+            return absl::Hash<std::string_view>{}(key);
+        }
+    };
+
+    /**
      * @brief Allocation of numeric values (both the stable double pointer and its reference value)
      */
     CacheAllocator allocator;
@@ -165,7 +188,7 @@ class JsonCache {
     /**
      * @brief The Caching system used for fast access to frequently used values.
      */
-    absl::flat_hash_map<std::string, std::shared_ptr<CacheEntry>> cache;
+    std::unordered_map<std::string, std::shared_ptr<CacheEntry>, KeyHasher, std::equal_to<>> cache;
 
     using KeyAndEntry = std::pair<std::string, std::shared_ptr<CacheEntry>>;
 
@@ -184,6 +207,7 @@ class JsonCache {
         std::size_t lastUsed = 0;
         std::uint8_t warmupRequestsRemaining = 2;
         bool admitted = false;
+        bool oversized = false;
     };
 
     /**
@@ -191,13 +215,28 @@ class JsonCache {
      * @brief Lazily allocated query metadata, kept out of small and temporary documents.
      */
     struct RelatedViews {
-        absl::flat_hash_map<std::string, RelatedView> entries;
+        std::unordered_map<std::string, RelatedView, KeyHasher, std::equal_to<>> entries;
         std::size_t clock = 0;
+        std::size_t nextAgingCheck = 0;
     };
 
     mutable std::unique_ptr<RelatedViews> relatedViews;
     static auto constexpr maximumRelatedViews = 64UZ;
     static auto constexpr minimumCacheSizeForRelatedViews = 256UZ;
+    static auto constexpr maximumRelatedViewIndices = 4096UZ;
+    static auto constexpr maximumIdleRelatedViewRequests = 4 * maximumRelatedViews;
+    static auto constexpr minimumRequestsBetweenAgingChecks = 2UZ;
+
+    /**
+     * @brief Evicts cold metadata unless an admitted scope has become stale.
+     * @details Spaces aging evictions briefly so returning scopes can refresh retained views.
+     */
+    void evictRelatedView() const;
+
+    /**
+     * @brief Updates append-stable membership, falling back if its index budget is exceeded.
+     */
+    [[nodiscard]] std::optional<std::span<std::size_t const>> updateRelatedView(RelatedView& view, std::string_view parentKey) const;
 
     /**
      * @brief Creates a new cache entry for the given key and returns a reference to it.
@@ -254,9 +293,19 @@ public:
      *          admitted membership view) use the normal scan.
      *          Retains at most 64 views and inspects only newly appended entries.
      *          Deleted entries keep their indices and membership.
-     *          The returned span is valid until the next relatedIndices call or clear.
+     *          Stale admitted scopes can be evicted despite cold records. Each view retains
+     *          at most 4096 indices, bounding index buffers to 2 MiB on 64-bit platforms.
+     *          Oversized scopes use flat scans until clear or eviction; entries only append.
+     *          The returned span is valid until the next membership query or clear.
      */
     [[nodiscard]] std::optional<std::span<std::size_t const>> relatedIndices(std::string_view parentKey) const [[clang::lifetimebound]];
+
+    /**
+     * @brief Reuses an admitted view without allocating metadata or recording a cold scope.
+     * @details Refreshes membership for appended entries and the view's usage timestamp.
+     *          The span has the same lifetime as the result of relatedIndices.
+     */
+    [[nodiscard]] std::optional<std::span<std::size_t const>> existingRelatedIndices(std::string_view parentKey) const [[clang::lifetimebound]];
 
     /**
      * @brief Accesses an entry using an index returned by relatedIndices.

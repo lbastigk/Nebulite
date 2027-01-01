@@ -8,8 +8,10 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 
 // Nebulite
@@ -82,8 +84,19 @@ void CacheEntry::setValueDirty(SimpleValue const& newValue) {
 
 CacheEntry& JsonCache::createNewCacheEntry(std::string_view const key) {
     auto const newEntry = std::make_shared<CacheEntry>(allocator, key);
-    cache[key] = newEntry;
-    cacheVector.emplace_back(std::string(key), newEntry);
+    KeyAndEntry vectorEntry(std::string(key), newEntry);
+    if (cacheVector.size() == cacheVector.capacity()) {
+        if (cacheVector.size() == cacheVector.max_size()) {
+            throw std::length_error("JSON cache scan storage is full");
+        }
+        cacheVector.reserve(std::min(cacheVector.max_size(), cacheVector.size() + std::max(cacheVector.size(), 1UZ)));
+    }
+    if (!cache.try_emplace(vectorEntry.first, newEntry).second) {
+        throw std::logic_error("Duplicate JSON cache entry: " + vectorEntry.first);
+    }
+    // All allocation precedes the map commit; appending the prepared pair cannot throw.
+    static_assert(std::is_nothrow_move_constructible_v<KeyAndEntry>);
+    cacheVector.push_back(std::move(vectorEntry));
     return *newEntry.get();
 }
 
@@ -123,15 +136,7 @@ std::optional<std::span<std::size_t const>> JsonCache::relatedIndices(std::strin
     auto it = views.find(parentKey);
     if (it == views.end()) {
         if (views.size() == maximumRelatedViews) {
-            auto oldest = std::ranges::find_if(views, [](auto const& pair) {
-                return !pair.second.admitted;
-            });
-            if (oldest == views.end()) {
-                oldest = std::ranges::min_element(views,{}, [](auto const& pair) {
-                    return pair.second.lastUsed;
-                });
-            }
-            views.erase(oldest);
+            evictRelatedView();
         }
         it = views.try_emplace(std::string(parentKey)).first;
     }
@@ -141,13 +146,58 @@ std::optional<std::span<std::size_t const>> JsonCache::relatedIndices(std::strin
         --view.warmupRequestsRemaining;
         return std::nullopt;
     }
-    view.admitted = true;
+    return updateRelatedView(view, parentKey);
+}
+
+void JsonCache::evictRelatedView() const {
+    auto& metadata = *relatedViews;
+    auto& views = metadata.entries;
+    auto victim = std::ranges::find_if(views, [](auto const& pair) { return !pair.second.admitted; });
+    if (victim == views.end() || metadata.clock >= metadata.nextAgingCheck) {
+        auto const oldest = std::ranges::min_element(views, {}, [](auto const& pair) { return pair.second.lastUsed; });
+        if (victim == views.end() || metadata.clock - oldest->second.lastUsed >= maximumIdleRelatedViewRequests) {
+            victim = oldest;
+            // Let rotating workloads refresh other hot scopes before another aging eviction.
+            metadata.nextAgingCheck = metadata.clock + minimumRequestsBetweenAgingChecks;
+        } else {
+            metadata.nextAgingCheck = metadata.clock + maximumRelatedViews;
+        }
+    }
+    views.erase(victim);
+}
+
+std::optional<std::span<std::size_t const>> JsonCache::existingRelatedIndices(std::string_view const parentKey) const {
+    if (!relatedViews) {
+        return std::nullopt;
+    }
+    auto const it = relatedViews->entries.find(parentKey);
+    if (it == relatedViews->entries.end() || !it->second.admitted) {
+        return std::nullopt;
+    }
+    it->second.lastUsed = ++relatedViews->clock;
+    return updateRelatedView(it->second, parentKey);
+}
+
+std::optional<std::span<std::size_t const>> JsonCache::updateRelatedView(RelatedView& view, std::string_view const parentKey) const {
+    if (view.oversized) {
+        return std::nullopt;
+    }
     while (view.inspected < cacheVector.size()) {
         if (isRelatedToKey(cacheVector[view.inspected].first, parentKey)) {
+            if (view.indices.size() < maximumRelatedViewIndices && view.indices.size() == view.indices.capacity()) {
+                view.indices.reserve(std::min(maximumRelatedViewIndices, std::max(8UZ, 2 * view.indices.capacity())));
+            }
+            if (view.indices.size() == maximumRelatedViewIndices || view.indices.capacity() > maximumRelatedViewIndices) {
+                view.oversized = true;
+                view.admitted = false;
+                decltype(view.indices){}.swap(view.indices);
+                return std::nullopt;
+            }
             view.indices.push_back(view.inspected);
         }
         ++view.inspected;
     }
+    view.admitted = true;
     return std::span<std::size_t const>(view.indices);
 }
 

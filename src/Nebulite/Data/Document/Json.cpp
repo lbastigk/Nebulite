@@ -51,6 +51,22 @@ void Json::synchronizeChildren(std::string_view const parentKey) const {
     if (cache.empty()) {
         return;
     }
+    auto const synchronizeEntry = [&](std::string_view const key, auto const& entry) {
+        if (auto const variant = RjDirectAccess::getSimpleValue(key, doc); variant.has_value()) {
+            entry->setValueClean(variant.value());
+        } else {
+            entry->markAsDeleted();
+        }
+    };
+    if (cache.useRelatedViews() && !parentKey.empty()) {
+        if (auto const indices = cache.existingRelatedIndices(parentKey)) {
+            for (auto const index : *indices) {
+                auto const& [key, entry] = cache.entryAt(index);
+                synchronizeEntry(key, entry);
+            }
+            return;
+        }
+    }
     auto const parentSignature = parentKey.empty() ? std::nullopt : PathHasher::tryHash(parentKey);
     auto cacheToSync = cache // NOLINT
         | std::views::filter([&](auto& pair) {
@@ -61,12 +77,7 @@ void Json::synchronizeChildren(std::string_view const parentKey) const {
 
     // Find all child keys and invalidate them
     for (auto const& [key, entry] : cacheToSync) {
-        if (auto const variant = RjDirectAccess::getSimpleValue(key, doc); variant.has_value()) {
-            entry->setValueClean(variant.value());
-        }
-        else {
-            entry->markAsDeleted();
-        }
+        synchronizeEntry(key, entry);
     }
 }
 
@@ -74,41 +85,22 @@ void Json::flush(std::string_view const key) const {
     if (cache.empty()) {
         return;
     }
-    std::string_view parentKey;
-    std::optional<std::string> parentSignature;
-    bool parentComputed = false;
-
+    std::optional<std::string_view> parentKey;
     auto const flushEntries = [&](auto const& entries) {
         for (auto const& [entryKey, entry] : entries) {
-            // Most entries are unchanged; avoid comparing their paths on every flush.
-            if (entry->state == CacheEntry::State::malformed || (entry->state != CacheEntry::State::dirty && !entry->stableDoublePointerWasModified())) {
-                continue;
+            if (entry->needsFlush()) {
+                flushEntry(entryKey, *entry);
             }
-
-            // Delay parent lookup and encoding until a candidate needs flushing.
-            if (!parentComputed) {
-                parentKey = findParentKey(key);
-                if (!parentKey.empty()) {
-                    parentSignature = PathHasher::tryHash(parentKey);
-                }
-                parentComputed = true;
-            }
-            if ((parentSignature && !entry->mayMatchPathSignature(*parentSignature)) || !JsonCache::isRelatedToKey(entryKey, parentKey)) {
-                continue;
-            }
-
-            flushEntry(entryKey, *entry);
         }
     };
 
     if (cache.useRelatedViews()) {
         parentKey = findParentKey(key);
-        parentComputed = true;
-        if (parentKey.empty()) {
+        if (parentKey->empty()) {
             flushEntries(cache);
             return;
         }
-        if (auto const indices = cache.relatedIndices(parentKey)) {
+        if (auto const indices = cache.relatedIndices(*parentKey)) {
             auto const entries = indices.value()
                 | std::views::transform([&](std::size_t const index) -> auto const& {
                     return cache.entryAt(index);
@@ -116,9 +108,29 @@ void Json::flush(std::string_view const key) const {
             flushEntries(entries);
             return;
         }
-        parentComputed = false;
     }
-    flushEntries(cache);
+    flushFlat(key, parentKey);
+}
+
+void Json::flushFlat(std::string_view const key, std::optional<std::string_view> parentKey) const {
+    std::optional<std::string> parentSignature;
+    bool signatureComputed = false;
+    for (auto const& [entryKey, entry] : cache) {
+        if (!entry->needsFlush()) {
+            continue;
+        }
+        if (!parentKey) {
+            parentKey = findParentKey(key);
+        }
+        if (!signatureComputed) {
+            parentSignature = parentKey->empty() ? std::nullopt : PathHasher::tryHash(*parentKey);
+            signatureComputed = true;
+        }
+        if ((parentSignature && !entry->mayMatchPathSignature(*parentSignature)) || !JsonCache::isRelatedToKey(entryKey, *parentKey)) {
+            continue;
+        }
+        flushEntry(entryKey, *entry);
+    }
 }
 
 void Json::flushEntry(std::string_view const key, CacheEntry& entry) const {
@@ -255,16 +267,10 @@ std::expected<SimpleValue, SimpleValueRetrievalError> Json::getVariant(std::stri
         return std::unexpected{SimpleValueRetrievalError::transformationFailure};
     }
 
-    // Check cache first
-    if (!std::ranges::any_of(cache, [&key](auto const& pair) {
-        auto& [cachedKey, entry] = pair;
-        return cachedKey.starts_with(key)
-            && cachedKey != key
-            && entry->state != CacheEntry::State::deleted
-            && !entry->stableDoublePointerWasModified();
-    })) {
+    // A cache miss always takes the document path, regardless of cached descendants.
+    auto const entry = cache.find(key);
+    if (entry && !hasCachedDescendants(key)) {
         // Checking for malformed shouldn't be necessary, but just in case
-        auto const entry = cache.find(key);
         if (entry.has_value() && entry.value().state == CacheEntry::State::malformed) {
             Global::capture().error.println("Warning: Attempted to access malformed key in getVariant(): ", key);
             Global::capture().error.println("This is a serious logic issue, the malformed key check should have happened already. Please report to the developers!");
@@ -281,6 +287,28 @@ std::expected<SimpleValue, SimpleValueRetrievalError> Json::getVariant(std::stri
     // Check document, if not in cache
     flush(key);
     return getSimpleValueFromDocument(key);
+}
+
+bool Json::hasCachedDescendants(std::string_view const key) const {
+    auto const containsDescendant = [&](auto const& entries) {
+        return std::ranges::any_of(entries, [&](auto const& pair) {
+            auto const& [cachedKey, entry] = pair;
+            return cachedKey.starts_with(key) && cachedKey != key
+                && entry->state != CacheEntry::State::deleted && !entry->stableDoublePointerWasModified();
+        });
+    };
+    if (cache.useRelatedViews()) {
+        auto const parent = findParentKey(key);
+        if (!parent.empty()) {
+            if (auto const indices = cache.existingRelatedIndices(parent)) {
+                auto const entries = *indices | std::views::transform([&](std::size_t const index) -> auto const& {
+                    return cache.entryAt(index);
+                });
+                return containsDescendant(entries);
+            }
+        }
+    }
+    return containsDescendant(cache);
 }
 
 Json Json::getSubDoc(std::string_view const key) const {

@@ -74,7 +74,8 @@ class Json {
      *          "config.option1", "config.option2.suboption", etc.
      *          as well as "config[0]", "config[1].suboption", etc.
      *          with the rapidjson values. Cached signatures reject unrelated paths before
-     *          the exact string relationship check.
+     *          the exact string relationship check. Existing admitted views are reused without
+     *          recording one-shot synchronization scopes.
      */
     void synchronizeChildren(std::string_view parentKey) const ;
 
@@ -85,7 +86,8 @@ class Json {
      *          comparing paths; externally modified stable double pointers are still detected.
      *          Large caches reuse exact membership for frequently flushed non-root subtrees;
      *          root, small-cache, and cold-subtree scans retain the flat iteration path.
-     *          Cached signatures filter changed entries before exact path checks. The parent
+     *          Indexed membership and root scans bypass redundant relationship checks.
+     *          Cached signatures filter fallback entries before exact path checks. The parent
      *          signature is computed at most once, and never for root or unchanged-cache flushes.
      * @param key The key to flush. Finds the parent key and flushes all entries beginning with the parent key.
      * @throws std::runtime_error if setting a value in the RapidJSON document fails due to structural issues.
@@ -93,10 +95,21 @@ class Json {
     void flush(std::string_view key) const ;
 
     /**
+     * @brief Scans fallback entries, lazily computing only the missing parent and signature.
+     */
+    void flushFlat(std::string_view key, std::optional<std::string_view> parentKey) const;
+
+    /**
      * @brief Synchronizes a selected cache entry's numeric value and writes pending changes.
      * @throws std::runtime_error if writing the entry to the document fails.
      */
     void flushEntry(std::string_view key, CacheEntry& entry) const;
+
+    /**
+     * @brief Checks cached raw-prefix descendants within an existing ancestor view if available.
+     * @details Preserves raw-prefix semantics, including member-name prefixes without a separator.
+     */
+    [[nodiscard]] bool hasCachedDescendants(std::string_view key) const;
 
     //------------------------------------------
     // Return Value Transformation system
