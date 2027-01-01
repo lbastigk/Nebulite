@@ -237,6 +237,21 @@ def summarize(baseline, current, higher_is_better=False, unit="value"):
     return before, after, change, observation
 
 
+def render_highlights(ranked):
+    lines = ["", "Factor = how many times better or worse, so rates and durations rank alike. "
+             "Only non-overlapping changes are ranked."]
+    for title, observation in (("Biggest winners", "improved"), ("Biggest losers", "regressed")):
+        rows = sorted((row for row in ranked if row[1] == observation), key=lambda row: row[0], reverse=True)[:5]
+        lines.extend(["", f"## {title}", ""])
+        if not rows:
+            lines.append("None.")
+            continue
+        lines.extend(["| Test | Metric | Factor | Delta |", "|---|---|---:|---:|"])
+        lines.extend(f"| {name} | {metric} | {factor:.2f}× | {change:+.1f}% |"
+                     for factor, _, name, metric, change in rows)
+    return lines
+
+
 def render_report(data):
     lines = ["# Performance comparison", "", f"Started: {data['started']}.", "",
              "Each embedded test runs in a fresh headless process. Setup commands execute before "
@@ -279,6 +294,8 @@ def render_report(data):
     for fixture in data["fixtures"]:
         lines.append(f"| {fixture['name']} | `{fixture['source']}` | {fixture['group']} | {fixture['runs']} |")
     complete = True
+    ranked = []
+    highlights_index = len(lines)
     for fixture in data["fixtures"]:
         lines.extend(["", f"## {fixture['name']}", "", "Setup commands:", "", "```text",
                       fixture["definition"]["commands_to_run_before"] or "(none)", "```", "",
@@ -303,8 +320,12 @@ def render_report(data):
                      for values in (before, after)]
             delta = f"{change:+.1f}%" if change is not None else "-"
             label = metric.replace("|", "\\|")
+            if change is not None and change > -100 and observation in ("improved", "regressed"):
+                ratio = 1 + change / 100
+                ranked.append((max(ratio, 1 / ratio), observation, fixture["name"], label, change))
             lines.append(f"| {label} | {unit} | {'higher' if higher else 'lower'} | "
                          f"{cells[0]} | {cells[1]} | {delta} | {observation} |")
+    lines[highlights_index:highlights_index] = render_highlights(ranked)
     lines.extend(["", f"Campaign status: **{'complete' if complete else 'incomplete'}**.", "",
                   "All runs require a zero exit status, no reported errors and all regex fields. "
                   "Metric names/units must match between revisions. Script assertions remain active. "

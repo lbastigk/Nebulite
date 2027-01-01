@@ -402,6 +402,26 @@ class BenchmarkComparisonTests(unittest.TestCase):
         self.assertIn("| tps | Mtransformations/s | higher |", report)
         self.assertIn("+100.0% | improved", report)
 
+    def test_report_ranks_top_five_winners_and_losers_by_direction_adjusted_factor(self):
+        definition = Test("", "map.nebs", "map", r"(?P<seconds>\d+)")
+        values = {f"time{index}": (100, 100 - index * 10) for index in range(1, 7)}
+        values.update({"rate": (1, 4), "slower": (10, 30), "noise": (10, 10)})
+        data = {"started": "now", "metadata": {}, "results_directory": "results", "command": "runner",
+                "binaries": {},
+                "fixtures": [{"name": "map", "group": "map", "source": "map.nebs",
+                              "definition": test_definition(definition), "runs": 1}],
+                "samples": [{"fixture": "map", "mode": mode,
+                             "metrics": {name: pair[index] for name, pair in values.items()},
+                             "units": {name: "s" for name in values}, "higher_is_better": ["rate"]}
+                            for index, mode in enumerate(("baseline", "current"))]}
+        report = render_report(data)
+        winners = report.split("## Biggest winners")[1].split("## Biggest losers")[0]
+        losers = report.split("## Biggest losers")[1].split("## map")[0]
+        self.assertEqual([line.split("|")[2].strip() for line in winners.splitlines()[4:] if line],
+                         ["rate", "time6", "time5", "time4", "time3"])
+        self.assertIn("| map | slower | 3.00× | +200.0% |", losers)
+        self.assertNotIn("noise", winners + losers)
+
     def test_total_elapsed_uses_python_clock_without_polling_wait(self):
         with tempfile.TemporaryDirectory() as temporary, \
                 patch.object(BenchmarkComparison.time, "perf_counter", side_effect=[10, 10.123456]), \
