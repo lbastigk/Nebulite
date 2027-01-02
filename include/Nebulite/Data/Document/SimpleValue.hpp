@@ -31,13 +31,13 @@ using SimpleValue = std::variant<
     bool
 >;
 
+template<typename T, typename Variant>
+struct IsVariantAlternative;
+
 /**
  * @struct Nebulite::Data::IsVariantAlternative
  * @brief Checks whether a type is an alternative of a variant, ignoring cv-ref qualifiers.
  */
-template<typename T, typename Variant>
-struct IsVariantAlternative;
-
 template<typename T, typename... Alternatives>
 struct IsVariantAlternative<T, std::variant<Alternatives...>>
     : std::bool_constant<
